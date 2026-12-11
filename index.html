@@ -157,6 +157,24 @@ button,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #panel h3{font:700 14px/1.2 Cinzel,Georgia,serif;margin:14px 0 6px}
 #panel p{margin:4px 0;font-size:14px}
 #panel .sub{color:var(--soft);font-size:13px;margin:0 0 8px}
+#panel .phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#panel .phead h2{margin:0}
+#panel .pmin{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:#f2efe6;color:var(--ink);font-weight:800;font-size:18px;line-height:1;cursor:pointer}
+#panel .pmin:hover{background:#e8e2d2}
+#panel.folded{padding:8px 12px;overflow:hidden}
+#panel.folded .phead{cursor:pointer}
+#panel.folded .phead h2{font-size:16px}
+#panel .ptabs{display:flex;gap:4px;margin:4px 0 10px;border-bottom:1px solid #e6dcc4}
+#panel .ptabs button{flex:1;border:0;background:none;padding:7px 6px;font:600 13px/1.2 inherit;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+#panel .ptabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold,#c89a3a)}
+#panel .gsteps li{padding:8px 10px;gap:10px}
+#panel .gsteps .gi{font-size:20px;width:24px}
+#panel .gsteps b{font-size:14px}
+#panel .gsteps span{font-size:13px}
+#panel .ggoal{font-size:13.5px}
+#panel .gwatch{font-size:13px}
+body.tartarus #panel .pmin{background:#3a1e18;color:#f2dccb}
+body.tartarus #panel .ptabs{border-color:#5a2e24}
 #panel .meander{margin:6px 0 8px}
 .facts{display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0}
 .facts span{font-size:12px;font-weight:800;padding:3px 8px;border-radius:20px;background:#f2efe6;white-space:nowrap}
@@ -188,7 +206,9 @@ button,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 <style>
 #build{position:fixed;left:10px;right:330px;bottom:10px;display:flex;gap:6px;padding:6px;overflow-x:auto}
-.bt{flex:none;width:86px;min-height:84px;border:2px solid transparent;border-radius:11px;background:#f6f4ee;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px}
+.bt .hk{display:none;position:absolute;top:4px;left:6px;font:700 10px/1 ui-monospace,monospace;color:#9a8a6a;background:none;border:0;padding:0}
+@media (hover:hover) and (pointer:fine){.bt .hk{display:block}}
+.bt{position:relative;flex:none;width:86px;min-height:84px;border:2px solid transparent;border-radius:11px;background:#f6f4ee;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px}
 .bt svg{width:30px;height:30px}
 .bt span{font-weight:800;font-size:13px;line-height:1.1;text-align:center}
 .bt em{font-style:normal;font-size:11px;color:var(--soft);text-align:center;line-height:1.2}
@@ -547,6 +567,12 @@ body.sandbox .bt em{visibility:hidden}
 #menu #pane-set .opts label b{display:block;font-size:15px}
 #menu #pane-set .opts label small{display:block;color:var(--soft);font-size:13px}
 #menu #pane-set .opts input{width:22px;height:22px}
+#menu #pane-set .opts label.vol{justify-content:space-between}
+#menu #pane-set .opts select{font:600 14px inherit;padding:6px 10px;border-radius:8px;border:1px solid #d8c9a4;background:#fffdf8;color:var(--ink)}
+#menu #pane-set .keys{padding:12px 14px;border:1px solid #e6d9b6;border-radius:12px;background:#fffdf8;font-size:13px;color:var(--soft);line-height:1.9}
+#menu #pane-set .keys b{display:block;color:var(--ink);font-size:15px}
+#menu #pane-set kbd,#panel kbd{font:700 11px ui-monospace,monospace;padding:1px 5px;border:1px solid #d8c9a4;border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--ink)}
+#menu #pane-set .opts input[type=range]{width:min(220px,45%);height:22px;accent-color:#c89a3a}
 @media (max-width:860px){
   #menu .mmnew{grid-template-columns:minmax(0,1fr)}
   #menu .mmgo{position:sticky;bottom:0;z-index:1;box-shadow:0 -8px 16px #fbf8f0,0 8px 20px rgba(20,41,58,.3)}
@@ -643,6 +669,10 @@ body.sandbox .bt em{visibility:hidden}
     <section class="mmpane" id="pane-set" role="tabpanel" aria-labelledby="tab-set" hidden>
       <div class="opts">
         <label><input type="checkbox" id="daycycle" checked><span><b>Day and night</b><small>The sun sets and rises. Turn off for endless daylight.</small></span></label>
+        <label class="vol"><span><b>Graphics</b><small>Sharp uses more of your computer; Fast suits older machines. Auto adjusts as you play.</small></span><select id="sGfx" aria-label="Graphics quality"><option value="auto">Auto</option><option value="high">Sharp</option><option value="medium">Balanced</option><option value="low">Fast</option></select></label>
+        <label><input type="checkbox" id="sEdge" checked><span><b>Edge scrolling</b><small>Move the mouse to the edge of the window to scroll the map.</small></span></label>
+        <div class="keys"><b>Mouse and keyboard</b><span><kbd>W A S D</kbd> or arrows pan (hold <kbd>Shift</kbd> for faster) · drag with the left button to pan · drag with the right button to turn · wheel to zoom · <kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>1</kbd>–<kbd>0</kbd> buildings · right click cancels · <kbd>Space</kbd> pause · <kbd>F</kbd> speed · <kbd>H</kbd> home · <kbd>T</kbd> powers · <kbd>R</kbd> research · <kbd>P</kbd> photo · <kbd>Esc</kbd> back</span></div>
+        <label class="vol"><span><b>Volume</b><small>How loud the whole game is.</small></span><input type="range" id="sVol" min="0" max="100" step="5" value="60" aria-label="Volume"></label>
         <label><input type="checkbox" id="sFx" checked><span><b>Sound effects</b><small>Building, crafts, beasts and battle.</small></span></label>
         <label><input type="checkbox" id="sMusic" checked><span><b>Lyre music</b><small>Each patron has a tune of their own.</small></span></label>
         <label><input type="checkbox" id="sAmb" checked><span><b>Ambience</b><small>Wind, waves, birds and cicadas.</small></span></label>
@@ -3799,13 +3829,16 @@ const GUIDES = {
 };
 function guideFor(p){const P = PATRONS[p], G = GUIDES[p]; return G ? {P, G} : null;}
 let guideOpen = false;
+// the goal, the first steps and the danger for a patron, as the guide and the panel's tab both show it
+function guideHTML(G){return `<p class="ggoal">🏆 ${esc(G.goal)}</p><ol class="gsteps">${G.steps.map(([i, h, t]) => `<li><span class="gi" aria-hidden="true">${i}</span><div><b>${esc(h)}</b><span>${esc(t)}</span></div></li>`).join('')}</ol><p class="gwatch"><b>Watch out:</b> ${esc(G.watch)}</p>`;}
 function openGuide(p){
   const g = guideFor(p || S.patron); if (!g) return;
   const {P, G} = g;
   guideOpen = true;
   $('guideTitle').textContent = `Playing ${P.name}`;
   $('guideSub').textContent = P.titan || P.sea ? P.role : `God of ${P.role.toLowerCase()}`;
-  $('guideBody').innerHTML = `<p class="ggoal">🏆 ${esc(G.goal)}</p><ol class="gsteps">${G.steps.map(([i, h, t]) => `<li><span class="gi" aria-hidden="true">${i}</span><div><b>${esc(h)}</b><span>${esc(t)}</span></div></li>`).join('')}</ol><p class="gwatch"><b>Watch out:</b> ${esc(G.watch)}</p>${hasTab() ? '<p class="gtip">Your patron’s powers are in the small tab over the map (the one showing your patron’s icon). Tap – on it to shrink it out of the way.</p>' : ''}`;
+  $('guideBody').innerHTML = guideHTML(G);
+  if (hasTab()) $('guideBody').innerHTML += '<p class="gtip">Your patron’s powers are in the small tab over the map (the one showing your patron’s icon). Tap – on it to shrink it out of the way.</p>';
   $('guide').classList.add('open');
   try {const seen = JSON.parse(localStorage.getItem('mythopolis.guides') || '{}'); seen[p || S.patron] = 1; localStorage.setItem('mythopolis.guides', JSON.stringify(seen));} catch (e){}
   setTimeout(() => $('guideGo').focus(), 0);
@@ -3818,7 +3851,7 @@ let evOpen = false;
 // ================= sound =================
 // Everything is synthesised: plucked lyre strings (Karplus–Strong), a soft drone, a breathy flute, a reedy aulos and frame drums,
 // all through a shared hall reverb. Music is composed live in the patron's mode and follows the mood of the town.
-const SND = {ctx:null, out:null, fx:null, mus:null, amb:null, rev:null, noise:null, prefs:{fx:true, music:true, amb:true, mute:false}, last:{}, ks:new Map()};
+const SND = {ctx:null, out:null, fx:null, mus:null, amb:null, rev:null, noise:null, prefs:{fx:true, music:true, amb:true, mute:false, vol:.6}, last:{}, ks:new Map()};
 try {Object.assign(SND.prefs, JSON.parse(localStorage.getItem('hearthfield.sound') || '{}'));} catch (e){}
 function savePrefs(){try {localStorage.setItem('hearthfield.sound', JSON.stringify(SND.prefs));} catch (e){}}
 function audio(){
@@ -3830,7 +3863,7 @@ function audio(){
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .25;
     comp.connect(c.destination);
-    SND.out = c.createGain(); SND.out.connect(comp);
+    SND.out = c.createGain(); SND.out.gain.value = 0; SND.out.connect(comp); SND.fresh = true;
     SND.fx = c.createGain(); SND.fx.connect(SND.out);
     SND.mus = c.createGain(); SND.mus.connect(SND.out);
     SND.amb = c.createGain(); SND.amb.connect(SND.out);
@@ -3855,10 +3888,12 @@ function audio(){
 function applyPrefs(){
   if (!SND.ctx) return;
   const p = SND.prefs, t = SND.ctx.currentTime;
-  SND.out.gain.setTargetAtTime(p.mute ? 0 : .8, t, .1);
-  SND.fx.gain.setTargetAtTime(p.fx ? .75 : 0, t, .1);
-  SND.mus.gain.setTargetAtTime(p.music ? .5 : 0, t, .3);
-  SND.amb.gain.setTargetAtTime(p.amb ? .55 : 0, t, .3);
+  // softer all round, and the very first sound of a session fades in gently instead of starting at full
+  const vol = Math.max(0, Math.min(1, p.vol ?? .6));
+  SND.out.gain.setTargetAtTime(p.mute ? 0 : .62 * vol, t, SND.fresh ? 1.4 : .1); SND.fresh = false;
+  SND.fx.gain.setTargetAtTime(p.fx ? .6 : 0, t, .1);
+  SND.mus.gain.setTargetAtTime(p.music ? (menuOpen ? .26 : .38) : 0, t, .6);
+  SND.amb.gain.setTargetAtTime(p.amb ? .42 : 0, t, .3);
   const btn = $('soundBtn'); if (btn){btn.textContent = p.mute ? '🔇' : '🔊'; btn.setAttribute('aria-label', p.mute ? 'Unmute' : 'Mute');}
 }
 addEventListener('pointerdown', () => {const c = audio(); if (c && c.state === 'suspended') c.resume();});
@@ -4317,6 +4352,29 @@ function soundTick(dt){
 const canvas = $('board');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
 renderer.localClippingEnabled = true;
+// graphics: 'auto' watches the frame rate and trades sharpness for smoothness as needed
+const GFX = {q:(() => {try {return localStorage.getItem('mythopolis.gfx') || 'auto';} catch (e){return 'auto';}})(), pr:0, ft:16, t:0, edge:(() => {try {return localStorage.getItem('mythopolis.edge') !== '0';} catch (e){return true;}})()};
+const PR_CAP = () => GFX.q === 'high' ? Math.max(1.5, Math.min(devicePixelRatio, 2)) : GFX.q === 'low' ? Math.min(devicePixelRatio, 1) * .75 : GFX.q === 'medium' ? Math.min(devicePixelRatio, 1.5) : Math.max(1.25, Math.min(devicePixelRatio, 2));
+function applyGfx(){
+  // auto starts where the game always did (the screen's own sharpness, up to 2) and only steps down if frames run slow
+  GFX.pr = GFX.q === 'auto' ? Math.min(PR_CAP(), GFX.pr || Math.max(1, Math.min(devicePixelRatio, 2))) : PR_CAP();
+  renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight, false);
+  const sh = GFX.q !== 'low';
+  if (renderer.shadowMap.enabled !== sh){renderer.shadowMap.enabled = sh; scene.traverse(o => {if (o.material){const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true);}});}
+  if (typeof sun !== 'undefined'){
+    const size = GFX.q === 'high' ? 4096 : 2048;
+    if (sun.shadow.mapSize.x !== size){sun.shadow.mapSize.set(size, size); if (sun.shadow.map){sun.shadow.map.dispose(); sun.shadow.map = null;}}
+  }
+}
+// in 'auto', step the resolution down when frames run slow, and back up when there is room
+function gfxTick(dt){
+  if (GFX.q !== 'auto' || document.hidden) return;
+  GFX.ft = GFX.ft * .95 + Math.min(100, dt) * .05;
+  if ((GFX.t += dt) < 2500) return; GFX.t = 0;
+  const cap = PR_CAP();
+  if (GFX.ft > 26 && GFX.pr > .6){GFX.pr = Math.max(.6, GFX.pr - .25); renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight, false);}
+  else if (GFX.ft < 17.5 && GFX.pr < cap){GFX.pr = Math.min(cap, GFX.pr + .25); renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight, false);}
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4353,7 +4411,7 @@ const sun = new THREE.DirectionalLight(0xfff1d6, .82);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -.0005; sun.shadow.normalBias = .03;
-scene.add(sun);
+scene.add(sun); scene.add(sun.target);
 const moon = new THREE.DirectionalLight(0x9fb4ff, 0);
 moon.position.set(25, 40, -20);
 scene.add(moon);
@@ -5231,7 +5289,7 @@ function setupMeshes(){
   setupWeatherMeshes(); clearShips(); SEALIFE.length = 0; setupNightMeshes(); setupDrift(); setupCele(); setupBars();
   for (let k = 0; k < 500; k++) snowP.push({x:(Math.random() - .5) * 40, y:Math.random() * 8, z:(Math.random() - .5) * 40, s:.6 + Math.random() * .8});
   const r = N * .78;
-  Object.assign(sun.shadow.camera, {left:-r, right:r, top:r, bottom:-r, near:1, far:N * 3});
+  Object.assign(sun.shadow.camera, {left:-r, right:r, top:r, bottom:-r, near:1, far:N * 4});
   sun.shadow.camera.updateProjectionMatrix();
   for (const k in dirty) dirty[k] = true;
 }
@@ -8783,7 +8841,10 @@ function daylight(){
   sun.intensity = .8 * smooth(.62, 1, day) * (season() === 3 ? .85 : 1) * (1 - .55 * WX.rain - .3 * WX.fog) * (1 + .08 * WX.heat);
   sun.color.copy((TART ? T_SUN : SUN_COL)[0]).lerp((TART ? T_SUN : SUN_COL)[1], dusk);
   if (titan()) sun.color.lerp(C(['#ffd27a', '#eef2ff', '#ffc89a', '#b8bcc4'][Math.min(3, S.age || 0)]), [.35, .2, .15, .35][Math.min(3, S.age || 0)]); // each age has its own light
-  sun.position.set(-Math.cos(a) * N * .9, Math.max(.25, el) * N + 8, N * .35);
+  // the light comes from the same direction as before, but is aimed at what you are looking at
+  const sr = Math.min(N * .78, 9 + zoom * 9);
+  sun.position.set(target.x - Math.cos(a) * N * .9, Math.max(.25, el) * N + 8, target.z + N * .35); sun.target.position.set(target.x, 0, target.z); sun.target.updateMatrixWorld();
+  if (Math.abs((sun.shadow.camera.right || 0) - sr) > .5){Object.assign(sun.shadow.camera, {left:-sr, right:sr, top:sr, bottom:-sr}); sun.shadow.camera.updateProjectionMatrix();}
   moon.intensity = .5 * (1 - smooth(.62, 1, day));
   NIGHT = S.dayCycle === false ? 0 : 1 - smooth(-.05, .3, el);
   glowMat.color.copy((TART ? T_GLOW : GLOW)[0]).lerp((TART ? T_GLOW : GLOW)[1], NIGHT);
@@ -8923,7 +8984,7 @@ function placeCamera(){
   camera.position.set(target.x + Math.sin(yaw) * Math.cos(PITCH) * d, target.y + Math.sin(PITCH) * d, target.z + Math.cos(yaw) * Math.cos(PITCH) * d);
   camera.lookAt(target);
 }
-function resize(){renderer.setSize(innerWidth, innerHeight, false); placeCamera();}
+function resize(){renderer.setPixelRatio(GFX.pr || 1); renderer.setSize(innerWidth, innerHeight, false); placeCamera();}
 addEventListener('resize', resize);
 // the top bar wraps to one, two or three rows depending on the screen; everything below it follows its real height
 function layoutHud(){
@@ -8990,7 +9051,8 @@ function clickTile(x, y){
   else sel = null;
   dirty.panel = dirty.borders = true;
 }
-canvas.addEventListener('contextmenu', e => {e.preventDefault(); if (buildMode) setBuild(null);});
+canvas.addEventListener('contextmenu', e => {e.preventDefault(); if (buildMode && !(lastTurn > 6)) setBuild(null);});
+let lastTurn = 0;
 // ---------- camera: drag to pan, pinch to zoom about your fingers, twist to turn, flick to glide ----------
 const ZMIN = .4, ZMAX = 3.2;
 let fling = null;
@@ -9010,9 +9072,9 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' && e.isPrimary) for (const id of [...pointers.keys()]) if (id !== e.pointerId) pointers.delete(id);
   try {canvas.setPointerCapture(e.pointerId);} catch (err){}
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
-  lastPointer = e.pointerType; fling = null;
+  lastPointer = e.pointerType; fling = null; lastTurn = 0;
   if (pointers.size >= 2){startPinch(); return;}
-  drag = {mode:e.button === 0 || e.pointerType !== 'mouse' ? 'pending' : 'pan', sx:e.clientX, sy:e.clientY, lx:e.clientX, ly:e.clientY, vx:0, vy:0, t:performance.now()};
+  drag = {mode:e.pointerType === 'mouse' && e.button === 2 ? 'turn' : e.button === 0 || e.pointerType !== 'mouse' ? 'pending' : 'pan', sx:e.clientX, sy:e.clientY, lx:e.clientX, ly:e.clientY, vx:0, vy:0, t:performance.now(), moved:0};
 });
 function pinchDist(){const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y);}
 canvas.addEventListener('pointermove', e => {
@@ -9034,6 +9096,7 @@ canvas.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' && (!drag || drag.mode === 'pending')){hover = pick(e); showHover();}
   if (!drag) return;
   if (drag.mode === 'pending' && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > (e.pointerType === 'mouse' ? 6 : 10)){drag.mode = 'pan'; drag.lx = e.clientX; drag.ly = e.clientY;}
+  if (drag.mode === 'turn'){const dx = e.clientX - drag.lx; drag.moved += Math.abs(dx) + Math.abs(e.clientY - drag.ly); yaw -= dx * .006; yawTo = yaw; drag.lx = e.clientX; drag.ly = e.clientY; return;}
   if (drag.mode === 'pan'){
     const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly, now = performance.now(), dt = Math.max(1, now - drag.t);
     pan(dx, dy);
@@ -9043,6 +9106,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function endDrag(e){
   if (!pointers.has(e.pointerId)) return;
+  lastTurn = drag && drag.mode === 'turn' ? drag.moved : 0;
   pointers.delete(e.pointerId);
   if (drag && drag.mode === 'pending' && !pointers.size){
     const p = pick(e);
@@ -9104,8 +9168,38 @@ addEventListener('keydown', e => {
   if (k === 'q') yawTo -= Math.PI / 2;
   else if (k === 'e') yawTo += Math.PI / 2;
   else if (k === ' '){e.preventDefault(); togglePause();}
-  else if ({w:1, a:1, s:1, d:1}[k]){const m = {w:[0, 40], s:[0, -40], a:[40, 0], d:[-40, 0]}[k]; pan(m[0], m[1]);}
+  else if (PANKEYS[k]){e.preventDefault(); HELD.add(k);}
+  else if (k === 'f') $('speed').click();
+  else if (k === 'h' || k === 'home'){const o = oikos(); if (o) focusTile(idx(o.x, o.y));}
+  else if (k === 't'){const tb = $('titan').querySelector('.ttab'); if (tb) tb.click();}
+  else if (/^[0-9]$/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey){
+    // number keys pick buildings in the order they appear on the bar
+    const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden && b.offsetParent);
+    const b = vis[k === '0' ? 9 : +k - 1]; if (b){e.preventDefault(); b.click();}
+  }
 });
+// held keys pan smoothly; Shift makes it quicker
+const PANKEYS = {w:[0, 1], arrowup:[0, 1], s:[0, -1], arrowdown:[0, -1], a:[1, 0], arrowleft:[1, 0], d:[-1, 0], arrowright:[-1, 0]}, HELD = new Set();
+let keyFast = false, mouseAt = null;
+addEventListener('keyup', e => {HELD.delete(e.key.toLowerCase()); keyFast = e.shiftKey;});
+addEventListener('keydown', e => {keyFast = e.shiftKey;}, true);
+addEventListener('blur', () => {HELD.clear(); mouseAt = null;});
+// the mouse at the very edge of the window scrolls the map, as in most strategy games
+addEventListener('pointermove', e => {mouseAt = e.pointerType === 'mouse' ? {x:e.clientX, y:e.clientY, on:e.target === canvas} : null;}, {passive:true});
+document.documentElement.addEventListener('mouseleave', () => {mouseAt = null;});
+function keyPan(dt){
+  if (menuOpen || endOpen || evOpen || guideOpen || photoOn) return;
+  let dx = 0, dy = 0;
+  for (const k of HELD){const m = PANKEYS[k]; if (m){dx += m[0]; dy += m[1];}}
+  if (GFX.edge && mouseAt && mouseAt.on && !drag && document.hasFocus()){
+    const E = 14, W = innerWidth, H = innerHeight;
+    if (mouseAt.x < E) dx += 1; else if (mouseAt.x > W - E) dx -= 1;
+    if (mouseAt.y < E) dy += 1; else if (mouseAt.y > H - E) dy -= 1;
+  }
+  if (!dx && !dy) return;
+  const sp = .75 * dt * (keyFast ? 2.2 : 1), L = Math.hypot(dx, dy);
+  fling = null; pan(dx / L * sp, dy / L * sp);
+}
 
 // ================= interface =================
 // kinds: 'bad' and 'myth' are worth a brief toast; plain news only goes to the Chronicle; 'ui' is feedback that is shown but not recorded
@@ -9148,6 +9242,10 @@ $('chronBtn').onclick = () => $('chron').hidden ? openChronicle() : closeChronic
 $('chronClose').onclick = closeChronicle;
 $('chronList').addEventListener('click', e => {const li = e.target.closest('li.go'); if (li){const c = chronicle[+li.dataset.k]; if (c) focusTile(c.loc);}});
 $('soundBtn').onclick = () => {audio(); SND.prefs.mute = !SND.prefs.mute; savePrefs(); applyPrefs();};
+$('sGfx').value = GFX.q; $('sGfx').onchange = e => {GFX.q = e.target.value; try {localStorage.setItem('mythopolis.gfx', GFX.q);} catch (er){} GFX.pr = 0; applyGfx();};
+$('sEdge').checked = GFX.edge; $('sEdge').onchange = e => {GFX.edge = e.target.checked; try {localStorage.setItem('mythopolis.edge', GFX.edge ? '1' : '0');} catch (er){}};
+applyGfx();
+$('sVol').value = Math.round((SND.prefs.vol ?? .6) * 100); $('sVol').oninput = e => {SND.prefs.vol = e.target.value / 100; savePrefs(); audio(); applyPrefs();};
 for (const [id, k] of [['sFx', 'fx'], ['sMusic', 'music'], ['sAmb', 'amb']]){$(id).checked = SND.prefs[k]; $(id).onchange = e => {SND.prefs[k] = e.target.checked; savePrefs(); audio(); applyPrefs();};}
 $('omen').onclick = () => openEvent();
 $('titan').addEventListener('click', e => {
@@ -9273,8 +9371,9 @@ function setBuild(t){
   if (t){sel = null; dirty.panel = dirty.borders = true; hint(sb() ? (t === 'oikos' ? 'Hearth: click open ground to move your people’s hearth there.' : `${B[t].name}: click anywhere on the island. Placing it claims the land. Right-click or press the button again to stop.`) : `${B[t].name}: ${B[t].desc} Costs ${costText(B[t].cost)}.`);}
   else {marker.visible = false; hint(null);}
 }
-$('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}"><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
+$('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}: ${esc(B[t].desc || '')}"><kbd class="hk" aria-hidden="true"></kbd><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
 $('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
+function hotkeys(){const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden); vis.forEach((b, i) => {const k = b.querySelector('.hk'); if (k) k.textContent = i < 10 ? String((i + 1) % 10) : '';});}
 function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
 let lastRes = '';
 function updateTop(){
@@ -9314,8 +9413,14 @@ function renderPanel(){
   renderPanel0();
   if (sel && !$('panel').querySelector('.pclose')) $('panel').insertAdjacentHTML('afterbegin', '<button class="pclose" aria-label="Close">✕</button>');
 }
+let ovTab = 'over', pMin = (() => {try {return localStorage.getItem('mythopolis.pmin') === '1';} catch (e){return false;}})();
+function bindPanelHead(p){
+  const m = p.querySelector('.pmin'); if (m) m.onclick = e => {e.stopPropagation(); pMin = !pMin; try {localStorage.setItem('mythopolis.pmin', pMin ? '1' : '0');} catch (er){} sfx('click'); renderPanel();};
+  const hd = p.querySelector('.phead'); if (hd && pMin) hd.onclick = () => {pMin = false; try {localStorage.setItem('mythopolis.pmin', '0');} catch (er){} renderPanel();};
+  p.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {ovTab = b.dataset.pt; sfx('click'); renderPanel(); p.scrollTop = 0;});
+}
 function renderPanel0(){
-  const p = $('panel');
+  const p = $('panel'); if (sel) p.classList.remove('folded');
   p.classList.toggle('min', !sel && (innerWidth <= 700 || innerHeight <= 520));
   if (sel && sel.t === 'bld'){
     const b = bById(sel.id);
@@ -9456,9 +9561,17 @@ function renderPanel0(){
   const wonder = S.blds.find(b => b.type === 'wonder');
   const goal = (name, v, max, txt) => `<div class="goal"><div><span>${name}</span><span>${txt}</span></div><span class="bar"><i style="width:${Math.min(100, v / max * 100)}%"></i></span></div>`;
   const P = PATRONS[S.patron];
-  let h = `<h2>Your people</h2><p class="sub">Under the eye of ${esc(P.name)}, ${P.titan || P.sea ? '' : 'god of '}${esc(P.titan || P.sea ? P.role : P.role.toLowerCase())}</p><div class="meander"></div>`;
-  if (GUIDES[S.patron] && !sb()) h += `<button class="act ghost howbtn" data-guide="1">📖 How to play ${esc(P.name)}</button>`;
-  h += `<p class="pplus" style="font-size:13px">+ ${esc(P.plus)}</p><p class="pminus" style="font-size:13px">− ${esc(P.minus)}</p>`;
+  // a header that folds the whole panel away, and two tabs: how things stand, and how to play
+  const g = guideFor(S.patron);
+  let h = `<div class="phead"><h2>Your people</h2><button class="pmin" aria-label="${pMin ? 'Open' : 'Minimise'} the panel" title="${pMin ? 'Open' : 'Minimise'}">${pMin ? '+' : '–'}</button></div>`;
+  p.classList.toggle('folded', pMin);
+  if (pMin){p.innerHTML = h; bindPanelHead(p); return;}
+  h += `<p class="sub">Under the eye of ${esc(P.name)}, ${P.titan || P.sea ? '' : 'god of '}${esc(P.titan || P.sea ? P.role : P.role.toLowerCase())}</p>`;
+  h += `<div class="ptabs" role="tablist"><button role="tab" data-pt="over" aria-selected="${ovTab !== 'how'}">Overview</button><button role="tab" data-pt="how" aria-selected="${ovTab === 'how'}">📖 How to play</button></div>`;
+  if (ovTab === 'how'){
+    h += (g && !sb() ? guideHTML(g.G) : '') + `<h3>Your patron</h3><p class="pplus" style="font-size:13px">+ ${esc(P.plus)}</p><p class="pminus" style="font-size:13px">− ${esc(P.minus)}</p>`;
+    p.innerHTML = h; bindPanelHead(p); return;
+  }
   const tpl = () => Object.values(tpow()).map(P => `<b>${esc(P.name)}</b> (${P.cost() ? `${P.cost()} ${P.cur === 'coins' ? 'drachmae' : P.cur || 'favour'}` : 'free'}): ${esc(P.desc)}`).join(' ');
   if (titan()) h += `<p style="font-size:13px"><b>${ageOf().icon} ${esc(ageOf().name)}:</b> ${esc(ageOf().desc)} ${S.age >= 3 ? '' : `The next age begins in ${Math.ceil(S.ageAt - S.month)} months.`} Powers of time: ${tpl()}</p>`;
   if (S.patron === 'hermes' && !sb()){
@@ -9490,7 +9603,6 @@ function renderPanel0(){
   if (pitOn() && S.pit && unrest() > wardens()) tips.unshift('The prisoners outweigh your wardens and will break free. Swallow more lands to raise the Hundred-Handed, or bind them with the Chains of Adamant.');
   if (pitOn()) tips.splice(0, tips.length, ...tips.filter(t => /pit|prisoner|Titan|ward/i.test(t)));
   if (S.res.food >= 100 && !S.festival) tips.push('You have food to spare. A festival lifts spirits and earns fame.');
-  if (tips.length) h += '<h3>Counsel</h3><ul class="tips">' + tips.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('') + '</ul>';
   h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="autoJobs" ${S.auto !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e;margin:0"> Villagers take open jobs on their own</label>`;
   h += `<button class="act" id="fest" ${S.res.food >= 100 && !S.festival ? '' : 'disabled'}>${S.festival ? 'Festival under way' : 'Hold a festival (100 food)'}</button>`;
   const hp = happiness();
@@ -9498,7 +9610,7 @@ function renderPanel0(){
   p.innerHTML = h;
   if ($('fest')) $('fest').onclick = () => {festival(); renderPanel();};
   p.querySelectorAll('.mkt button').forEach(b => b.onclick = () => {trade(b.dataset.mk, 20, b.dataset.sell === '1'); renderPanel();});
-  p.querySelectorAll('[data-guide]').forEach(b => b.onclick = () => {sfx('click'); openGuide(S.patron);});
+  bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
 }
 function updateLabels(){
@@ -9584,7 +9696,7 @@ $('isles').addEventListener('click', e => {const b = e.target.closest('button');
 $('sizes').innerHTML = SIZES.map(z => `<button data-n="${z.n}" aria-pressed="${z.n === sizePick}"><b>${z.name}</b><small>${z.sub}</small></button>`).join('');
 $('sizes').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; sizePick = +b.dataset.n; $('sizes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
 function openMenu(){
-  menuOpen = true; $('menu').classList.add('open');
+  menuOpen = true; $('menu').classList.add('open'); applyPrefs();
   const o = oikos(), R = o ? S.regions[o.reg] : null;
   $('resume').textContent = S.lost ? 'Your people are gone' : `Resume: ${R ? R.name : 'your island'}, year ${year()}`;
   $('resume').disabled = !!S.lost;
@@ -9593,7 +9705,7 @@ function openMenu(){
   refreshSaves(); menuTab('new');
   setTimeout(() => $('resume').focus(), 0);
 }
-function closeMenu(){menuOpen = false; $('menu').classList.remove('open'); dirty.panel = true;}
+function closeMenu(){menuOpen = false; $('menu').classList.remove('open'); dirty.panel = true; applyPrefs();}
 $('resume').onclick = closeMenu;
 $('guideGo').onclick = () => {sfx('click'); closeGuide();};
 $('sbGo').onclick = () => {sbBegin(); $('sbBar').hidden = true; renderPanel();};
@@ -9746,7 +9858,7 @@ function frame(now){
     const g = dt * speed, stepMs = 50;
     for (let left = g; left > 0; left -= stepMs) update(Math.min(stepMs, left));
   }
-  daylight(); nyxFrame(dt); flingTick(dt);
+  daylight(); nyxFrame(dt); flingTick(dt); keyPan(dt); gfxTick(dt);
   yaw += (yawTo - yaw) * Math.min(1, dt / 120);
   placeCamera();
   if (dirty.tiles || dirty.stat || dirty.borders) computeLayout();
@@ -9763,7 +9875,7 @@ function frame(now){
   animateWorld(now, dt);
   updateMonsterGroups(now);
   renderUnits(now);
-  if ((topT += dt) > 250){topT = 0; updateTop(); refreshBuildBar(); drawPower(); $('sbBar').hidden = !(S.sandbox && S.sandbox.phase === 'found') || menuOpen;}
+  if ((topT += dt) > 250){topT = 0; updateTop(); refreshBuildBar(); hotkeys(); drawPower(); $('sbBar').hidden = !(S.sandbox && S.sandbox.phase === 'found') || menuOpen;}
   if ((panelT += dt) > 700 || dirty.panel){const forced = dirty.panel; panelT = 0; dirty.panel = false; if (forced || !document.activeElement || !$('panel').contains(document.activeElement)) renderPanelKeepFocus();}
   updateLabels(); updateTags();
   updateMarks(now);
