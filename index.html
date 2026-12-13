@@ -2039,6 +2039,45 @@ function pitDecor(){
     if (!best || (picked.length && bd < 2.5)) break;
     picked.push(best); buildChainedTitan(k, best);
   }
+  // where the sea meets the chasm it pours over the edge
+  const fp = [], fu = [], fi = [];
+  for (let i = 0; i < N * N; i++){
+    if (S.ter[i] !== 2 || !isPit(S.reg[i])) continue;
+    const x = i % N, y = i / N | 0;
+    for (const [dx, dy] of D4){
+      const a = x + dx, c = y + dy; if (!inb(a, c)) continue;
+      const j = idx(a, c); if (S.ter[j] !== 2 || isPit(S.reg[j])) continue;
+      const bx = (x + a) / 2, by = (y + c) / 2, ex = dy ? .5 : 0, ey = dx ? .5 : 0;
+      const bot = Math.max(-2.6, sampleH(x - dx * .1, y - dy * .1) - .1);
+      if (bot > WATER_Y - .3) continue;
+      const n0 = fp.length / 3;
+      for (const [sx, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]){
+        const k2 = v ? -dx * .32 : 0, k3 = v ? -dy * .32 : 0;
+        fp.push(wx(bx + sx * ex + k2), v ? bot : WATER_Y + .005, wx(by + sx * ey + k3));
+        fu.push((sx + 1) / 2 + hash(i, dx * 3 + dy * 5) * 7, v);
+      }
+      fi.push(n0, n0 + 1, n0 + 2, n0 + 1, n0 + 3, n0 + 2);
+    }
+  }
+  if (fi.length){
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(fu, 2)); fg.setIndex(fi);
+    const U = water ? water.material.userData.U : {uTime:{value:0}, uSun:{value:1}};
+    const falls = new THREE.Mesh(fg, new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide,
+      uniforms:{uTime:U.uTime, uSun:U.uSun},
+      vertexShader:'varying vec2 vU; void main(){vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);}',
+      fragmentShader:`varying vec2 vU; uniform float uTime, uSun;
+        void main(){
+          float lane = floor(vU.x * 18.), h = fract(sin(lane * 12.9898) * 43758.5453);
+          float st = fract(vU.y * (2.5 + h * 2.) - uTime * (1.1 + h * .8) + h * 5.);
+          float streak = smoothstep(.0, .1, st) * smoothstep(.65, .2, st);
+          vec3 c = mix(vec3(.18, .5, .66), vec3(.92, .97, 1.), .35 + .6 * streak * (1. - vU.y * .4));
+          c = mix(c, vec3(1.), smoothstep(.12, .0, vU.y) * .7);
+          float a = (.62 + .3 * streak) * (1. - smoothstep(.75, 1., vU.y) * .7);
+          gl_FragColor = vec4(c * (.5 + .5 * uSun), a);
+        }`}));
+    falls.renderOrder = 2; pitG.add(falls);
+  }
   // the Keres: dark winged spirits circling above the pit
   let sx = 0, sy = 0, n = 0; for (const R of S.regions) if (R.pit){sx += R.c % N; sy += R.c / N | 0; n++;}
   pitG.userData.cx = n ? wx(sx / n) : 0; pitG.userData.cz = n ? wx(sy / n) : 0;
@@ -2054,6 +2093,58 @@ function pitDecor(){
   }
 }
 // a Titan in chains, his back to the wall of the chasm, arms dragged up and out by chains into the rock
+// the walls of the chasm: columns of black basalt standing in steps from the depths to just under the rim,
+// and broken rock crumbling along the lip
+function chasmRock(add){
+  const vAt = (x, y) => {const vx = Math.max(0, Math.min(V - 1, Math.round((x + .5) * RES))), vy = Math.max(0, Math.min(V - 1, Math.round((y + .5) * RES))); return PIT_V[vy * V + vx];};
+  const landPit = j => S.ter[j] < 2 && !isPit(S.reg[j]);
+  // the chained Titans stand in a clear bay of their own
+  const TP = pitG ? pitG.userData.titans.map(T => [T.g.position.x, T.g.position.z, .55 + .5 * T.g.scale.x]) : [], nearT = (px, py) => TP.some(([tx, tz, r]) => Math.hypot(wx(px) - tx, wx(py) - tz) < r);
+  for (let i = 0; i < N * N; i++){
+    if (S.ter[i] !== 2 || !isPit(S.reg[i])) continue;
+    const x = i % N, y = i / N | 0;
+    // the highest land beside it is the top of the wall here
+    let rimY = -9, wet = false;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){
+      const a = x + dx, c = y + dy; if (!inb(a, c)) continue;
+      const j = idx(a, c);
+      if (landPit(j)) rimY = Math.max(rimY, top(j));
+      else if (S.ter[j] === 2 && !isPit(S.reg[j]) && Math.abs(dx) + Math.abs(dy) <= 2){wet = true; rimY = Math.max(rimY, WATER_Y - .08);}
+    }
+    if (rimY < WATER_Y - .1) continue;
+    const under = wet && rimY < WATER_Y; // under the falls the rock is dark and wet
+    for (let q = 0; q < 16; q++){
+      const px = x - .375 + (q % 4) * .25 + (hash(i, 600 + q) - .5) * .1, py = y - .375 + (q / 4 | 0) * .25 + (hash(i, 620 + q) - .5) * .1;
+      const d = vAt(px, py); if (d === undefined || d < .02 || d > 1.25 || nearT(px, py)) continue;
+      const gy = sampleH(px, py), f = Math.max(.15, Math.min(.97, 1.04 - d * .66 + (hash(i, 640 + q) - .5) * .2));
+      const topY = gy + (rimY - .06 - gy) * f, r = .11 + hash(i, 660 + q) * .05, deep = clamp01((-.2 - gy) / 3);
+      const col = under ? (hash(i, 680 + q) < .5 ? '#2a2f32' : '#22272a') : hash(i, 680 + q) < .5 ? '#3a3533' : '#2e2a28';
+      add('basalt', wx(px), gy - .35, wx(py), r * 2, topY - gy + .35, r * 2, hash(i, 700 + q) * 1.05, deep > .55 && hash(i, 720 + q) < .25 ? '#33201c' : col);
+      // a paler broken top on the tallest, where the light catches them
+      if (f > .7) add('basalt', wx(px), topY, wx(py), r * 1.9, .025, r * 1.9, hash(i, 700 + q) * 1.05, '#5a5450');
+    }
+    // fallen blocks on the ledges below
+    for (let q = 0; q < 2; q++){
+      const px = x + (hash(i, 740 + q) - .5) * .8, py = y + (hash(i, 760 + q) - .5) * .8, d = vAt(px, py);
+      if (d === undefined || d < .6 || d > 2.6) continue;
+      const gy = sampleH(px, py), sz = .12 + hash(i, 780 + q) * .14;
+      add('crag', wx(px), gy + sz * .25, wx(py), sz * 1.3, sz, sz * 1.1, hash(i, 790 + q) * 6, '#36302c');
+    }
+  }
+  // the lip: cracked rock and loose stones along every edge where the land meets the drop
+  for (let i = 0; i < N * N; i++){
+    if (!landPit(i)) continue;
+    const x = i % N, y = i / N | 0, h = top(i);
+    for (const [dx, dy] of D4){
+      const a = x + dx, c = y + dy; if (!inb(a, c) || S.ter[idx(a, c)] !== 2 || !isPit(S.reg[idx(a, c)])) continue;
+      for (let q = 0; q < 3; q++){
+        const s2 = (q - 1) * .32 + (hash(i, 800 + q + dx * 7 + dy * 13) - .5) * .18, out = .4 + hash(i, 820 + q + dx * 3) * .12;
+        const px = x + dx * out + (dy ? s2 : 0), py = y + dy * out + (dx ? s2 : 0), sz = .1 + hash(i, 840 + q + dy * 5) * .13;
+        add('crag', wx(px), h - sz * .2, wx(py), sz * 1.4, sz * .9, sz * 1.2, hash(i, 860 + q) * 6, hash(i, 880 + q) < .5 ? '#6a625a' : '#585048');
+      }
+    }
+  }
+}
 function buildChainedTitan(k, c){
   const col = PIT_TCOL[k], dark = shade(col, .7), X = wx(c.x) - c.dx * .5, Z = wx(c.y) - c.dy * .5;
   const baseY = sampleH(c.x - c.dx * .5, c.y - c.dy * .5), rimY = top(idx(c.x + c.dx, c.y + c.dy));
@@ -5143,7 +5234,7 @@ function mark(g, x, y, z, kind){const o = new THREE.Object3D(); o.position.set(x
 
 // ---------- instanced things ----------
 let terrain = null, water = null, floor = null, M = {};
-const STATIC = [['roofp', GEO.pyr, 1], ['sheep', GEO.sph, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['flower', GEO.blob, 2.5, null, false],
+const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sph, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['flower', GEO.blob, 2.5, null, false],
   ['rock', GEO.blob, 3], ['edge', GEO.box, 2, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3]];
 const LIVE = [['leg', GEO.leg2, 800], ['torso', GEO.chiton, 400], ['arm', GEO.arm2, 800], ['belt', GEO.ring, 900], ['foot', GEO.boxC, 900], ['hand', GEO.sphC, 900], ['eye', GEO.sphC, 900], ['nose', GEO.boxC, 450], ['hairx', GEO.sph, 700], ['hat', GEO.cone8, 300], ['brim', GEO.disc, 300], ['drape', GEO.boxC, 400], ['beard', GEO.sphC, 300], ['head', GEO.sph, 400], ['hair', GEO.sph, 400], ['helm', GEO.sph, 200], ['crest', GEO.boxC, 200], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sph, 500], ['ahead', GEO.sph, 900], ['aleg', GEO.boxD, 2400], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
 let clouds = null, smoke = null, snow = null;
@@ -5248,7 +5339,7 @@ function chasmDepths(){
   }
   PIT_V = d;
 }
-const chasmY = (d, vx, vy) => {const t = d * 1.55 + (snoise(vx * .37, vy * .37, 77) - .5) * .55, st = Math.floor(t); return -.2 - .7 * (st + smooth(.4, 1, t - st));};
+const chasmY = (d, vx, vy) => {d = Math.max(0, d - snoise(vx * .52, vy * .52, 91) * .42); const t = d * 2.1 + d * d * 1.2 + (snoise(vx * .37, vy * .37, 77) - .5) * .55, st = Math.floor(t); return -.2 - .72 * (st + smooth(.55, 1, t - st));};
 let lavaMesh = null;
 const LAVA_U = {uBreath:{value:.5}, uHot:{value:0}};
 function setupLava(){
@@ -5266,12 +5357,32 @@ function setupLava(){
         float f2 = sin(q.x * 3.1 - q.y * 1.4 + 2. * sin(q.y * 2.2 - lt)) + sin(q.y * 2.7 + q.x * .6 + lt * 1.5);
         float vein = smoothstep(.2, .0, abs(f1)) + smoothstep(.08, .0, abs(f2)) * .5;
         float glow = .55 + .45 * uBreath + .25 * uHot;
-        vec3 c = mix(vec3(.18, .03, .01), vec3(.75, .16, .03), smoothstep(-1.5, 1.5, f1) * .6) + vec3(1., .55, .15) * vein * .9;
-        gl_FragColor = vec4(c * glow, 1.);
+        float deepGlow = smoothstep(-1.8, 2.2, f1) * .5 + vein * .15;
+        vec3 c = vec3(.02, .004, .002) + vec3(.32, .06, .015) * deepGlow * glow;
+        gl_FragColor = vec4(c, 1.);
       }`
   }));
-  lavaMesh.position.y = -2.7; lavaMesh.renderOrder = -1;
+  lavaMesh.position.y = -9; lavaMesh.renderOrder = -1;
   scene.add(lavaMesh);
+  // smoke and heat haze hang in layers down the chasm: the deeper layer lit orange by the fire
+  for (const [y, deep] of [[-1.8, 0], [-3.4, 1], [-5, 2], [-6.8, 3]]){
+    const hz = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({transparent:true, depthWrite:false,
+      uniforms:{uTime:U ? U.uTime : {value:0}, uMap:U ? U.uMap : {value:null}, uN:{value:N}, uDeep:{value:deep}, uBreath:LAVA_U.uBreath},
+      vertexShader:'varying vec2 vP; void main(){vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);}',
+      fragmentShader:`varying vec2 vP; uniform sampler2D uMap; uniform float uTime, uN, uDeep, uBreath;
+        void main(){
+          vec2 uv = clamp((vP + uN * .5) / uN, 0., 1.);
+          float a = texture2D(uMap, uv).a, pit = smoothstep(.2, .3, a) * (1. - smoothstep(.45, .6, a));
+          if (pit < .01) discard;
+          float t = uTime * (.05 + uDeep * .04);
+          float n = sin(vP.x * .7 + t * 3. + sin(vP.y * .5 - t * 2.) * 2.) + sin(vP.y * .9 - t * 2.4 + sin(vP.x * .4 + t) * 1.5) + .5 * sin((vP.x - vP.y) * 1.7 + t * 4.);
+          float k = smoothstep(-1.2, 1.8, n);
+          vec3 c = uDeep < .5 ? mix(vec3(.04, .025, .025), vec3(.16, .07, .05), k) : uDeep < 1.5 ? mix(vec3(.05, .02, .02), vec3(.3, .08, .03), k * (.5 + .5 * uBreath)) : vec3(.01, .004, .003) + vec3(.12, .025, .01) * k * uBreath;
+          float al = uDeep < .5 ? .3 * smoothstep(.45, 1., k) : uDeep < 1.5 ? .25 + .3 * smoothstep(.3, 1., k) : uDeep < 2.5 ? .6 + .15 * k : .88;
+          gl_FragColor = vec4(c, pit * al);
+        }`}));
+    hz.renderOrder = 1; lavaMesh.add(hz); hz.position.y = y + 9;
+  }
 }
 function buildTerrain(){
   V = N * RES + 1;
@@ -5291,7 +5402,8 @@ function buildTerrain(){
     VK[vy * V + vx] = riv ? 3 : land ? 1 : list.every(i => S.ter[i] === 2) ? 0 : 2;
     if (PIT_V && PIT_V[vy * V + vx] >= 0){
       const k = vy * V + vx, lips = list.filter(i => !(S.ter[i] === 2 && isPit(S.reg[i])));
-      hField[k] = PIT_V[k] > 0 ? chasmY(PIT_V[k], vx, vy) : lips.length ? lips.reduce((a, i) => a + top(i), 0) / lips.length : -.45;
+      const lipH = lips.length ? lips.reduce((a, i) => a + top(i), 0) / lips.length : -.45;
+      hField[k] = PIT_V[k] > 0 ? Math.min(lipH, chasmY(PIT_V[k], vx, vy) + (lipH > WATER_Y ? Math.max(0, lipH + .2) * smooth(.7, 0, PIT_V[k]) : 0)) : lipH;
       const em = Math.min(vx, vy, V - 1 - vx, V - 1 - vy) / RES;
       if (em < 3.5 && hField[k] < -.45) hField[k] = -.45 + (hField[k] + .45) * smooth(0, 3.5, em);
       VK[k] = 4;
@@ -5315,7 +5427,7 @@ function buildTerrain(){
   shoreWater(water.material);
   scene.add(water);
   floor = new THREE.Mesh(new THREE.PlaneGeometry(N + 80, N + 80).rotateX(-Math.PI / 2), mat(TART ? 0x160403 : 0x1d5a78));
-  floor.position.y = pitOn() ? -6 : -.5; scene.add(floor);
+  floor.position.y = pitOn() ? -14 : -.5; scene.add(floor);
   setupLava();
 }
 const C = h => new THREE.Color(h);
@@ -5483,13 +5595,14 @@ function paintTiles(){
   for (let vy = 0; vy < V; vy++) for (let vx = 0; vx < V; vx++){
     const k = vy * V + vx, h = hField[k];
     if (PIT_V && PIT_V[k] > 0){
-      const dd = clamp01((-.25 - h) / 3.2), band = Math.sin(h * 9 + snoise(vx * .5, vy * .5, 31) * 3);
-      vc.copy(CC('#5e5650')).lerp(CC('#1e1816'), dd);
+      const dd = clamp01((-.25 - h) / 4.8), band = Math.sin(h * 9 + snoise(vx * .5, vy * .5, 31) * 3);
+      vc.copy(CC('#5e5650')).lerp(CC('#1e1816'), Math.min(1, dd * 2));
       if (band > .6) vc.multiplyScalar(1.18); else if (band < -.7) vc.multiplyScalar(.75);
       const hx = hField[k + (vx < V - 1 ? 1 : -1)], hy = hField[k + (vy < V - 1 ? V : -V)];
       if (Math.max(Math.abs(hx - h), Math.abs(hy - h)) * RES < .5) vc.lerp(CC('#7a6e64'), .25 * (1 - dd));   // ledges catch a little light
       const vein = Math.abs(Math.sin(vx * .83 + Math.sin(vy * .41) * 3.1) + Math.sin(vy * .67 - vx * .29));
-      vc.lerp(CC('#ff5a1a'), smooth(.45, 1, dd) * .55 + (vein < .07 ? .5 * dd : 0));
+      vc.lerp(CC('#ff5a1a'), (vein < .06 ? .35 * smooth(.1, .5, dd) : 0) + .12 * smooth(.3, .6, dd));
+      vc.lerp(CC('#030202'), smooth(.35, 1, dd));
       ca.setXYZ(k, vc.r, vc.g, vc.b);
       continue;
     }
@@ -6896,6 +7009,7 @@ function rebuildStatic(){
     add('disc', wx(i % N) + (hash(i, 35) - .5) * .5, WATER_Y - .015, wx(i / N | 0) + (hash(i, 36) - .5) * .5, s2, .05, s2 * (.6 + hash(i, 37) * .5), hash(i, 38) * 6, '#eef4f8');
   }
   boardwalks(add);
+  if (PIT_V) chasmRock(add);
   // sea stacks: pillars of rock standing off the cliffs
   if (!TART) for (let i = 0; i < N * N; i++){
     if (S.ter[i] !== 2 || occ[i] >= 0 || !known(i) || SEA_D[i] < 1 || SEA_D[i] > 2 || hash(i, 890) > .2 || (S.reg[i] >= 0 && S.regions[S.reg[i]] && S.regions[S.reg[i]].pit)) continue;
