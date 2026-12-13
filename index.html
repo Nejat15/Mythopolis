@@ -273,6 +273,16 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 #mini{width:168px;height:168px;border-radius:9px;cursor:pointer;background:#1e6f9e;touch-action:none}
 #omen{position:fixed;top:var(--hudT,78px);left:10px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:22px;font-weight:800;font-size:14px;cursor:pointer;border-color:var(--gold);background:#fffaf0;animation:glow 2.2s ease-in-out infinite;max-width:calc(100vw - 360px)}
 #omen[hidden]{display:none}
+#pitGauge{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;width:min(340px,70vw);padding:8px 14px 10px;border-radius:14px;background:rgba(26,8,6,.88);border:1px solid rgba(255,110,70,.3);color:#f3dccf;font:700 13px/1.2 inherit;text-align:center;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#pitGauge[hidden]{display:none}
+#pitGauge b{display:block;margin-bottom:6px;font-weight:800}
+#pitGauge span{position:relative;display:block;height:8px;border-radius:5px;background:#3a1410;overflow:hidden}
+#pitGauge span:before{content:'';position:absolute;left:38%;width:24%;top:0;bottom:0;background:rgba(255,190,90,.25)}
+#pitGauge.in span:before{background:rgba(255,190,90,.55)}
+#pitGauge i{position:absolute;top:-1px;width:6px;height:10px;margin-left:-3px;border-radius:3px;background:#c86a3a}
+#pitGauge.in i{background:#ffb060}
+#pitGauge.perfect{border-color:#ffc070;box-shadow:0 0 18px rgba(255,150,60,.55)}
+#pitGauge.perfect b{color:#ffd28a}
 #omen b{background:var(--gold);border-radius:12px;padding:2px 9px;font-size:12px}
 @keyframes glow{50%{box-shadow:0 0 0 4px rgba(224,180,58,.35),0 6px 18px rgba(27,47,58,.14)}}
 #marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -404,6 +414,7 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 <nav id="build" class="card" role="toolbar" aria-label="Buildings"></nav>
 <div id="log"></div>
 <div id="marks"></div>
+<div id="pitGauge" hidden aria-live="polite"><b>Breathing in…</b><span><i></i></span></div>
 <button id="omen" class="card" hidden></button>
 <div id="sbBar" class="card" hidden><span>Place your <b>hearth</b> and a few <b>seeds</b> from the tray</span><button class="act" id="sbGo">Let it grow ▶</button></div>
 <button id="power" class="card" hidden></button>
@@ -1710,9 +1721,9 @@ function startFall(R, how){
 }
 function finishFall(){
   if (!FALLING) return;
-  const R = S.regions[FALLING.r], how = FALLING.how;
+  const R = S.regions[FALLING.r], how = FALLING.how, mult = FALLING.mult || 1;
   FALLING = null;
-  if (R && !R.pit) swallow(R, how);
+  if (R && !R.pit) swallow(R, how, mult);
 }
 function canFeed(R){
   if (!pitOn() || !S.pit) return {ok:false, msg:''};
@@ -1726,8 +1737,11 @@ function canFeed(R){
   if (S.pit.ate) return {ok:false, msg:'The pit has already eaten this breath'};
   return {ok:true};
 }
-function feedPit(R){const c = canFeed(R); if (!c.ok) return c; startFall(R, 'feed'); return {ok:true};}
-function swallow(R, how){
+// where in its in-breath the pit is: 0 at the start, 1 at the end; the peak is in the middle
+function breathAt(){const P = S.pit; if (!P || P.phase !== 'in') return -1; const half = P.hunger >= HUNGER ? .32 : .5; return 1 - clamp01(P.pt / half);}
+function breathMult(){const u = breathAt(); if (u < 0) return 1; const d = Math.abs(u - .5); return d < .12 ? 1.5 : d < .3 ? 1 : .75;}
+function feedPit(R){const c = canFeed(R); if (!c.ok) return c; const m = breathMult(); startFall(R, 'feed'); FALLING.mult = m; if (m > 1) note('Perfect timing! The pit swallows on the peak of its breath: ×1.5 souls', 'myth'); else if (m < 1) note('Badly timed: the pit was nearly out of breath. ×0.75 souls', 'ui'); return {ok:true};}
+function swallow(R, how, mult){
   const r = R.id;
   let souls = 0;
   const bs = S.blds.filter(b => b.reg === r), temples = bs.filter(b => b.type === 'shrine').length;
@@ -1753,7 +1767,7 @@ function swallow(R, how){
   S.scoutQ = (S.scoutQ || []).filter(q => q !== r);
   edgeCache = null;
   if (how !== 'start'){
-    souls += 25;
+    souls += 25; souls = Math.round(souls * (mult || 1));
     S.souls = (S.souls || 0) + souls; S.pit.hunger = 0; S.pit.swallowed++;
     S.pit.seal = Math.max(0, S.pit.seal - 1.5 - temples * 3);
     const bits = [fell ? `${fell} mortal${fell > 1 ? 's' : ''}` : '', caught.length ? `${caught.length} beast${caught.length > 1 ? 's' : ''}` : '', hero ? HEROES[hero].name : ''].filter(Boolean);
@@ -1784,6 +1798,7 @@ function pitBreath(f){
   const P = S.pit; if (!P || P.v !== 2) return;
   if (FALLING && performance.now() - FALLING.t0 > 4000) finishFall();   // if no frame is drawn, the land still falls
   if (FINALE && performance.now() - FINALE.t0 > 7000) winBy('abyss');
+  if (P.ritual && S.month >= P.ritual.until){P.ritual = null; P.seal = Math.min(100, P.seal + 6); note('The mortals’ prayer reaches Olympus: the seal grows by 6', 'bad'); dirty.panel = true;}
   P.pt -= f;
   if (P.pt > 0) return;
   const starving = P.hunger >= HUNGER;
@@ -1818,6 +1833,17 @@ function pitTick(){
   P.hunger++;
   if (P.hunger === HUNGER - 2) note('The pit grows hungry. Swallow a land within two months, or it starves and Olympus moves against you', 'bad');
   if (P.hunger === HUNGER) note('The pit is starving! It gasps and shakes, and the gods forge their seal faster', 'bad');
+  if (S.event && S.month >= S.event.until){const E = EVENTS.find(e => e.id === S.event.id); if (E) chooseEvent(E.opts.length - 1, true); else S.event = null;}
+  if (!S.event && S.month >= (P.evNext ?? 5) && Math.random() < .5){
+    const pool = EVENTS.filter(e => e.id.startsWith('pit_') && e.when() && e.id !== P.lastEv);
+    if (pool.length){const E = pool[Math.random() * pool.length | 0]; P.lastEv = E.id; P.evNext = S.month + 5 + Math.random() * 3; S.event = {id:E.id, until:S.month + 1.5}; showOmen(); note(`${E.title}: a choice awaits you`, 'myth'); sfx('labour');}
+  }
+  // the mortals gather to pray against the pit: unless you scatter them, their prayer feeds the seal
+  if (!P.ritual && Math.random() < .3 + .08 * P.stage){
+    const ts = S.blds.filter(b => b.prog >= 1 && (b.type === 'shrine' || b.type === 'oikos') && !b.dmg);
+    const b = ts[Math.random() * ts.length | 0];
+    if (b){P.ritual = {x:b.x, y:b.y, until:S.month + .8}; note('The mortals gather to pray against you. Click the column of light to scatter them, or their prayer feeds the seal', 'bad');}
+  }
   // heroes come to the mortals' aid and bind the pit from its rim
   const hu = pitHero();
   if (!S.hero && !hu && S.month >= P.heroNext && o){
@@ -1928,7 +1954,7 @@ function pitHeroStep(u, sp, dt){
     else {u.moving = false; return;}
   }
   if (!u.rim || !u.dest){const t = rimSpot(u); if (!t) return; u.rim = t; goTo(u, t.x, t.y);}
-  if (step(u, sp, dt)){u.binding = true; u.st = 'guard'; note(`${HEROES[u.hero].name} stands at the rim and binds the pit: the seal grows fast, and the lands about him stop cracking`, 'bad', tileOf(u)); dirty.panel = true;}
+  if (step(u, sp, dt)){u.binding = true; u.st = 'guard'; note(`${HEROES[u.hero].name} stands at the rim and binds the pit: the seal grows fast, and the lands about him stop cracking. Click him to strike`, 'bad'); dirty.panel = true;}
 }
 // beasts on a cracking land run for the sea and swim away; freed Titans rampage through the mortals' towns
 function coastFor(m){
@@ -2199,6 +2225,7 @@ function buildChainedTitan(k, c){
 }
 // each frame: the pit breathes, the ground shakes, lands fall, Titans strain, Keres circle, and at the end the island goes down
 function pitFrame(now, dt){
+  pitActive(now, dt);
   if (PITFX.shake > .002){camera.position.x += (Math.random() - .5) * PITFX.shake; camera.position.y += (Math.random() - .5) * PITFX.shake; PITFX.shake *= Math.pow(.93, dt / 16);}
   if (!pitOn() || !S.pit || S.pit.v !== 2) return;
   const P = S.pit, t = now / 1000;
@@ -2243,6 +2270,132 @@ function pitFrame(now, dt){
     PITFX.shake = Math.max(PITFX.shake, .06 * (1 - e));
     if (water) water.position.y = WATER_Y + e * .15;
     if (now - FINALE.t0 > 7000 && !S.won) winBy('abyss');
+  }
+}
+// fissures flare up on the lands at the edge: tap one in time and it cracks the land for free
+const FISS = [];
+let fxG = null;
+function fxGroup(){if (!fxG || fxG.parent !== scene){fxG = new THREE.Group(); scene.add(fxG); fxG.userData = {fiss:[], lash:[], ritual:null};} return fxG;}
+const fxMat = (c, flat) => new THREE.MeshBasicMaterial({color:c, transparent:true, depthWrite:false, blending:flat ? THREE.NormalBlending : THREE.AdditiveBlending});
+function pitActive(now, dt){
+  const on = pitOn() && S.pit && S.pit.v === 2 && !sb() && !S.won && !S.lost && !FINALE;
+  const G = fxGroup(); G.visible = on;
+  const gauge = $('pitGauge'); if (gauge) gauge.hidden = !on;
+  if (!on) return;
+  const running = !paused && !menuOpen && !endOpen && !evOpen && !guideOpen;
+  // new fissures every few seconds, on lands not yet open
+  if (running){
+    PITFX.fissT = (PITFX.fissT ?? 3000) - dt;
+    if (PITFX.fissT <= 0){
+      PITFX.fissT = 4200 + Math.random() * 3500;
+      const e = [...pitEdge()].map(r => S.regions[r]).filter(R => cracksOf(R) < crackNeed(R));
+      if (e.length && FISS.length < 2){
+        const R = e[Math.random() * e.length | 0], ts = regTiles[R.id].filter(i => S.ter[i] < 2 && occ[i] < 0);
+        if (ts.length){const i = ts[Math.random() * ts.length | 0]; FISS.push({r:R.id, x:i % N, y:i / N | 0, t0:now, life:6500}); sfx('click');}
+      }
+    }
+  }
+  for (let k = FISS.length - 1; k >= 0; k--) if (now - FISS[k].t0 > FISS[k].life || isPit(FISS[k].r)) FISS.splice(k, 1);
+  // draw them: a burning star of cracks, pulsing faster as it is about to close
+  while (G.userData.fiss.length < FISS.length){
+    const g = new THREE.Group(); G.add(g);
+    for (let q = 0; q < 5; q++){const m = new THREE.Mesh(GEO.boxC, fxMat(q % 2 ? 0xff4a10 : 0xd8300a, true)); m.rotation.y = q * 1.26 + Math.random() * .3; m.scale.set(.5 + Math.random() * .25, .02, .05); m.position.set(Math.cos(m.rotation.y) * .0, 0, 0); g.add(m);}
+    const ring = new THREE.Mesh(GEO.ring, fxMat(0xff6a20, true)); ring.rotation.x = Math.PI / 2; g.add(ring); g.userData.ring = ring;
+    G.userData.fiss.push(g);
+  }
+  G.userData.fiss.forEach((g, k) => {
+    const F = FISS[k]; g.visible = !!F; if (!F) return;
+    const age = (now - F.t0) / F.life, p = .6 + .4 * Math.sin(now * (.008 + age * .02));
+    g.position.set(wx(F.x), topAt(F.x, F.y) + .04, wx(F.y)); g.scale.setScalar(.9 + .2 * p);
+    g.userData.ring.scale.setScalar(.9 + age * .4); g.userData.ring.material.opacity = (1 - age) * .9;
+    g.children.forEach(c => {if (c !== g.userData.ring) c.material.opacity = .5 + .5 * p;});
+  });
+  // the gathering of the mortals at prayer: a column of golden light
+  const Rt = S.pit.ritual;
+  if (Rt && !G.userData.ritual){
+    const g = new THREE.Group(); G.add(g); G.userData.ritual = g;
+    const beam = new THREE.Mesh(GEO.cyl12, fxMat(0xffc040, true)); beam.scale.set(.5, 3.5, .5); g.add(beam); g.userData.beam = beam;
+    const ring = new THREE.Mesh(GEO.ring, fxMat(0xffe0a0)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(2.2); g.add(ring);
+    for (let q = 0; q < 6; q++){const a = q / 6 * 6.283, f = new THREE.Mesh(GEO.cone6, new THREE.MeshLambertMaterial({color:0xe8dcc8})); f.position.set(Math.cos(a) * .55, 0, Math.sin(a) * .55); f.scale.set(.1, .26, .1); g.add(f);}
+  }
+  if (G.userData.ritual){
+    const g = G.userData.ritual; g.visible = !!Rt;
+    if (Rt){g.position.set(wx(Rt.x), topAt(Rt.x, Rt.y) + .02, wx(Rt.y)); const left = clamp01((Rt.until - S.month) / .8); g.userData.beam.material.opacity = .45 + .3 * (1 - left) + .1 * Math.sin(now * .008); g.userData.beam.scale.y = 1 + 3 * (1 - left);}
+  }
+  // the lash of fire: a few glowing beads flying from the rim to what they snatch
+  for (let k = G.userData.lash.length - 1; k >= 0; k--){
+    const L = G.userData.lash[k], u = (now - L.t0) / 650;
+    if (u >= 1){G.remove(L.g); G.userData.lash.splice(k, 1); continue;}
+    L.g.children.forEach((b, q) => {const v = Math.min(1, u * 1.6) * (q + 1) / L.g.children.length; b.position.set(L.a.x + (L.b.x - L.a.x) * v, L.a.y + (L.b.y - L.a.y) * v + Math.sin(v * Math.PI) * 1.6, L.a.z + (L.b.z - L.a.z) * v); b.material.opacity = 1 - u;});
+  }
+  // the breath gauge: where the pit is in its breath, and the sweet spot at the peak of the in-breath
+  if (gauge){
+    const P = S.pit, half = P.hunger >= HUNGER ? .32 : .5, u = 1 - clamp01(P.pt / half), inn = P.phase === 'in';
+    const perfect = inn && Math.abs(u - .5) < .12 && !P.ate && !FALLING;
+    gauge.classList.toggle('in', inn); gauge.classList.toggle('perfect', perfect);
+    gauge.querySelector('i').style.left = (u * 100).toFixed(1) + '%';
+    const txt = !inn ? 'Breathing out: the edge cracks' : P.ate || FALLING ? 'Fed this breath' : perfect ? 'Swallow now! ×1.5 souls' : u < .38 ? 'Breathing in…' : 'Breathing in: past the peak';
+    const lab = gauge.querySelector('b'); if (lab.textContent !== txt) lab.textContent = txt;
+  }
+}
+function lashTo(X, Y, Z){
+  const G = fxGroup(), g = new THREE.Group(); G.add(g);
+  let best = null, bd = 1e9; for (const R of S.regions) if (R.pit){const d = Math.hypot(wx(R.c % N) - X, wx(R.c / N | 0) - Z); if (d < bd){bd = d; best = R;}}
+  const a = best ? new THREE.Vector3(wx(best.c % N), -.5, wx(best.c / N | 0)) : new THREE.Vector3(X, -1, Z);
+  for (let q = 0; q < 14; q++){const b = new THREE.Mesh(GEO.sph, fxMat(q % 2 ? 0xff8a2a : 0xffc060)); b.scale.setScalar(.16 - q * .006); g.add(b);}
+  G.userData.lash.push({g, t0:performance.now(), a, b:new THREE.Vector3(X, Y, Z)});
+}
+// what the pointer is over, in screen space: fissures, fleeing things, a prayer, a hero at the rim
+function pitPick(cx, cy){
+  if (!pitOn() || !S.pit || S.pit.v !== 2 || sb() || FINALE) return null;
+  const v = new THREE.Vector3(), W = innerWidth, H = innerHeight, reach = lastPointer === 'mouse' ? 40 : 58;
+  let best = null, bd = reach;
+  const test = (X, Y, Z, item) => {v.set(X, Y, Z).project(camera); if (v.z > 1) return; const d = Math.hypot((v.x + 1) / 2 * W - cx, (1 - v.y) / 2 * H - cy); if (d < bd){bd = d; best = item;}};
+  for (const F of FISS) test(wx(F.x), topAt(F.x, F.y), wx(F.y), {k:'fiss', F});
+  for (const m of S.mons) if (!m.freed && (m.flee || m.swim !== undefined)) test(wx(m.x), topAt(m.x, m.y) + .2, wx(m.y), {k:'beast', m});
+  for (const s2 of SHIPS) if (s2.fate === 'flee' && s2.sinking === undefined) test(wx(s2.x), WATER_Y + .15, wx(s2.y), {k:'ship', s:s2});
+  if (S.pit.ritual) test(wx(S.pit.ritual.x), topAt(S.pit.ritual.x, S.pit.ritual.y) + .4, wx(S.pit.ritual.y), {k:'ritual'});
+  const hu = pitHero(); if (hu) test(wx(hu.x), topAt(hu.x, hu.y) + .3, wx(hu.y), {k:'hero', u:hu});
+  return best;
+}
+function pitAct(hit){
+  const P = S.pit, now = performance.now();
+  if (hit.k === 'fiss'){
+    const R = S.regions[hit.F.r]; FISS.splice(FISS.indexOf(hit.F), 1);
+    addCrack(R, 1); quake(.7); strike(idx(hit.F.x, hit.F.y), 0xff5a1a);
+    note(`You tear the fissure open: ${R.name} cracks (${cracksOf(R)} of ${crackNeed(R)})`, 'myth', R.c); return;
+  }
+  if (hit.k === 'beast' || hit.k === 'ship'){
+    if (now < (PITFX.lashAt || 0)) return note(`The pit gathers itself to lash out again (${Math.ceil((PITFX.lashAt - now) / 1000)}s)`, 'ui');
+    PITFX.lashAt = now + 3500;
+    if (hit.k === 'beast'){
+      const m = hit.m, M = MON[m.kind], got = M.legend ? 45 : 18;
+      lashTo(wx(m.x), topAt(m.x, m.y) + .2, wx(m.y));
+      S.mons = S.mons.filter(x => x !== m); S.souls += got;
+      note(`A lash of fire drags the ${M.name.toLowerCase()} down into the pit. +${got} souls`, 'myth', tileOf(m));
+    } else {
+      const s2 = hit.s, got = (s2.flee || 2) * 6;
+      lashTo(wx(s2.x), WATER_Y, wx(s2.y));
+      s2.sinking = 0; s2.cx = s2.x; s2.cy = s2.y; S.souls += got;
+      note(`A lash of fire drags the refugee ship under. +${got} souls`, 'myth');
+    }
+    sfx('swallow'); quake(.5); dirty.panel = true; return;
+  }
+  if (hit.k === 'ritual'){
+    const Rt = P.ritual; P.ritual = null;
+    strike(idx(Rt.x, Rt.y), 0xff5a1a); quake(.6); S.souls += 12;
+    note('The ground heaves under the praying mortals and they scatter. +12 souls', 'myth', idx(Rt.x, Rt.y)); dirty.panel = true; return;
+  }
+  if (hit.k === 'hero'){
+    const u = hit.u;
+    if (now < (PITFX.heroAt || 0)) return;
+    PITFX.heroAt = now + 350;
+    u.blows = (u.blows || 0) + 1; strike(tileOf(u), 0xff6a2a); quake(.4); sfx('bite');
+    if (u.blows >= 6){
+      S.units = S.units.filter(x => x !== u); S.souls += 30;
+      if (S.hero){note(`The ground bucks and throws ${HEROES[u.hero].name} from the rim! He flees the island. +30 souls`, 'myth', tileOf(u)); S.hero = null;}
+      P.heroNext = S.month + Math.max(6, 12 - 2 * P.stage); dirty.panel = true;
+    } else if (u.blows === 1) note(`You strike at ${HEROES[u.hero].name}. Keep striking to throw him from the rim`, 'ui');
   }
 }
 function sinkRefugees(){
@@ -4075,7 +4228,29 @@ function drawPower(){
 // ================= omens and encounters: small mythic choices =================
 const boon = (v, m, why) => {(S.boons = S.boons || []).push({v, m, why});};
 const gain = o => {for (const [k, v] of Object.entries(o)) S.res[k] = Math.max(0, S.res[k] + v);};
+const pitEv = () => pitOn() && S.pit && S.pit.v === 2 && !sb();
+const chainedNow = () => Object.keys(PIT_TITANS).filter(k => PIT_TITANS[k].stage <= pitStage() && !S.pit.freed.includes(k));
 const EVENTS = [
+  {id:'pit_offering', title:'The Mortals’ Offering', icon:'🐂', when:pitEv, text:'The mortals drive a hundred oxen to the edge of the pit and throw them in, begging you to spare their homes.',
+    opts:[{label:'Accept the hecatomb', sub:'+50 souls, hunger stilled · but the mortals take heart: seal +6', act:() => {S.souls += 50; S.pit.hunger = 0; S.pit.seal = Math.min(99, S.pit.seal + 6); return 'The pit feeds on the oxen. +50 souls, but the mortals pray with new hope';}},
+      {label:'Take the priests as well', sub:'+2 cracks in a land at the edge · seal +2', act:() => {const e = [...pitEdge()].map(r => S.regions[r]).filter(R => R.owned); const R = e[0] || S.regions[[...pitEdge()][0]]; if (R){addCrack(R, 2); quake(1);} S.pit.seal = Math.min(99, S.pit.seal + 2); return R ? `The ground opens under the priests. ${R.name} splits twice` : 'The priests fall in';}},
+      {label:'Spurn the offering', sub:'they lose hope, and a few flee by sea', act:() => {const R = owned().find(R => !R.sea && !R.pit); if (R) fleeShip(R); return 'The mortals despair. Some take to the boats';}}]},
+  {id:'pit_hades', title:'Hades Comes Calling', icon:'💀', when:pitEv, text:'The lord of the dead climbs up from his halls below. He has no love for Olympus, but his help has a price.',
+    opts:[{label:'Pay him to delay Olympus', sub:'−60 souls · seal −15', ok:() => (S.souls || 0) >= 60, act:() => {S.souls -= 60; S.pit.seal = Math.max(0, S.pit.seal - 15); return 'Hades stirs up quarrels on Olympus. The seal falls back by 15';}},
+      {label:'Ask for the dead he keeps', sub:'+80 souls · word reaches Olympus: a hero comes at once', act:() => {S.souls += 80; S.pit.heroNext = S.month; return 'Hades hands over the shades. +80 souls, but Olympus has heard';}},
+      {label:'Send him away', sub:'nothing changes', act:() => 'Hades shrugs and goes back down'}]},
+  {id:'pit_titan', title:'A Titan Begs', icon:'⛓', when:() => pitEv() && chainedNow().length > 0, text:'One of the Titans chained in the walls of the chasm strains at his chains and begs you to set him free.',
+    opts:[{get label(){const k = chainedNow()[0]; return k ? `Free ${PIT_TITANS[k].name} now, at half price` : 'Free him';}, get sub(){const k = chainedNow()[0]; return k ? `−${Math.round(PIT_TITANS[k].cost / 2)} souls` : '';}, ok:() => {const k = chainedNow()[0]; return !!k && (S.souls || 0) >= Math.round(PIT_TITANS[k].cost / 2);}, act:() => {const k = chainedNow()[0]; S.souls -= Math.round(PIT_TITANS[k].cost / 2); freeTitan(k); return `${PIT_TITANS[k].name} is free`;}},
+      {label:'Let him rage in his chains', sub:'he shakes the walls: every land at the edge cracks once', act:() => {tremor(false, true); return 'The Titan heaves at his chains, and the whole edge of the pit cracks';}},
+      {label:'Ignore him', sub:'nothing changes', act:() => 'His cries die away in the dark'}]},
+  {id:'pit_persephone', title:'Persephone Passes By', icon:'🌸', when:() => pitEv() && pitStage() >= 1, text:'Persephone crosses the island on her way down to the underworld. Olympus watches closely how you treat her.',
+    opts:[{label:'Let her pass in peace', sub:'seal −10 · but the pit holds its breath: no swallowing this breath', act:() => {S.pit.seal = Math.max(0, S.pit.seal - 10); S.pit.ate = 1; return 'Persephone passes, and Olympus is soothed. The seal falls back by 10';}},
+      {label:'Hold her for ransom', sub:'+70 souls · Olympus is outraged: seal +12', act:() => {S.souls += 70; S.pit.seal = Math.min(99, S.pit.seal + 12); return 'Demeter pays for her daughter in souls. Olympus will not forget';}},
+      {label:'Look away', sub:'nothing changes', act:() => 'She goes by in silence'}]},
+  {id:'pit_delphi', title:'The Mortals Consult Delphi', icon:'🔮', when:() => pitEv() && !pitHero(), text:'The mortals send envoys to Delphi to ask Apollo how the pit can be closed.',
+    opts:[{label:'Silence the oracle', sub:'−50 souls · no hero comes for a year', ok:() => (S.souls || 0) >= 50, act:() => {S.souls -= 50; S.pit.heroNext = S.month + 12; return 'Smoke chokes the tripod. No answer comes, and no hero';}},
+      {label:'Swallow the envoys on the road', sub:'+40 souls · but Apollo answers anyway: a hero comes soon', act:() => {S.souls += 40; S.pit.heroNext = S.month + 1; return 'The envoys never reach Delphi. +40 souls, but Apollo knows';}},
+      {label:'Let them go', sub:'nothing changes', act:() => 'The envoys come home with a riddle'}]},
   {id:'xenia', title:'A Stranger at the Gate', icon:'🧳', text:'A ragged traveller begs for bread and a bed. Zeus Xenios, god of guests, watches how hosts treat strangers.',
     opts:[{label:'Welcome him', sub:'−25 food', ok:() => S.res.food >= 25, act:() => {gain({food:-25}); if (Math.random() < .6){gain({favour:80}); const o = oikos(); if (o) addUnit('v', o.x, o.y + .5); return 'The stranger was Zeus himself! +80 favour, and a grateful family settles with you';} gain({favour:15}); return 'He blesses your hearth and moves on. +15 favour';}},
       {label:'Turn him away', sub:'no cost', act:() => {boon(-1, 2, 'inhospitable'); return 'He leaves without a word. Your people feel uneasy (−1 happiness for 2 months)';}}]},
@@ -4372,7 +4547,8 @@ const GUIDES = {
   tartarus:{goal:'You are the abyss. Swallow the whole island, land by land, while the mortals on it fight back.', steps:[
     ['🌬', 'Breathe and crack', 'Breathing out, the pit cracks the lands at its edge. A land breaks open after three cracks, five where a temple stands.'],
     ['🕳', 'Swallow while breathing in', 'Click a cracked land at the edge and swallow it. Its buildings, mortals and beasts pay you in souls.'],
-    ['⛓', 'Spend souls', 'Split the Earth yourself, shake the edge, and as the pit deepens, loose the Keres and break the chained Titans free for their powers.']],
+    ['⛓', 'Spend souls', 'Split the Earth yourself, shake the edge, and as the pit deepens, loose the Keres and break the chained Titans free for their powers.'],
+    ['👆', 'Lash out', 'Click glowing fissures to crack a land, click fleeing beasts and ships to drag them back, scatter the mortals at prayer, and strike heroes at the rim. Swallow on the peak of the in-breath (the gauge at the bottom) for half as many souls again.']],
     watch:'Olympus forges a seal over the pit. Temples, a hero at the rim and a starving pit make it grow faster; swallowing slows it. At 100% you lose.'}
 };
 function guideFor(p){const P = PATRONS[p], G = GUIDES[p]; return G ? {P, G} : null;}
@@ -9973,7 +10149,7 @@ function endDrag(e){
     const p = pick(e);
     // on a touch screen there is no hover: the first tap shows where it would go, a second tap on the same spot builds
     if (p && buildMode && lastPointer !== 'mouse' && (!hover || hover[0] !== p[0] || hover[1] !== p[1])){hover = p; showHover(); if (canBuild(buildMode, p[0], p[1]).ok) hint(`${B[buildMode].name}: tap again to build here.`);}
-    else if (p){clickTile(p[0], p[1]); if (lastPointer !== 'mouse' && navigator.vibrate) try {navigator.vibrate(8);} catch (err){}}
+    else if (p || pitPick(e.clientX, e.clientY)){const hit = pitPick(e.clientX, e.clientY); if (hit) pitAct(hit); else clickTile(p[0], p[1]); if (lastPointer !== 'mouse' && navigator.vibrate) try {navigator.vibrate(8);} catch (err){}}
   }
   // a quick flick keeps the map gliding for a moment
   if (drag && drag.mode === 'pan' && !pointers.size && e.pointerType !== 'mouse' && performance.now() - drag.t < 80 && Math.hypot(drag.vx, drag.vy) > .2) fling = {vx:drag.vx, vy:drag.vy};
@@ -10789,7 +10965,7 @@ function start(data){
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   if (!loaded) newGame(20261209, 48, 'demeter');
   resize(); updateTop(); renderPanel();
-  window.__hf = {get S(){return S;}, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, seaChain, shoreSeas, checkWins, SHAPES, warmOf:warm, meetOf, harmony, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, seaChain, shoreSeas, checkWins, SHAPES, warmOf:warm, meetOf, harmony, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
