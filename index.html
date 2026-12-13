@@ -343,7 +343,7 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 .toast.bad{color:var(--bad)}
 .toast.myth{border-color:#e0b43a;background:#fffaf0}
 @keyframes pop{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
-.lab{position:absolute;transform:translate(-50%,-50%);font:700 12px/1.2 Cinzel,Georgia,serif;white-space:nowrap;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.35)}
+.lab{position:absolute;left:0;top:0;will-change:transform;transform:translate(-50%,-50%);font:700 12px/1.2 Cinzel,Georgia,serif;white-space:nowrap;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.35)}
 .lab small{display:block;font:800 11px Nunito,sans-serif}
 .lab.own{color:#ffe9a8}
 .lab.fog{opacity:.75}
@@ -1974,7 +1974,7 @@ function pitHeroStep(u, sp, dt){
     if (r < 0 || isPit(r) || !pitEdge().has(r)){u.binding = false; u.rim = null;}
     else {u.moving = false; return;}
   }
-  if (!u.rim || !u.dest){const t = rimSpot(u); if (!t) return; u.rim = t; goTo(u, t.x, t.y);}
+  if (!u.rim || !u.dest){if ((u.retry || 0) > S.month) return; const t = rimSpot(u); if (!t){u.retry = S.month + .15; return;} u.rim = t; goTo(u, t.x, t.y); if (!u.dest){u.retry = S.month + .15; return;}}
   if (step(u, sp, dt)){u.x = u.rim.x; u.y = u.rim.y; u.binding = true; u.st = 'guard'; note(`${HEROES[u.hero].name} stands at the rim and binds the pit: the seal grows fast, and the lands about him stop cracking. Click him to strike`, 'bad'); dirty.panel = true;}
 }
 // beasts on a cracking land run for the sea and swim away; freed Titans rampage through the mortals' towns
@@ -2015,7 +2015,7 @@ function pitBeast(m, dt){
     m.flee = true; m.dest = null; m.path = null;
     if ((S.fleeNote || 0) < S.month - 2){S.fleeNote = S.month; note(`The beasts of ${R.name} feel the ground crack and run for the sea`, 'bad', R.c);}
   }
-  if (!m.dest){const t = coastFor(m); if (!t){m.flee = false; return;} goTo(m, t.x, t.y); m.sea = t.sea;}
+  if (!m.dest){if ((m.retry || 0) > S.month) return; const t = coastFor(m); if (!t){m.flee = false; return;} goTo(m, t.x, t.y); m.sea = t.sea; if (!m.dest){m.retry = S.month + .2; return;}}
   m.moving = true;
   if (step(m, Math.min(.9, M.sp * .8), dt)){const sx = (m.sea % N) - m.x, sy = (m.sea / N | 0) - m.y, L = Math.hypot(sx, sy) || 1; m.sx = sx / L; m.sy = sy / L; m.swim = 0;}
 }
@@ -2058,6 +2058,7 @@ function fallSetup(R){
   let px = 0, py = 0, pn = 0; for (const q of adj[R.id]) if (S.regions[q].pit){px += S.regions[q].c % N; py += S.regions[q].c / N | 0; pn++;}
   const dx = pn ? px / pn - cx : 0, dy = pn ? py / pn - cy : 0, L = Math.hypot(dx, dy) || 1;
   FALLING.v = {ks, ws, base, cx, cy, dx:dx / L, dy:dy / L};
+  batchRegion(R.id);
   FALLING.g = S.blds.filter(b => b.reg === R.id).map(b => groups.b.get(b.id)).filter(Boolean).map(g => ({g, y:g.position.y}));
   dirty.stat = true;
   for (const i of regTiles[R.id]){
@@ -3646,6 +3647,8 @@ function findPath(from, to){
 const tileOf = u => idx(Math.max(0, Math.min(N - 1, Math.round(u.x))), Math.max(0, Math.min(N - 1, Math.round(u.y))));
 function goTo(u, tx, ty){
   const p = findPath(tileOf(u), idx(Math.round(tx), Math.round(ty)));
+  // in the abyss there is no wading across: with no way round over land, they stay where they are
+  if (!p && pitOn() && Math.hypot(tx - u.x, ty - u.y) > 1.2){u.path = null; u.dest = null; return;}
   u.path = p ? p.map(i => [i % N, i / N | 0]) : [];
   u.dest = [tx, ty];
 }
@@ -5413,29 +5416,76 @@ function P(g, geo, m, x, y, z, sx, sy, sz, ry, rx, rz){
 }
 function sub(g, x, y, z, ry){const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = ry || 0; g.add(s); return s;}
 // bakes a group of parts into one mesh per material, so a building costs a handful of draw calls
+// plain painted parts differ only in colour: they share one material, with each part's colour baked into its vertices,
+// so a building is drawn in two or three calls instead of a dozen (it looks exactly the same: colour × vertex colour)
+const VCMATS = new Map();
+function vcKey(m){
+  return m && m.type === 'MeshLambertMaterial' && !m.transparent && m.opacity === 1 && !m.vertexColors && !(m.clippingPlanes && m.clippingPlanes.length) && m !== glowMat && m !== flameMat && m !== ghostMat && !(m.emissive && m.emissive.getHex()) && !m.alphaMap
+    ? 'vc|' + (m.map ? m.map.uuid : '') + '|' + m.side + '|' + (m.flatShading ? 1 : 0) : null;
+}
+function vcMat(m){
+  const k = vcKey(m); let v = VCMATS.get(k);
+  if (!v){v = new THREE.MeshLambertMaterial({vertexColors:true, map:m.map || null, side:m.side, flatShading:!!m.flatShading}); VCMATS.set(k, v);}
+  return v;
+}
+// a creature keeps its moving parts (legs, wings, arms, necks), but the still pieces hanging from each part are merged into one
+function mergeRigid(node, refs){
+  for (const c of [...node.children]) if (c.children.length) mergeRigid(c, refs);
+  const leaves = node.children.filter(c => c.isMesh && !c.children.length && !refs.has(c) && !c.userData.keep && vcKey(c.material));
+  if (leaves.length < 2) return;
+  const buckets = new Map();
+  for (const o of leaves){const key = vcMat(o.material).uuid + (o.castShadow ? 's' : ''); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(o);}
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const list of buckets.values()){
+    if (list.length < 2) continue;
+    let n = 0; const geos = list.map(o => {const g2 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; n += g2.attributes.position.count; return g2;});
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), vc = new Float32Array(n * 3);
+    let off = 0;
+    list.forEach((o, q) => {
+      o.updateMatrix(); nm.getNormalMatrix(o.matrix);
+      const ga = geos[q].attributes, c = ga.position.count, oc = o.material.color;
+      for (let k = 0; k < c; k++){
+        const j = (off + k) * 3;
+        v.fromBufferAttribute(ga.position, k).applyMatrix4(o.matrix); pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
+        v.fromBufferAttribute(ga.normal, k).applyMatrix3(nm).normalize(); nor[j] = v.x; nor[j + 1] = v.y; nor[j + 2] = v.z;
+        if (ga.uv){uv[(off + k) * 2] = ga.uv.getX(k); uv[(off + k) * 2 + 1] = ga.uv.getY(k);}
+        vc[j] = oc.r; vc[j + 1] = oc.g; vc[j + 2] = oc.b;
+      }
+      off += c;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+    const mesh = new THREE.Mesh(geo, vcMat(list[0].material)); mesh.castShadow = list[0].castShadow; mesh.receiveShadow = true;
+    for (const o of list) node.remove(o);
+    node.add(mesh);
+  }
+}
 function mergeGroup(g){
   g.updateMatrixWorld(true);
   const buckets = new Map(), keep = [], marks = [];
   g.traverse(o => {
     if (o.userData.mark) marks.push(o);
     if (!o.isMesh) return;
-    if (o.userData.keep){keep.push(o); return;}
-    let b = buckets.get(o.material); if (!b) buckets.set(o.material, b = []); b.push(o);
+    if (o.userData.keep || Array.isArray(o.material)){keep.push(o); return;}
+    const key = vcKey(o.material) ? vcMat(o.material) : o.material;
+    let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(o);
   });
   const out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [m, list] of buckets){
     let n = 0;
     for (const o of list) n += o.geometry.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), vc = m.vertexColors ? new Float32Array(n * 3) : null;
     let off = 0;
     for (const o of list){
-      const ga = o.geometry.attributes, c = ga.position.count;
+      const ga = o.geometry.attributes, c = ga.position.count, oc = o.material.color;
       nm.getNormalMatrix(o.matrixWorld);
       for (let k = 0; k < c; k++){
         const j = (off + k) * 3;
         v.fromBufferAttribute(ga.position, k).applyMatrix4(o.matrixWorld); pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
         v.fromBufferAttribute(ga.normal, k).applyMatrix3(nm).normalize(); nor[j] = v.x; nor[j + 1] = v.y; nor[j + 2] = v.z;
         if (ga.uv){uv[(off + k) * 2] = ga.uv.getX(k); uv[(off + k) * 2 + 1] = ga.uv.getY(k);}
+        if (vc){vc[j] = oc.r; vc[j + 1] = oc.g; vc[j + 2] = oc.b;}
       }
       off += c;
     }
@@ -5443,6 +5493,7 @@ function mergeGroup(g){
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (vc) geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
     const mesh = new THREE.Mesh(geo, m);
     mesh.castShadow = !(m === glowMat || m === flameMat || m === ghostMat); mesh.receiveShadow = true;
     out.add(mesh);
@@ -5461,6 +5512,12 @@ const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.py
 const LIVE = [['leg', GEO.leg2, 800], ['torso', GEO.chiton, 400], ['arm', GEO.arm2, 800], ['belt', GEO.ring, 900], ['foot', GEO.boxC, 900], ['hand', GEO.sphC, 900], ['eye', GEO.sphC, 900], ['nose', GEO.boxC, 450], ['hairx', GEO.sph, 700], ['hat', GEO.cone8, 300], ['brim', GEO.disc, 300], ['drape', GEO.boxC, 400], ['beard', GEO.sphC, 300], ['head', GEO.sph, 400], ['hair', GEO.sph, 400], ['helm', GEO.sph, 200], ['crest', GEO.boxC, 200], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sph, 500], ['ahead', GEO.sph, 900], ['aleg', GEO.boxD, 2400], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
 let clouds = null, smoke = null, snow = null;
 const smokeP = [], snowP = [];
+// only the instances in use are sent to the graphics card, not the whole reserved buffer
+function upInst(m){
+  const n = Math.max(1, m.count);
+  m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = n * 16; m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor){m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true;}
+}
 function inst(geo, cap, material, cast){
   const m = new THREE.InstancedMesh(geo, material || white, cap);
   m.frustumCulled = false; m.castShadow = cast !== false; m.receiveShadow = true;
@@ -6804,6 +6861,10 @@ const HERD = [], SMOKE = [], FOLK = [], SCENES = [], CARTS = [];
 let FOLK_WELL = false;
 let lifeClock = 0, folkRoads = null;
 const CHITON = ['#f4efe4', '#e8dcc0', '#c9b48a', '#9fb4c8', '#d9a8a0', '#b8c49a', '#e0c070', '#f4efe4'];
+// what the camera can see this frame (with a margin, so a figure just off screen still casts its shadow in)
+const VIEWF = new THREE.Frustum(), VIEWM = new THREE.Matrix4(), VIEWS = new THREE.Sphere(new THREE.Vector3(), 2.4);
+function viewUpdate(){camera.updateMatrixWorld(); VIEWM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); VIEWF.setFromProjectionMatrix(VIEWM);}
+const inView = p => {VIEWS.center.copy(p); return VIEWF.intersectsSphere(VIEWS);};
 function animal(a, now){
   const sp = a.kind === 'hen' ? .8 : a.kind === 'dog' ? .5 : .22;
   const T = (calm ? 0 : lifeClock) * sp + a.seed * 40, s = T - Math.sin(T); // walk a little, then stop and graze
@@ -6811,7 +6872,7 @@ function animal(a, now){
   const px = a.cx + a.r * Math.sin(s * k1 + w), pz = a.cz + a.r * .85 * Math.sin(s * k2 + w * 1.7);
   const dx = Math.cos(s * k1 + w) * k1, dz = .85 * Math.cos(s * k2 + w * 1.7) * k2;
   const moving = !calm && 1 - Math.cos(T) > .25;
-  vP.set(px, a.h, pz); qY.setFromAxisAngle(yAxis, Math.atan2(dx, dz)); mBase.compose(vP, qY, vS);
+  vP.set(px, a.h, pz); if (!inView(vP)) return; qY.setFromAxisAngle(yAxis, Math.atan2(dx, dz)); mBase.compose(vP, qY, vS);
   const leg = moving ? Math.sin(T * 9) * .5 : 0, graze = moving ? 0 : 1, bob = calm ? 0 : Math.sin(now * .006 + a.seed * 9) * .02;
   const eyes = (y, z, w2) => {for (const sx of [-1, 1]) limb0('eye', sx * w2, y, z, 0, .014, .014, .012, '#1a1410');};
   if (a.kind === 'sheep' || a.kind === 'goat'){
@@ -6935,6 +6996,7 @@ const qX = new THREE.Quaternion(), xAxis = new THREE.Vector3(1, 0, 0);
 function fig(x, y, z, face, id, o){
   o = o || {}; const sc = o.sc || .9, pose = o.pose || 'stand';
   vP.set(x, y + (pose === 'sit' ? -(.17 - (o.seat ?? .03)) * sc : pose === 'lie' ? .05 : 0) + (o.bob || 0), z);
+  if (!inView(vP)) return;
   qY.setFromAxisAngle(yAxis, face);
   const lean = pose === 'lie' ? -Math.PI / 2 : o.lean || 0; if (lean){qX.setFromAxisAngle(xAxis, lean); qY.multiply(qX);}
   vS.set(sc, sc, sc); mBase.compose(vP, qY, vS); vS.set(1, 1, 1);
@@ -7480,7 +7542,7 @@ function rebuildStatic(){
       }
     }
   }
-  for (const k in n){const m = M[k]; m.count = Math.min(n[k], m.userData.cap); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;}
+  for (const k in n){const m = M[k]; m.count = Math.min(n[k], m.userData.cap); upInst(m);}
 }
 
 // ---------- building models ----------
@@ -8247,6 +8309,7 @@ function makeMonster(m){
   bar.renderOrder = 10; g.add(bar);
   g.userData = {bar, A, h: MON[k] && MON[k].titan ? 1.5 : k === 'beacon' ? 1.75 : k === 'cyclops' || k === 'minotaur' ? 1.25 : k === 'hydra' ? 1.05 : k === 'cerberus' ? 1 : k === 'centaur' ? .9 : .75};
   if (k === 'cyclops') g.scale.setScalar(1.15);
+  {const refs = new Set([bar]); for (const L of Object.values(A)) for (const e of L) if (e && e[0]) refs.add(e[0]); mergeRigid(g, refs);}
   scene.add(g); return g;
 }
 const groups = {b:new Map(), lair:new Map(), spring:new Map(), mon:new Map()};
@@ -8259,11 +8322,12 @@ function syncGroups(){
     const g = groups.b.get(b.id);
     if (g && g.userData.key === key) continue;
     if (g) scene.remove(g);
+    BATCH.dirty.add(b.reg);
     if (g) g.traverse(o => {if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {if (m.userData.clip) m.dispose();});});
     const nowT = performance.now(), fresh = b.born && b.born <= nowT && nowT - b.born < 1500;
-    const ng = makeBuilding(b); ng.userData.key = key; ng.userData.born = g || !fresh ? 0 : b.born; groups.b.set(b.id, ng);
+    const ng = makeBuilding(b); ng.userData.key = key; ng.userData.reg = b.reg; ng.userData.born = g || !fresh ? 0 : b.born; groups.b.set(b.id, ng);
   }
-  for (const [id, g] of groups.b) if (!live.has(id)){scene.remove(g); groups.b.delete(id);}
+  for (const [id, g] of groups.b) if (!live.has(id)){scene.remove(g); groups.b.delete(id); BATCH.dirty.add(g.userData.reg ?? -1); if (g.userData.reg === undefined) for (const r of BATCH.meshes.keys()) BATCH.dirty.add(r);}
   for (const R of S.regions){
     const showLair = R.explored && (R.lair || R.legend) && aliveIn(R.id).length;
     const gl = groups.lair.get(R.id);
@@ -8320,7 +8384,10 @@ function who(id, o){
   WHO.hair = WHO.fem ? (id % 4 < 2 ? 1 : 2) : (id % 4 < 2 ? 0 : 3);
   if (o.hairStyle !== undefined) WHO.hair = o.hairStyle;
 }
-const shade = (hex, f) => '#' + col.set(hex).multiplyScalar(f).getHexString();
+// shades and colours are worked out once and remembered: the same few dozen are asked for thousands of times a frame
+const SHADEC = new Map(), shade = (hex, f) => {const k = hex + '|' + f; let v = SHADEC.get(k); if (v === undefined){v = '#' + col.set(hex).multiplyScalar(f).getHexString(); SHADEC.set(k, v);} return v;};
+const LIMBC = new Map(), limbCol = hex => {let c = LIMBC.get(hex); if (!c){c = new THREE.Color(hex); LIMBC.set(hex, c);} return c;};
+let TINY = false; // far out, the smallest details of a figure are less than a pixel and are left out
 const eu = new THREE.Euler();
 function limb0(name, ox, oy, oz, rx, sx, sy, sz, hex, rz){
   const m = M[name], k = cnt[name]++;
@@ -8330,7 +8397,7 @@ function limb0(name, ox, oy, oz, rx, sx, sy, sz, hex, rz){
   mPart.setPosition(ox, oy, oz);
   mOut.multiplyMatrices(mBase, mPart);
   m.setMatrixAt(k, mOut);
-  col.set(hex); m.setColorAt(k, col);
+  m.setColorAt(k, typeof hex === 'string' ? limbCol(hex) : col.set(hex));
 }
 function limb(name, ox, oy, oz, rx, sx, sy, sz, hex, rz){
   if (name === 'torso'){
@@ -8345,12 +8412,14 @@ function limb(name, ox, oy, oz, rx, sx, sy, sz, hex, rz){
   if (name === 'leg'){
     limb0('leg', ox, oy, oz, rx, sx * 1.05, sy, sz, hex, rz);
     const a = rx || 0, fx = ox, fy = oy - sy * Math.cos(a), fz = oz - sy * Math.sin(a);
+    if (TINY) return;
     if (Math.abs(a) > 1) limb0('foot', fx, fy, fz + .01, a + Math.PI / 2, sx * .95, .075, .024, '#6a4a30');
     else limb0('foot', fx, fy + .011, fz + .018, a * .4, sx * .95, .022, .078, '#6a4a30');
     return;
   }
   if (name === 'arm'){
     limb0('arm', ox, oy, oz, rx, sx * 1.1, sy, sz * 1.05, hex, rz);
+    if (TINY) return;
     const a = rx || 0, r = rz || 0, L = sy * 1.02;
     limb0('hand', ox + Math.sin(r) * L, oy - Math.cos(r) * Math.cos(a) * L, oz - Math.cos(r) * Math.sin(a) * L, 0, sx * 1.05, sx * 1.1, sx * 1.05, hex);
     return;
@@ -8358,6 +8427,7 @@ function limb(name, ox, oy, oz, rx, sx, sy, sz, hex, rz){
   if (name === 'head' && sx < .2){
     // a face: two dark eyes and a nose, turned the way the head looks
     limb0('head', ox, oy, oz, rx, sx * .95, sy * 1.04, sz * .98, hex, rz);
+    if (TINY){if (WHO.beard) limb0('beard', ox + Math.sin(WHO.look) * .035 * sx / .13, oy - .045 * sx / .13, oz + Math.cos(WHO.look) * .035 * sx / .13, 0, .1 * sx / .13, .075 * sx / .13, .075 * sx / .13, HAIR[(WHO.id >> 2) % 4]); return;}
     const lk = WHO.look, fx = Math.sin(lk), fz = Math.cos(lk), k = sx / .13;
     for (const sd of [-1, 1]) limb0('eye', ox + (fx * .057 + sd * fz * .025) * k, oy + .008 * k, oz + (fz * .057 - sd * fx * .025) * k, 0, .02 * k, .022 * k, .016 * k, '#241a14');
     limb0('nose', ox + fx * .064 * k, oy - .004 * k, oz + fz * .064 * k, 0, .016 * k, .026 * k, .02 * k, shade(hex, .88), 0);
@@ -8423,6 +8493,7 @@ function renderUnits(now){
     let bob = Math.abs(walk) * .015;
     if (maenad(u)){bob = Math.abs(Math.sin(now * .011 + u.id * 1.3)) * .13; uf = now * .005 * (u.id % 2 ? 1 : -1) + u.id;}
     vP.set(wx(ux), (runner ? baseH(b) + .05 : topAt(u.x, u.y) - fallDrop(u.x, u.y)) + bob, wx(uy));
+    if (!inView(vP)) continue;
     qY.setFromAxisAngle(yAxis, uf); if (u.moving || runner){qX.setFromAxisAngle(xAxis, runner ? .14 : .06); qY.multiply(qX);}
     mBase.compose(vP, qY, u.hh ? vBig : runner ? vRun : vS);
     const skin = u.hh ? '#d0965a' : u.auto ? '#c8923e' : u.shade ? '#c8c4dc' : SKIN[u.id % 4];
@@ -8500,7 +8571,7 @@ function renderUnits(now){
     }
   }
   renderLife(now);
-  for (const [n] of LIVE){const m = M[n]; m.count = Math.min(cnt[n], m.userData.cap); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;}
+  for (const [n] of LIVE){const m = M[n]; m.count = Math.min(cnt[n], m.userData.cap); upInst(m);}
 }
 const marker = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({color:0x2f9e6a, transparent:true, opacity:.45, depthWrite:false}));
 marker.visible = false; scene.add(marker);
@@ -9185,7 +9256,7 @@ function driftFrame(now, dt, run){
       const fl = .5 + .5 * Math.sin(now * .012 + p.s * 7), sz = .022 + .02 * p.c;
       setInst(driftMesh, j++, wxp, p.y, wzp, sz, sz, sz, now * .002 + p.s, fl > .5 ? '#ff8a2a' : '#d8401a');
     }
-    driftMesh.count = j; driftMesh.instanceMatrix.needsUpdate = true; driftMesh.instanceColor.needsUpdate = true;
+    driftMesh.count = j; upInst(driftMesh);
     return;
   }
   const pal = sn === 0 ? ['#f8dce6', '#fbeef2', '#f2c4d4'] : ['#e0902a', '#c8562a', '#e8b83a', '#a8502a', '#8a6a3a'];
@@ -9199,7 +9270,7 @@ function driftFrame(now, dt, run){
     const t = now * .003 + p.s;
     setInst(driftMesh, j++, wxp, p.y, wzp, .05, .008, .04, t, pal[(p.c * pal.length) | 0], 0, Math.sin(t * 1.3), Math.cos(t));
   }
-  driftMesh.count = j; driftMesh.instanceMatrix.needsUpdate = true; driftMesh.instanceColor.needsUpdate = true;
+  driftMesh.count = j; upInst(driftMesh);
 }
 
 
@@ -9270,7 +9341,7 @@ function celeFrame(now, dt){
     if (p.leaf) setInst(celeMesh, j++, p.x, p.y, p.z, .09 * fade, .01, .045 * fade, tw, p.col, 0, Math.sin(tw), Math.cos(tw * .7));
     else setInst(celeMesh, j++, p.x, p.y, p.z, .04 * fade, .04 * fade, .04 * fade, tw, p.col);
   }
-  celeMesh.count = j; celeMesh.instanceMatrix.needsUpdate = true; celeMesh.instanceColor.needsUpdate = true;
+  celeMesh.count = j; upInst(celeMesh);
 }
 
 // ---------- night lights: lamplit homes, torches along the roads, a sweeping lighthouse beam, fireflies ----------
@@ -9396,7 +9467,7 @@ function nightFrame(now, dt){
       const g = (nyx ? new THREE.Color(.62, .52, 1) : new THREE.Color(.75, 1, .35)).multiplyScalar(blink * (nyx ? darkAtW(f.x, f.z) : n));
       setInst(flyMesh, k++, f.x + Math.sin(t * .6) * .4, f.y + Math.sin(t * 1.3) * .08, f.z + Math.cos(t * .5) * .4, .035, .035, .035, 0, '#' + g.getHexString());
     }
-    flyMesh.count = k; flyMesh.instanceMatrix.needsUpdate = true; flyMesh.instanceColor.needsUpdate = true;
+    flyMesh.count = k; upInst(flyMesh);
   }
 }
 
@@ -9450,7 +9521,7 @@ function animateWorld(now, dt){
     const sz = E.s0 + p.t * E.s1, wob = p.k === 'incense' ? Math.sin(p.t * 9 + p.seed) * .06 : 0;
     setInst(smoke, k++, p.x + p.t * E.drift + p.vx * p.t + wob, p.y + p.t * E.rise, p.z + p.t * E.drift * .4 + p.vz * p.t, sz, sz * (p.k === 'incense' ? 1.6 : 1), sz, 0, E.col);
   }
-  smoke.count = k; smoke.instanceMatrix.needsUpdate = true; if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true;
+  smoke.count = k; upInst(smoke);
   let j = 0;
   for (let i = sparkP.length - 1; i >= 0; i--){
     const p = sparkP[i];
@@ -9459,7 +9530,7 @@ function animateWorld(now, dt){
     const sz = .028 * (1 - p.t * .7);
     setInst(sparkMesh, j++, p.x + p.vx * p.t, p.y + p.t * .55 - p.t * p.t * .15, p.z + p.vz * p.t, sz, sz, sz, p.seed, p.t < .5 ? '#ffd27a' : '#ff8a3a');
   }
-  sparkMesh.count = j; sparkMesh.instanceMatrix.needsUpdate = true; sparkMesh.instanceColor.needsUpdate = true;
+  sparkMesh.count = j; upInst(sparkMesh);
   // snow in winter
   craterFrame(now, run); seaFrame(now); weatherFrame(now, dt, run); drawShips(now); animateWorks(now, dt); nightFrame(now, dt); driftFrame(now, dt, run); celeFrame(now, dt);
   WIND.uTime.value = calm ? 0 : now / 1000; WIND.uWind.value = calm ? 0 : 1 + WX.rain * .9 + (season() === 3 ? .4 : 0) + WX.fog * -.3;
@@ -9688,7 +9759,7 @@ function weatherFrame(now, dt, run){
       if (p.y < 0){p.y = 6 + Math.random() * 2; p.x = (Math.random() - .5) * 36; p.z = (Math.random() - .5) * 36;}
       setInst(rainMesh, j++, target.x + p.x + p.y * .08, p.y, target.z + p.z, .028 / Math.min(1.5, zoom), .42, .028 / Math.min(1.5, zoom), yaw, '#d8e2ec', 0, 0, .08);
     }
-    rainMesh.count = j; rainMesh.instanceMatrix.needsUpdate = true; rainMesh.instanceColor.needsUpdate = true;
+    rainMesh.count = j; upInst(rainMesh);
   }
 }
 function setupWeatherMeshes(){
@@ -10720,6 +10791,12 @@ function renderPanel0(){
   bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
 }
+// a label is moved only when it has really moved, and by transform, so the page never has to be laid out again for it
+function posEl(el, x, y){
+  const X = Math.round(x * 2) / 2, Y = Math.round(y * 2) / 2;
+  if (el._x !== X || el._y !== Y){el._x = X; el._y = Y; el.style.transform = `translate3d(${X}px,${Y}px,0) translate(-50%,-50%)`;}
+}
+function showEl(el, on){const d = on ? '' : 'none'; if (el._d !== d){el._d = d; el.style.display = d;}}
 function updateLabels(){
   const v = new THREE.Vector3(), w = innerWidth, h = innerHeight, layer = $('labels');
   if (!updateLabels.els) updateLabels.els = new Map();
@@ -10727,7 +10804,7 @@ function updateLabels(){
   for (const R of S.regions){
     let el = els.get(R.id);
     const show = R.pit ? S.pit && S.pit.first === R.id : R.sea ? R.explored : R.explored || [...adj[R.id]].some(q => S.regions[q].explored);
-    if (!show){if (el) el.style.display = 'none'; continue;}
+    if (!show){if (el) showEl(el, false); continue;}
     if (!el){el = document.createElement('div'); el.className = 'lab'; layer.append(el); els.set(R.id, el);}
     const mons = R.explored ? aliveIn(R.id).length : 0;
     const am = R.explored ? aliveIn(R.id) : []; let tag = am.some(m => MON[m.kind].beacon) ? '☀ Sun beacon' : am.some(m => MON[m.kind].titan) ? '⚔ Titan' : am.length && am.every(m => m.tame) ? '🌙 Tamed' : am.length && am.every(m => m.esc) ? '⛓ Escaped' : '';
@@ -10741,8 +10818,8 @@ function updateLabels(){
       el.innerHTML = R.pit ? '⛓ The Pit' : R.explored ? `${esc(R.name)}${tag ? `<small>${tag}</small>` : mons ? `<small>⚔ ${R.legend ? 'Labour' : esc(LAIRS[R.lair] ? LAIRS[R.lair].name : 'Beasts')}</small>` : dk ? `<small>${DISTRICTS[dk].icon} ${esc(DISTRICTS[dk].name)}</small>` : ''}` : '?';
     }
     v.set(wx(R.c % N), Math.max(top(R.c), WATER_Y) + (R.sea ? .5 : .9), wx(R.c / N | 0)).project(camera);
-    el.style.display = Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 ? 'none' : '';
-    el.style.left = ((v.x + 1) / 2 * w) + 'px'; el.style.top = ((1 - v.y) / 2 * h) + 'px';
+    showEl(el, !(Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1));
+    posEl(el, (v.x + 1) / 2 * w, (1 - v.y) / 2 * h);
   }
 }
 function updateTags(){
@@ -10754,8 +10831,8 @@ function updateTags(){
     if (!el){el = document.createElement('div'); el.className = 'lab tag ' + cls; layer.append(el); tags.set(key, el);}
     if (el.dataset.h !== html){el.dataset.h = html; el.innerHTML = html;}
     v.set(x, y, z).project(camera);
-    el.style.display = Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 ? 'none' : '';
-    el.style.left = ((v.x + 1) / 2 * w) + 'px'; el.style.top = ((1 - v.y) / 2 * h) + 'px';
+    showEl(el, !(Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1));
+    posEl(el, (v.x + 1) / 2 * w, (1 - v.y) / 2 * h);
   };
   if (S){
     for (const m of S.mons) if (MON[m.kind].titan && known(tileOf(m))) place('m' + m.id, `⛓ ${esc(MON[m.kind].name)}`, 'titan', wx(m.x), topAt(m.x, m.y) + 3.1, wx(m.y));
@@ -10845,6 +10922,65 @@ function newGame(seed, n, patron, isle, mode){
 }
 function clearGroups(){
   for (const k of ['b', 'lair', 'spring', 'mon']){for (const g of groups[k].values()) scene.remove(g); groups[k].clear();}
+  batchClear();
+}
+// ---------- the finished buildings of each land are drawn together: one mesh per texture, per land ----------
+// (anything that moves or glows stays on its own; a land is rebuilt only when one of its buildings changes)
+const BATCH = {meshes:new Map(), dirty:new Set(), hidden:new Map()};
+function batchClear(){
+  for (const list of BATCH.meshes.values()) for (const m of list){scene.remove(m); m.geometry.dispose();}
+  BATCH.meshes.clear(); BATCH.dirty.clear(); BATCH.hidden.clear();
+}
+const batchable = (o, g) => o.isMesh && o.visible !== false && o !== g.userData.flame && !Array.isArray(o.material) && !o.material.transparent && o.material !== glowMat && o.material !== flameMat && o.material !== ghostMat
+  && !(o.material.clippingPlanes && o.material.clippingPlanes.length) && !o.userData.keep && o.geometry.attributes.normal;
+function batchRegion(r){
+  // put back what was hidden for this land, and throw away its old batch
+  for (const o of BATCH.hidden.get(r) || []) o.visible = true;
+  BATCH.hidden.delete(r);
+  for (const m of BATCH.meshes.get(r) || []){scene.remove(m); m.geometry.dispose();}
+  BATCH.meshes.delete(r);
+  if (FALLING && FALLING.r === r) return; // a land going down keeps its buildings loose, so they can fall with it
+  const now = performance.now(), buckets = new Map(), hide = [];
+  for (const b of S.blds){
+    if (b.reg !== r) continue;
+    const g = groups.b.get(b.id); if (!g || !g.parent) continue;
+    if (g.userData.born && now - g.userData.born < 600) continue; // still popping up
+    g.updateMatrixWorld(true);
+    for (const o of g.children){
+      if (!batchable(o, g)) continue;
+      let L = buckets.get(o.material); if (!L) buckets.set(o.material, L = []); L.push(o);
+    }
+  }
+  const out = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const [m, list] of buckets){
+    if (list.length < 2) continue;
+    let n = 0; for (const o of list) n += o.geometry.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), vc = m.vertexColors ? new Float32Array(n * 3) : null;
+    let off = 0;
+    for (const o of list){
+      const ga = o.geometry.attributes, c = ga.position.count; nm.getNormalMatrix(o.matrixWorld);
+      for (let k = 0; k < c; k++){
+        const j = (off + k) * 3;
+        v.fromBufferAttribute(ga.position, k).applyMatrix4(o.matrixWorld); pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
+        v.fromBufferAttribute(ga.normal, k).applyMatrix3(nm).normalize(); nor[j] = v.x; nor[j + 1] = v.y; nor[j + 2] = v.z;
+        if (ga.uv){uv[(off + k) * 2] = ga.uv.getX(k); uv[(off + k) * 2 + 1] = ga.uv.getY(k);}
+        if (vc){const ca = ga.color; vc[j] = ca ? ca.getX(k) : 1; vc[j + 1] = ca ? ca.getY(k) : 1; vc[j + 2] = ca ? ca.getZ(k) : 1;}
+      }
+      off += c;
+      o.visible = false; hide.push(o);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (vc) geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+    const mesh = new THREE.Mesh(geo, m); mesh.castShadow = list.some(o => o.castShadow); mesh.receiveShadow = true;
+    scene.add(mesh); out.push(mesh);
+  }
+  BATCH.meshes.set(r, out); BATCH.hidden.set(r, hide);
+}
+function batchTick(){
+  if (!BATCH.dirty.size) return;
+  for (const r of BATCH.dirty) batchRegion(r);
+  BATCH.dirty.clear();
 }
 function afterLoad(){
   FINALE = null; FALLING = null; edgeCache = null; FOLK.length = 0; CARTS.length = 0;
@@ -10974,15 +11110,18 @@ function frameStep(now){
   yaw += (yawTo - yaw) * Math.min(1, dt / 120);
   placeCamera();
   pitFrame(now, dt);
+  viewUpdate(); TINY = zoom < .72;
   // the ground repaint and the scenery rebuild are heavy, so when both are due they go on separate frames
   if (dirty.tiles || dirty.stat || dirty.borders) computeLayout();
   if (dirty.tiles){paintTiles(); dirty.tiles = false; miniDirty = true;}
   else if (dirty.stat || dirty.borders){rebuildStatic(); dirty.stat = dirty.borders = false;}
   syncGroups();
+  batchTick();
   for (const [id, g] of groups.b){
     const t = g.userData.born ? (now - g.userData.born) / 450 : 1;
     const bs = g.userData.base || [1, 1, 1];
-    if (t < 1){const c1 = 1.70158, c3 = c1 + 1, k = Math.max(.01, 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2); g.scale.set(bs[0] * k, bs[1] * k, bs[2] * k);} else if (g.scale.x !== bs[0]) g.scale.set(...bs);
+    if (t < 1){const c1 = 1.70158, c3 = c1 + 1, k = Math.max(.01, 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2); g.scale.set(bs[0] * k, bs[1] * k, bs[2] * k);} else if (g.scale.x !== bs[0]){g.scale.set(...bs); BATCH.dirty.add(g.userData.reg);}
+    if (g.userData.born && t >= 1.35 && !g.userData.joined){g.userData.joined = 1; BATCH.dirty.add(g.userData.reg);}
     const fl = g.userData.flame;
     if (fl && !calm){if (fl.userData.sy === undefined) fl.userData.sy = fl.scale.y; fl.scale.y = fl.userData.sy * (1 + .18 * Math.sin(now * .011 + id) + .08 * Math.sin(now * .029 + id));}
   }
