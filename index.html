@@ -8804,7 +8804,7 @@ function waterMap(){
   }
   SEA_D = new Uint8Array(N * N).fill(255);
   const sq = [];
-  for (let i = 0; i < N * N; i++) if (S.ter[i] !== 2){SEA_D[i] = 0; sq.push(i);}
+  for (let i = 0; i < N * N; i++) if (S.ter[i] !== 2 || (S.reg[i] >= 0 && S.regions[S.reg[i]] && S.regions[S.reg[i]].pit)){SEA_D[i] = 0; sq.push(i);} // the pit is no place for fish
   for (let h = 0; h < sq.length; h++){const i = sq[h], x = i % N, y = i / N | 0; for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (SEA_D[j] === 255){SEA_D[j] = Math.min(254, SEA_D[i] + 1); sq.push(j);}}}
   const tex2 = new THREE.DataTexture(data, W, W, THREE.RGBAFormat);
   tex2.magFilter = THREE.LinearFilter; tex2.minFilter = THREE.LinearFilter; tex2.needsUpdate = true;
@@ -9091,7 +9091,7 @@ function setupNightMeshes(){
 }
 // where each figure lies on the sea: open water, clear of every shore
 function conPlaces(){
-  const out = [], seaAt = (X, Z) => {const x = Math.round(X + N / 2 - .5), y = Math.round(Z + N / 2 - .5); return !inb(x, y) || S.ter[idx(x, y)] === 2;};
+  const out = [], seaAt = (X, Z) => {const x = Math.round(X + N / 2 - .5), y = Math.round(Z + N / 2 - .5); return !inb(x, y) || (S.ter[idx(x, y)] === 2 && !isPit(S.reg[idx(x, y)]));};
   const open = (X, Z, r) => {for (let a = 0; a < 6.28; a += .5) for (const q of [0, .5, 1]) if (!seaAt(X + Math.cos(a) * r * q, Z + Math.sin(a) * r * q)) return false; return true;};
   CONSTEL.forEach((c, n) => {
     const r = 6.5 * c.s + 1;
@@ -9514,7 +9514,7 @@ function seaPath(from, goalTest, maxLen){
       const a = x + dx, c = y + dy;
       if (!inb(a, c)) continue;
       const j = idx(a, c);
-      if (prev.has(j) || S.ter[j] !== 2) continue;
+      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j])) continue; // and no ship sails over the pit
       if (dx && dy && (S.ter[idx(x + dx, y)] !== 2 || S.ter[idx(x, y + dy)] !== 2)) continue; // no cutting corners over land
       prev.set(j, i); q.push(j);
     }
