@@ -110,7 +110,7 @@ body.photo #photoBar{display:flex}
 body.tartarus #moreMenu.card{background:#2a1612}
 #moreMenu button{border:0;background:none;text-align:left;font:inherit;font-weight:700;font-size:15px;padding:11px 12px;border-radius:9px;cursor:pointer;color:var(--ink)}
 #moreMenu button:hover,#moreMenu button:focus-visible{background:#f2efe6}
-.pclose{display:none;position:sticky;top:0;float:right;margin:-6px -8px 0 0;width:40px;height:40px;font-weight:800;color:var(--ink);touch-action:manipulation;border:0;border-radius:50%;background:#f2efe6;font-size:16px;cursor:pointer;z-index:1}
+.pclose{display:block;position:sticky;top:0;float:right;margin:-6px -8px 0 0;width:40px;height:40px;font-weight:800;color:var(--ink);touch-action:manipulation;border:0;border-radius:50%;background:#f2efe6;font-size:16px;cursor:pointer;z-index:1}
 button,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #board,#mini{touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #top,#build,#miniWrap,#power,#omen,#moreMenu,#photoBar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1975,7 +1975,7 @@ function pitHeroStep(u, sp, dt){
     else {u.moving = false; return;}
   }
   if (!u.rim || !u.dest){const t = rimSpot(u); if (!t) return; u.rim = t; goTo(u, t.x, t.y);}
-  if (step(u, sp, dt)){u.binding = true; u.st = 'guard'; note(`${HEROES[u.hero].name} stands at the rim and binds the pit: the seal grows fast, and the lands about him stop cracking. Click him to strike`, 'bad'); dirty.panel = true;}
+  if (step(u, sp, dt)){u.x = u.rim.x; u.y = u.rim.y; u.binding = true; u.st = 'guard'; note(`${HEROES[u.hero].name} stands at the rim and binds the pit: the seal grows fast, and the lands about him stop cracking. Click him to strike`, 'bad'); dirty.panel = true;}
 }
 // beasts on a cracking land run for the sea and swim away; freed Titans rampage through the mortals' towns
 function coastFor(m){
@@ -4002,7 +4002,7 @@ function updateUnits(dt){
         if (step(u, sp, dt)) u.st = 'work';
       } else {
         u.t -= dt;
-        if (u.t <= 0){u.t = 2 + Math.random() * 3; u.wx = b.x + (Math.random() - .5) * .8; u.wy = b.y + (Math.random() - .5) * .8;}
+        if (u.t <= 0){u.t = 2 + Math.random() * 3; u.wx = b.x; u.wy = b.y; for (let q = 0; q < 4; q++){const ax = b.x + (Math.random() - .5) * .8, ay = b.y + (Math.random() - .5) * .8, rx = Math.round(ax), ry = Math.round(ay); if (inb(rx, ry) && S.ter[idx(rx, ry)] < 2){u.wx = ax; u.wy = ay; break;}}}
         if (u.wx !== undefined) stepDirect(u, u.wx, u.wy, sp * .4, dt);
         u.busy = true;
       }
@@ -4016,13 +4016,14 @@ function updateUnits(dt){
         const q = bs[Math.random() * bs.length | 0];
         if (q){
           const tx = q.x + (Math.random() - .5) * 1.1, ty = q.y + .45 + Math.random() * .4, d = Math.hypot(tx - u.x, ty - u.y);
-          if (d < 1.5 || findPath(tileOf(u), idx(Math.round(tx), Math.round(ty)))){goTo(u, tx, ty); u.t = 4 + Math.random() * 6 + d * 1.3;}
+          const rx = Math.round(tx), ry = Math.round(ty);
+          if (inb(rx, ry) && S.ter[idx(rx, ry)] < 2 && (d < 1.5 || findPath(tileOf(u), idx(rx, ry)))){goTo(u, tx, ty); u.t = 4 + Math.random() * 6 + d * 1.3;}
         }
       } else if (u.t <= 0 || !u.dest){
         u.t = 3 + Math.random() * 4;
         const home = regTiles[o.reg];
         const pick = home[Math.random() * home.length | 0];
-        if (Math.hypot(pick % N - o.x, (pick / N | 0) - o.y) < 4.5) goTo(u, pick % N + (Math.random() - .5) * .6, (pick / N | 0) + (Math.random() - .5) * .6);
+        if (S.ter[pick] < 2 && Math.hypot(pick % N - o.x, (pick / N | 0) - o.y) < 4.5) goTo(u, pick % N + (Math.random() - .5) * .6, (pick / N | 0) + (Math.random() - .5) * .6);
       }
       if (u.dest) step(u, sp * .6, dt);
     }
@@ -6880,7 +6881,7 @@ function folkNodes(){
 }
 function stepFolk(dt){
   if (!S || !roads) return;
-  if (folkRoads !== roads){folkRoads = roads; const nodes = folkNodes(); for (let k = FOLK.length - 1; k >= 0; k--) if (!nodes.has(FOLK[k].to)) FOLK.splice(k, 1); stepFolk.nodes = nodes;}
+  if (folkRoads !== roads){folkRoads = roads; const nodes = folkNodes(); for (let k = FOLK.length - 1; k >= 0; k--) if (!nodes.has(FOLK[k].to) || !nodes.has(FOLK[k].from) || S.ter[FOLK[k].to] === 2 || S.ter[FOLK[k].from] === 2) FOLK.splice(k, 1); stepFolk.nodes = nodes;}
   const nodes = stepFolk.nodes, list = nodes ? [...nodes] : [];
   if (!list.length) return;
   while (FOLK.length < folkTarget()){
@@ -6890,7 +6891,7 @@ function stepFolk(dt){
   if (FOLK.length > folkTarget()) FOLK.length = folkTarget();
   // a few donkey carts haul goods along the roads
   const rlist = [...roads], cartN = Math.min(5, Math.floor(rlist.length / 14));
-  for (let k = CARTS.length - 1; k >= 0; k--) if (!roads.has(CARTS[k].to)) CARTS.splice(k, 1);
+  for (let k = CARTS.length - 1; k >= 0; k--) if (!roads.has(CARTS[k].to) || (!roads.has(CARTS[k].from) && CARTS[k].from !== CARTS[k].to)) CARTS.splice(k, 1);
   while (CARTS.length < cartN){const i = rlist[Math.random() * rlist.length | 0]; CARTS.push({x:i % N, y:i / N | 0, from:i, to:i, t:1, id:Math.random() * 1e4 | 0, pause:Math.random() * 4, face:0, load:Math.random() < .5 ? 'jars' : 'sacks'});}
   if (CARTS.length > cartN) CARTS.length = cartN;
   for (const c of CARTS){
@@ -10106,9 +10107,13 @@ function clickTile(x, y){
     dirty.panel = dirty.stat = true; refreshBuildBar();
     return;
   }
+  const was = sel;
   if (occ[i] >= 0) sel = {t:'bld', id:occ[i]};
   else if (S.reg[i] >= 0) sel = {t:'region', id:S.reg[i]};
   else sel = null;
+  // a second click on the same land (or a building on it, in the abyss) closes it again
+  const regOf = q => q ? q.t === 'region' ? q.id : q.t === 'bld' && bById(q.id) ? bById(q.id).reg : -2 : -3;
+  if (was && sel && (was.t === sel.t && was.id === sel.id || (pitOn() && regOf(was) === regOf(sel)))) sel = null;
   dirty.panel = dirty.borders = true;
 }
 canvas.addEventListener('contextmenu', e => {e.preventDefault(); if (buildMode && !(lastTurn > 6)) setBuild(null);});
@@ -10842,7 +10847,7 @@ function clearGroups(){
   for (const k of ['b', 'lair', 'spring', 'mon']){for (const g of groups[k].values()) scene.remove(g); groups[k].clear();}
 }
 function afterLoad(){
-  FINALE = null; FALLING = null; edgeCache = null;
+  FINALE = null; FALLING = null; edgeCache = null; FOLK.length = 0; CARTS.length = 0;
   N = S.N; SEADIST = null; clearGroups();
   for (const b of S.blds) delete b.born;
   indexRegions();
@@ -10958,7 +10963,7 @@ setInterval(async () => {
 
 // ================= loop =================
 let last = performance.now(), panelT = 0, topT = 0, miniT = 0;
-function frame(now){
+function frameStep(now){
   const dt = Math.min(100, now - last); last = now;
   const running = !paused && !menuOpen && !endOpen && !evOpen && !guideOpen && !S.lost && !(S.sandbox && S.sandbox.phase === 'found');
   if (running){
@@ -10992,6 +10997,14 @@ function frame(now){
   soundTick(dt);
   renderer.render(scene, camera);
   skyTick(); drawSky(dt);
+}
+// one bad moment must never freeze the game: whatever goes wrong in a frame is caught, and the next frame still comes
+function frame(now){
+  try {frameStep(now);}
+  catch (err){
+    console.error(err);
+    if (!frame.warned){frame.warned = true; try {note('Something went wrong for a moment. The game carried on', 'bad');} catch (e2){}}
+  }
   requestAnimationFrame(frame);
 }
 function start(data){
