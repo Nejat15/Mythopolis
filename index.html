@@ -2039,24 +2039,28 @@ function pitDecor(){
     if (!best || (picked.length && bd < 2.5)) break;
     picked.push(best); buildChainedTitan(k, best);
   }
-  // where the sea meets the chasm it pours over the edge
-  const fp = [], fu = [], fi = [];
+  // where the sea or a river meets the chasm it pours over the edge: long curving falls that vanish into the dark, with spray boiling up at the lip
+  const fp = [], fu = [], fi = [], mist = [], SEG = 12, wp = [], wi = [];
   for (let i = 0; i < N * N; i++){
     if (S.ter[i] !== 2 || !isPit(S.reg[i])) continue;
     const x = i % N, y = i / N | 0;
     for (const [dx, dy] of D4){
-      const a = x + dx, c = y + dy; if (!inb(a, c)) continue;
-      const j = idx(a, c); if (S.ter[j] !== 2 || isPit(S.reg[j])) continue;
-      const bx = (x + a) / 2, by = (y + c) / 2, ex = dy ? .5 : 0, ey = dx ? .5 : 0;
-      const bot = Math.max(-2.6, sampleH(x - dx * .1, y - dy * .1) - .1);
-      if (bot > WATER_Y - .3) continue;
+      const a = x + dx, c = y + dy, edge = !inb(a, c);
+      const j = edge ? -1 : idx(a, c), river = !edge && S.ter[j] === 3; if (!edge && !(river || (S.ter[j] === 2 && !isPit(S.reg[j])))) continue;
+      if (edge){const n1 = wp.length / 3, X0 = wx(x + dx * .5 - (dy ? .5 : 0)), Z0 = wx(y + dy * .5 - (dx ? .5 : 0)), X1 = wx(x + dx * .5 + (dy ? .5 : 0)), Z1 = wx(y + dy * .5 + (dx ? .5 : 0)); wp.push(X0, WATER_Y, Z0, X1, WATER_Y, Z1, X0, -10, Z0, X1, -10, Z1); wi.push(n1, n1 + 1, n1 + 2, n1 + 1, n1 + 3, n1 + 2);}
+      const bx = (x + a) / 2, by = (y + c) / 2, half = river ? .36 : .52, ex = dy ? half : 0, ey = dx ? half : 0, hh = hash(i, dx * 3 + dy * 5 + 11);
+      const drop = 6, reach = 1.75;
       const n0 = fp.length / 3;
-      for (const [sx, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]){
-        const k2 = v ? -dx * .32 : 0, k3 = v ? -dy * .32 : 0;
-        fp.push(wx(bx + sx * ex + k2), v ? bot : WATER_Y + .005, wx(by + sx * ey + k3));
-        fu.push((sx + 1) / 2 + hash(i, dx * 3 + dy * 5) * 7, v);
+      for (let q = 0; q <= SEG; q++){
+        const v = q / SEG, out = reach * v + .42 * Math.min(1, v / .06), yy = WATER_Y + .01 - drop * v;   // over the lip, then down clear of the rock
+        for (const sx of [-1, 1]){
+          const wob = 1.04 + .75 * v;   // the sheet spreads a little as it falls, and meets its neighbours
+          fp.push(wx(bx + sx * ex * wob - dx * out), yy, wx(by + sx * ey * wob - dy * out));
+          fu.push((sx + 1) / 2 + hh * 7, v);
+        }
       }
-      fi.push(n0, n0 + 1, n0 + 2, n0 + 1, n0 + 3, n0 + 2);
+      for (let q = 0; q < SEG; q++){const k = n0 + q * 2; fi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);}
+      mist.push({x:wx(bx - dx * .12), z:wx(by - dy * .12), ex:(dy ? 1 : 0), ez:(dx ? 1 : 0), s:river ? .7 : 1, ph:hh * 6.28});
     }
   }
   if (fi.length){
@@ -2068,15 +2072,31 @@ function pitDecor(){
       vertexShader:'varying vec2 vU; void main(){vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);}',
       fragmentShader:`varying vec2 vU; uniform float uTime, uSun;
         void main(){
-          float lane = floor(vU.x * 18.), h = fract(sin(lane * 12.9898) * 43758.5453);
-          float st = fract(vU.y * (2.5 + h * 2.) - uTime * (1.1 + h * .8) + h * 5.);
-          float streak = smoothstep(.0, .1, st) * smoothstep(.65, .2, st);
-          vec3 c = mix(vec3(.18, .5, .66), vec3(.92, .97, 1.), .35 + .6 * streak * (1. - vU.y * .4));
-          c = mix(c, vec3(1.), smoothstep(.12, .0, vU.y) * .7);
-          float a = (.62 + .3 * streak) * (1. - smoothstep(.75, 1., vU.y) * .7);
-          gl_FragColor = vec4(c * (.5 + .5 * uSun), a);
+          float x = vU.x * 9. + sin(vU.y * 5. + vU.x * 3.) * .35, lane = floor(x), h = fract(sin(lane * 12.9898) * 43758.5453);
+          float edge = smoothstep(.0, .25, fract(x)) * smoothstep(1., .75, fract(x));
+          float sp = 1.1 + h * .7 + vU.y * 1.4;   // the water speeds up as it falls
+          float st = fract(vU.y * (2.2 + h * 1.6) - uTime * sp + h * 5.);
+          float streak = smoothstep(.0, .12, st) * smoothstep(.85, .25, st) * (.55 + .45 * edge);
+          vec3 c = mix(vec3(.13, .42, .6), vec3(.9, .96, 1.), clamp(.18 + .7 * streak, 0., 1.));
+          c = mix(c, vec3(1.), smoothstep(.08, .0, vU.y) * .75);           // white where it tips over the lip
+          c *= mix(1., .1, smoothstep(.12, .75, vU.y));                    // and it darkens as it drops into the abyss
+          float a = (.5 + .35 * streak) * (1. - smoothstep(.4, .95, vU.y));
+          gl_FragColor = vec4(c * (.45 + .55 * uSun), a);
         }`}));
     falls.renderOrder = 2; pitG.add(falls);
+    if (wi.length){
+      const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setIndex(wi);
+      pitG.add(new THREE.Mesh(wg, new THREE.ShaderMaterial({side:THREE.DoubleSide,
+        vertexShader:'varying float vY; varying vec2 vP; void main(){vY = position.y; vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);}',
+        fragmentShader:'varying float vY; varying vec2 vP; void main(){float k = smoothstep(-7., .1, vY), b = .85 + .15 * sin(vY * 9. + sin((vP.x + vP.y) * 4.) * 2.); gl_FragColor = vec4(vec3(.16, .15, .14) * k * b, 1.);}'})));
+    }
+    // spray boiling up where the water goes over
+    const mm = new THREE.MeshBasicMaterial({color:0xf2f8fb, transparent:true, opacity:.28, depthWrite:false});
+    pitG.userData.mist = [];
+    for (const m of mist) for (let q = 0; q < 3; q++){
+      const o = new THREE.Mesh(GEO.sph, mm); o.castShadow = o.receiveShadow = false; o.renderOrder = 3; pitG.add(o);
+      pitG.userData.mist.push({o, x:m.x + m.ex * (q - 1) * .32, z:m.z + m.ez * (q - 1) * .32, s:m.s, ph:m.ph + q * 2.1});
+    }
   }
   // the Keres: dark winged spirits circling above the pit
   let sx = 0, sy = 0, n = 0; for (const R of S.regions) if (R.pit){sx += R.c % N; sy += R.c / N | 0; n++;}
@@ -2113,6 +2133,7 @@ function chasmRock(add){
     }
     if (rimY < WATER_Y - .1) continue;
     const under = wet && rimY < WATER_Y; // under the falls the rock is dark and wet
+    if (under) continue; // the water hides it: no columns where the sea pours in
     for (let q = 0; q < 16; q++){
       const px = x - .375 + (q % 4) * .25 + (hash(i, 600 + q) - .5) * .1, py = y - .375 + (q / 4 | 0) * .25 + (hash(i, 620 + q) - .5) * .1;
       const d = vAt(px, py); if (d === undefined || d < .02 || d > 1.25 || nearT(px, py)) continue;
@@ -2203,6 +2224,7 @@ function pitFrame(now, dt){
       T.body.rotation.x = .12 + .1 * w * tug; T.head.rotation.x = -.2 - .15 * w; T.head.rotation.y = Math.sin(t * .5 + T.ph) * .3;
       for (const a of T.arms) a.sh.rotation.z = a.sx * (.05 + .1 * w * tug);
     }
+    for (const M2 of pitG.userData.mist || []){const u2 = ((t * .45 + M2.ph) % 1), k2 = Math.sin(u2 * Math.PI); M2.o.position.set(M2.x, WATER_Y - .15 + u2 * .45, M2.z); M2.o.scale.set(M2.s * (.35 + u2 * .5), M2.s * (.2 + u2 * .3), M2.s * (.35 + u2 * .5)); M2.o.visible = k2 > .05;}
     const kerT = (now - PITFX.ker) / 1000, swarm = kerT >= 0 && kerT < 5;
     for (const [q, K] of pitG.userData.keres.entries()){
       const show = (K.ambient && pitStage() >= 1) || swarm;
@@ -5404,8 +5426,6 @@ function buildTerrain(){
       const k = vy * V + vx, lips = list.filter(i => !(S.ter[i] === 2 && isPit(S.reg[i])));
       const lipH = lips.length ? lips.reduce((a, i) => a + top(i), 0) / lips.length : -.45;
       hField[k] = PIT_V[k] > 0 ? Math.min(lipH, chasmY(PIT_V[k], vx, vy) + (lipH > WATER_Y ? Math.max(0, lipH + .2) * smooth(.7, 0, PIT_V[k]) : 0)) : lipH;
-      const em = Math.min(vx, vy, V - 1 - vx, V - 1 - vy) / RES;
-      if (em < 3.5 && hField[k] < -.45) hField[k] = -.45 + (hField[k] + .45) * smooth(0, 3.5, em);
       VK[k] = 4;
     }
   }
@@ -8855,6 +8875,22 @@ function shoreWater(m){
   alpha = max(alpha, clamp(foam, 0., 1.) * .92);
   if (uWhirlOn > .5) alpha *= smoothstep(.5, .54, length(vWPos - uWhirl.xy) / uWhirl.z); // the funnel opens below
   if (uChasm > .5){
+    // beside the chasm the sea races white toward the edge before it goes over
+    float e = .7 / uN; vec2 pd = vec2(0.); float near = 0.;
+    for (int q = 0; q < 4; q++){
+      vec2 o = q == 0 ? vec2(e, 0.) : q == 1 ? vec2(-e, 0.) : q == 2 ? vec2(0., e) : vec2(0., -e);
+      float pa = texture2D(uMap, cuv + o).a, pp = smoothstep(.2, .3, pa) * (1. - smoothstep(.45, .6, pa));
+      pd += o * pp; near = max(near, pp);
+    }
+    float here = smoothstep(.2, .3, riv) * (1. - smoothstep(.45, .6, riv));
+    if (outD <= 0. && near > .05 && here < .5 && length(pd) > 0.){
+      vec2 fd = normalize(pd); float along = dot(vWPos, fd), across = dot(vWPos, vec2(-fd.y, fd.x));
+      float wv = sin(across * 7.3) * .5 + sin(across * 13.1 + 1.7) * .3;
+      float st2 = fract(along * 1.4 - uTime * 1.6 + wv);
+      float rush = (smoothstep(.0, .1, st2) * smoothstep(.6, .15, st2) * .7 + .3) * smoothstep(.05, .6, near);
+      col = mix(col, uFoam * (.55 + .45 * uSun), clamp(rush, 0., 1.) * .9);
+      alpha = max(alpha, .9 * near);
+    }
     // over the chasm the sea is gone: only the gods' bronze seal, growing as they forge it
     float pf = smoothstep(.2, .3, riv) * (1. - smoothstep(.45, .6, riv));
     vec3 bronze = vec3(.8, .58, .27) * (.72 + .28 * sin(vWPos.x * 2.3 + sin(vWPos.y * 1.7) * 2.)) * (.45 + .55 * uSun);
