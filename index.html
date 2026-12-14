@@ -440,7 +440,7 @@ body.tutMode #techBtn,body.tutMode #chronBtn,body.tutMode #photoBtn,body.tutMode
 <button id="omen" class="card" hidden></button>
 <div id="sbBar" class="card" hidden><span>Place your <b>hearth</b> and a few <b>seeds</b> from the tray</span><button class="act" id="sbGo">Let it grow ▶</button></div>
 <button id="power" class="card" hidden></button>
-<div id="titan" class="card" hidden role="group" aria-label="Powers of Kronos"></div>
+<div id="titan" class="card" hidden role="group" aria-label="Patron powers"></div>
 <div id="miniWrap" class="card"><canvas id="mini" width="336" height="336" aria-label="Minimap: click to move the view"></canvas></div>
 <aside id="chron" class="card" hidden aria-label="Chronicle"><div class="chead"><h2>Chronicle</h2><button id="chronClose" aria-label="Close">✕</button></div><ol id="chronList"></ol></aside>
 
@@ -591,6 +591,10 @@ body.sandbox .bt em{visibility:hidden}
 #menu .pick.modes button{flex-direction:column;gap:2px}
 #saveform[hidden],#resume[hidden]{display:none}
 #menu.nogame{background:radial-gradient(ellipse at 50% 30%,#1f5574,#0a1824)}
+.pick.gods button.locked{filter:grayscale(.9) brightness(.8);opacity:.7}
+.pick.gods button.locked b::after{content:' 🔒'}
+#pdetail .lockmsg{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#f3ead6;border:1px solid #d8c9a4;font-size:13px;font-weight:700;color:var(--ink)}
+#menu .mmgo:disabled,#menu .mmgo:disabled:hover{background:#a8a296!important;color:#f4f0e8!important;cursor:not-allowed;box-shadow:none}
 #menu .mmtut{display:block;width:min(320px,100%);margin:0 auto 18px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
 #menu .mmgo{margin-top:16px;min-height:56px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.04em;border-radius:14px;background:linear-gradient(135deg,#14293a,#24506a);box-shadow:0 8px 20px rgba(20,41,58,.3)}
 #menu .mmgo::after{content:"  ⛵"}
@@ -799,10 +803,6 @@ Object.assign(PATRONS, {
     plus:'Beauty above all. Her island is the loveliest in Hellas: roses at every door, blossom on the trees, statues and fountains that take no building space. Beauty draws newcomers, lifts spirits and brings children; past 20 visitors pay to admire it, past 40 festivals cost nothing, and at 90 she wins by beauty alone.',
     minus:'Ugly work offends her: quarries, barracks and woodcutters cost beauty. Her people prefer beauty to battle: hoplites strike 25% weaker.',
     svg:'<svg viewBox="0 0 30 30"><path d="M15 26C6 19 3 14 3 10a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4-3 9-12 16z" fill="#e8708e"/><path d="M15 9v14M9 13c3 1 6 4 6 6M21 13c-3 1-6 4-6 6" stroke="#fbd4de" stroke-width="1.4" fill="none"/></svg>'},
-  hephaestus:{name:'Hephaestus', role:'The forge and craft', col:'#8a5a3a',
-    plus:'The forge. Smiths at your forges turn wood and stone into bronze. Bronze wakes automatons, tireless bronze workers who never eat and need no house, and pays for bronze fittings that improve your buildings. Building is 50% faster, upgrades cost 30% less, and every improved building is admired as a masterwork, bringing fame each month.',
-    minus:'He is little loved on Olympus: shrines earn 30% less favour, and every automaton needs a little bronze each month to keep moving.',
-    svg:'<svg viewBox="0 0 30 30"><path d="M5 20h20l-3 5H8z" fill="#4a4a52"/><path d="M9 14h14v6H9z" fill="#5a5a62"/><path d="M6 14h4l-1 3H5z" fill="#5a5a62"/><path d="M19 3l6 6-2 2-6-6z" fill="#8a6a4a"/><path d="M12 13l8-8" stroke="#6b4a30" stroke-width="2.2"/></svg>'},
   dionysus:{name:'Dionysus', role:'Wine, revelry and the theatre', col:'#7d3f8a',
     plus:'Revelry. Wineries press wine as well as coin, and wine on every table lifts spirits. Pour it out for revels that make all work faster, and for great tragedies that bring fame. Festivals cost half as much and last twice as long.',
     minus:'Every revel stirs the frenzy, and if it runs too high the maenads run riot: no one works for a month and a building is torn apart. When the jars run dry, spirits sink, and farms bring 15% less.',
@@ -824,45 +824,18 @@ PATRONS.charybdis = {name:'Charybdis', role:'The whirlpool that drinks the sea',
   plus:'The strait. Three times a day she drinks the sea: at low tide your fisheries haul up to twice as much. Ships that dare the strait are swallowed and wash up on your shores as wrecks full of timber, stone and coin. Or calm her, and let the ships pass and trade with you instead.',
   minus:'Every wreck frightens ships away from the strait, and while she wakes no merchant dares come to your harbours. At high tide your fisheries catch half as much.',
   svg:'<svg viewBox="0 0 30 30"><path d="M15 15m-1 0a1 1 0 1 1 2 0a3 3 0 1 1-6 0a5 5 0 1 1 10 0a7 7 0 1 1-14 0a9 9 0 1 1 18 0" fill="none" stroke="#8ecfff" stroke-width="2.2" stroke-linecap="round"/></svg>'};
-PATRONS.kronos = {name:'Kronos', role:'Titan of time, cast down into Tartarus', col:'#9a7a2a', titan:true, realm:'tartarus',
-  plus:'You build in Tartarus, the red dark beneath the world, among rivers of fire. You begin in the Golden Age: harvests overflow, no one feels the winter cold, and sickness is unknown. Time itself answers you: hasten time, halt the seasons, turn back the ages, or, as Kronos swallowed his children, devour one of your own buildings to hold the ages still a year longer.',
-  minus:'Every two years the age declines, from Golden to Silver to Bronze to Iron, and the world grows harsher. Olympian heroes shun a Titan’s island.',
-  svg:'<svg viewBox="0 0 30 30"><path d="M8 3h14M8 27h14" stroke="#6b4a1e" stroke-width="2.4" stroke-linecap="round"/><path d="M9 4c0 7 12 7 12 11s-12 4-12 11h12c0-7-12-7-12-11s12-4 12-11z" fill="#f4e2b0" stroke="#6b4a1e" stroke-width="1.4"/><path d="M11 25c1-3 7-3 8 0z" fill="#d4a836"/><path d="M13 9h4l-2 3z" fill="#d4a836"/></svg>'};
-PATRONS.nyx = {name:'Nyx', role:'Night itself, mother of Sleep and Death', col:'#4a3f8a', titan:true, realm:'night', exclusive:true, tag:'Spread the night', aura:0x8a7aff,
-  plus:'Darkness is your victory. Raise night altars to spread the dark from land to land: your people work up to 30% harder in the night, and beasts in darkened lands bow to you. Her daughter Eris can throw a golden apple among the beasts, so they turn on each other and on Hemera’s sun beacons. Cover every land at once to win the Eternal Night.',
-  minus:'Hemera, the Day, fights back: her light seeps into the edges of your night, a dawn breaks every few months, and she raises sun beacons that burn the dark away until your hoplites topple them. No other victory is open to you, and Olympian heroes shun you.',
+PATRONS.nyx = {name:'Nyx', role:'Night itself, mother of Sleep and Death', col:'#4a3f8a', titan:true, realm:'night', exclusive:true, tag:'Spread the darkness', aura:0x8a7aff,
+  plus:'Darkness is your victory. Raise night altars to spread the dark from land to land: your people work up to 30% harder in her darkness, at any hour of the day, and beasts in darkened lands bow to you. Her daughter Eris can throw a golden apple among the beasts, so they turn on each other and on Hemera’s sun beacons. Cover every land at once to win the Eternal Night.',
+  minus:'Hemera, the Day, fights back: her light seeps into the edges of your darkness, a dawn breaks every few months, and she raises sun beacons that burn the dark away until your hoplites topple them. No other victory is open to you, and Olympian heroes shun you.',
   svg:'<svg viewBox="0 0 30 30"><path d="M19 4a11 11 0 1 0 7 17A9 9 0 0 1 19 4z" fill="#3a3478" stroke="#a89cff" stroke-width="1.2"/><circle cx="8" cy="7" r="1.3" fill="#e8e4ff"/><circle cx="25" cy="8" r="1" fill="#e8e4ff"/><circle cx="12" cy="3.5" r=".8" fill="#e8e4ff"/><circle cx="26" cy="15" r=".8" fill="#e8e4ff"/></svg>'};
 PATRONS.tartarus = {name:'Tartarus', role:'The abyss beneath the world', col:'#7a1e10', titan:true, realm:'tartarus', exclusive:true, tag:'The hungry pit', aura:0xff5a1a,
   plus:'You are the pit beneath the world, and your aim is to swallow the whole island. The pit breathes: breathing out, it cracks the lands at its edge; breathing in, it can swallow one that has cracked open, with every building, mortal and beast on it, for souls. Spend souls to split the earth yourself, and as the pit deepens through three stages, to loose the death-spirits and to break chained Titans free for their powers. There are no seasons in the abyss, and nothing to build.',
   minus:'The mortals fight back. They raise temples that hold their land together and pray to Olympus; they flee by ship when their land cracks, and their souls escape you; heroes come to bind the pit from its rim. Beasts run for the sea. All the while Olympus forges a seal over the pit, faster while you starve: if it is ever finished, you lose. No other victory is open to you.',
   svg:'<svg viewBox="0 0 30 30"><ellipse cx="15" cy="18" rx="12" ry="8" fill="#2a0a06" stroke="#ff6a2a" stroke-width="1.6"/><ellipse cx="15" cy="19" rx="7" ry="4.2" fill="#0a0202" stroke="#c0401a" stroke-width="1"/><path d="M6 5v8M24 5v8" stroke="#b06a2a" stroke-width="2.2"/><path d="M6 8c3 3 6 3 9 0s6-3 9 0" stroke="#8a5a3a" stroke-width="1.4" fill="none"/></svg>'};
-// the Ages of Man: under Kronos the world slowly declines, unless you spend time itself to turn it back
-const AGES = [
-  {name:'Golden Age', icon:'🌕', prod:1.35, happy:2, desc:'Harvests overflow, no one feels the cold, and sickness is unknown.'},
-  {name:'Silver Age', icon:'🌖', prod:1.15, happy:1, desc:'Plenty still, and gentler winters.'},
-  {name:'Bronze Age', icon:'🌗', prod:1, happy:0, desc:'Men grow warlike: hoplites strike 25% harder.'},
-  {name:'Iron Age', icon:'🌑', prod:.85, happy:-1, desc:'Toil and strife: work is slower, spirits are low, and raids come twice as often.'}
-];
-const AGE_SPAN = 24;
-const titan = () => S && S.patron === 'kronos';                       // Kronos and his ages
 const isTitan = () => !!(S && PATRONS[S.patron] && PATRONS[S.patron].titan);
 const hasTab = () => !!(S && TPOWERS[S.patron]);
 const nyxOn = () => !!(S && S.patron === 'nyx');
 const pitOn = () => !!(S && S.patron === 'tartarus');
-const ageOf = () => AGES[Math.min(3, S.age || 0)];
-const TITAN_POWERS = {
-  reverse:{name:'Turn Back the Age', icon:'⏪', cost:() => 120 + 60 * (S.reversals || 0), cd:6, desc:'The world returns to the age before, and the next decline is two years away. Costs more each time.',
-    can:() => S.age > 0 ? null : 'It is already the Golden Age',
-    act:() => {S.age--; S.reversals = (S.reversals || 0) + 1; S.ageAt = S.month + AGE_SPAN; note(`Kronos turns back time: the ${AGES[S.age].name} returns`, 'myth'); summonSky('kronos'); dirty.tiles = true;}},
-  haste:{name:'Hasten Time', icon:'⏩', cost:() => 50, cd:4, dur:1, desc:'For a month your people gather food, wood, stone and coin three times as fast, and buildings rise three times as quickly.',
-    act:() => note('Time runs swift: a month’s work passes in a heartbeat', 'myth')},
-  devour:{name:'Devour a Child', icon:'🍽', cost:() => 0, cd:6, target:true, aimText:'click one of your lands: Kronos swallows its greatest building', desc:'As Kronos swallowed his children to keep his throne, he swallows your greatest building in a land, and nothing is given back. In return the next decline of the ages waits a year longer, half again for an improved building.',
-    pick:R => !R.owned ? 'Choose one of your own lands' : devourOf(R) ? (S.age >= 3 ? 'The Iron Age has no further to fall' : null) : 'There is nothing there for Kronos to swallow',
-    act:R => {const b = devourOf(R), keep = {...S.res}, more = Math.round(12 * (1 + .5 * (b.lvl || 0))); demolish(b); S.res = keep; S.ageAt += more; strike(idx(b.x, b.y), 0xff5a1a); note(`Kronos swallows the ${bName(b).toLowerCase()} whole. The ages hold still ${more} months longer`, 'myth', idx(b.x, b.y)); sfx('swallow');}},
-  halt:{name:'Halt the Seasons', icon:'⏳', cost:() => 70, cd:6, dur:3, desc:'The season you are in holds for three months: keep the summer, or keep winter away.',
-    act:() => {S.seasonLock = {s:season(), until:S.month + 3}; note(`Kronos halts the seasons: ${SEASONS[S.seasonLock.s].toLowerCase()} holds for three months`, 'myth'); dirty.stat = dirty.tiles = true;}}
-};
-function devourOf(R){return S.blds.filter(b => b.reg === R.id && b.type !== 'oikos' && b.prog >= 1).sort((a, b) => (b.lvl || 0) - (a.lvl || 0) || Object.values(B[b.type].cost).reduce((x, y) => x + y, 0) - Object.values(B[a.type].cost).reduce((x, y) => x + y, 0))[0] || null;}
 // Nyx's children are her powers
 const NYX_POWERS = {
   hypnos:{name:'Sleep of Hypnos', icon:'💤', cost:() => 60, cd:6, dur:2, desc:'For two months the Day sleeps: no light seeps in, no dawn breaks, beacons burn nothing, and every beast and raider sleeps where it stands.',
@@ -972,7 +945,7 @@ const PACTS = {
   iapetos:{name:'Iapetos', gift:'Iapetos sends up one of the Hundred-Handed to stand warden over the pit.', act:() => {raiseHH(); return 'A Hundred-Handed rises to stand guard';}}
 };
 // a god's original power, carried into the tab
-const LEGACY_ICON = {poseidon:'🐟', ares:'⚔', hermes:'👟', artemis:'🏹', hades:'👻', zeus:'⚡', apollo:'☀', aphrodite:'💗', hephaestus:'🔨', dionysus:'🍇'};
+const LEGACY_ICON = {poseidon:'🐟', ares:'⚔', hermes:'👟', artemis:'🏹', hades:'👻', zeus:'⚡', apollo:'☀', aphrodite:'💗', dionysus:'🍇'};
 const legacy = g => ({get name(){return POWERS[g].name;}, icon:LEGACY_ICON[g], cost:() => POWERS[g].cost, get cd(){return POWERS[g].cd;}, get desc(){return POWERS[g].desc;}, legacy:true});
 const rankOf = u => 0;
 // ---------- Poseidon: a sea empire ----------
@@ -1158,23 +1131,6 @@ const APHRODITE_POWERS = {
     can:() => S.regions.some(R => R.paris) ? 'Paris has already judged' : owned().length ? null : 'You have no land to judge',
     act:() => {const R = owned().slice().sort((a, b) => beautyOf(b) - beautyOf(a))[0]; R.paris = true; dirty.stat = dirty.panel = true; celebrate(R.c); aura(R.c, 0xffd24a); note(`Paris gives the golden apple to ${R.name}, the fairest of all your lands`, 'myth', R.c);}}
 };
-// ---------- Hephaestus: bronze and automatons ----------
-const automata = () => S.units.filter(u => u.auto);
-function forgeTick(){
-  if (S.patron !== 'hephaestus' || sb()) return;
-  const n = automata().length;
-  if (!n) return;
-  if ((S.bronze || 0) >= n * .5){S.bronze -= n * .5; if (S.autoHalt){S.autoHalt = false; note('Fresh bronze: the automatons move again', 'myth');}}
-  else if (!S.autoHalt){S.autoHalt = true; note('Your automatons grind to a halt: they need half a bronze each a month', 'bad');}
-}
-const HEPH_POWERS = {
-  forge:legacy('hephaestus'),
-  auto:{name:'Wake an Automaton', icon:'🤖', cur:'bronze', cost:() => 25, cd:2, desc:'A bronze worker clanks to life at your hearth: it never eats, needs no house, and works any job, but it needs half a bronze a month to keep moving.',
-    act:() => {const o = oikos(); if (!o) return; const u = addUnit('v', o.x + .5, o.y + .6); u.auto = 1; u.hp = 60; autoJobs(); aura(idx(o.x, o.y), 0xff9a3a); note('An automaton wakes and clanks off to work', 'myth'); sfx('clang');}},
-  fit:{name:'Bronze Fittings', icon:'⚙', cur:'bronze', cost:() => 15, cd:3, desc:'Fit out a building in bronze: your busiest building that can still be improved goes up a level, free.',
-    can:() => fitTarget() ? null : 'No building can be improved',
-    act:() => {const b = fitTarget(); S.freeUp = 1; upgrade(b);}}
-};
 function fitTarget(){return S.blds.filter(b => UP[b.type] && (b.lvl || 0) < 2 && b.prog >= 1).sort((a, b) => workersOf(b).length - workersOf(a).length)[0] || null;}
 // ---------- Dionysus: wine, revels and frenzy ----------
 function revelTick(){
@@ -1249,7 +1205,7 @@ const HECATE_POWERS = {
   brew:{name:'Witch’s Brew', icon:'⚗', cur:'magic', cost:() => 6, cd:2, desc:'Turn 80 of your most plentiful store (food, wood, stone or drachmae) into 80 of your scarcest.',
     act:() => {const ks = ['food', 'wood', 'stone', 'coins'], hi = ks.reduce((a, b) => S.res[a] > S.res[b] ? a : b), lo = ks.reduce((a, b) => S.res[a] < S.res[b] ? a : b), n = Math.min(80, Math.floor(S.res[hi])); S.res[hi] -= n; S.res[lo] += n; note(`The cauldron bubbles: ${n} ${RES_NAME[hi]} become ${n} ${RES_NAME[lo]}`, 'myth');}}
 };
-const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, aphrodite:APHRODITE_POWERS, hephaestus:HEPH_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, kronos:TITAN_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, poseidon:POSEIDON_POWERS};
+const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, aphrodite:APHRODITE_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, poseidon:POSEIDON_POWERS};
 const tpow = () => pitOn() && S.pit && S.pit.v === 2 ? pitPowers() : TPOWERS[S && S.patron] || {};
 function titanReady(k){return ((S.kcd || {})[k] || 0) <= S.month;}
 function titanOn(k){return !!(S && ((S.kOn || {})[k] || 0) > S.month);}
@@ -1274,24 +1230,10 @@ function useTitan(k, R){
   const o = oikos(); if (o) aura(idx(o.x, o.y), PATRONS[S.patron].aura || new THREE.Color(PATRONS[S.patron].col).getHex());
   sfx('power'); dirty.panel = true; drawTitan(true);
 }
-function ageTick(){
-  if (!titan()) return;
-  if (S.age === undefined){S.age = 0; S.ageAt = S.month + AGE_SPAN;}
-  if (sb() && S.age >= 3 && S.month >= S.ageAt){S.age = 0; S.ageAt = S.month + AGE_SPAN; note('The wheel of time turns: a new Golden Age dawns', 'myth'); summonSky('kronos'); dirty.tiles = true; return;}
-  if (S.age < 3 && S.month >= S.ageAt){
-    S.age++; S.ageAt = S.month + AGE_SPAN;
-    note(`The ${AGES[S.age].name} begins. ${AGES[S.age].desc}`, 'bad');
-    summonSky('kronos'); dirty.tiles = dirty.panel = true;
-  }
-}
 // the heading of the titan's card: Kronos shows the age, Nyx the night, Tartarus the pit
 function titanHead(){
   if (S.patron === 'hades' && !pitOn()){const n = shadesOf().length; return {icon:'👻', name:`${n} shade${n === 1 ? '' : 's'} · ${Math.floor(S.souls || 0)} souls`, sub:S.rite === 'bury' ? 'The dead are buried' : 'The dead rise again'};}
-  if (titan()){
-    if (S.age === undefined){S.age = 0; S.ageAt = S.month + AGE_SPAN;}
-    const A = ageOf(), left = S.age >= 3 ? 0 : Math.ceil(Math.max(0, S.ageAt - S.month));
-    return {icon:A.icon, name:A.name, sub:S.age >= 3 ? 'The last age' : `Declines in ${left} month${left === 1 ? '' : 's'}`};
-  }
+
   if (nyxOn()){
     nyxInit();
     const c = nyxCount(), dl = Math.ceil(Math.max(0, S.nyx.dawnAt - S.month));
@@ -1305,7 +1247,6 @@ function titanHead(){
   if (S.patron === 'hestia'){const F = Math.round(S.flame ?? 60); return {icon:'🔥', name:S.cold ? 'The hearth is cold' : `Flame ${F}%`, sub:S.cold ? 'Kindle it again!' : `Warmth reaches ${hearthRad().toFixed(1)} tiles`, bad:!!S.cold || F < 25};}
   if (S.patron === 'hecate'){const n = S.blds.filter(b => b.type === 'hekataion' && b.prog >= 1).length, mo = 2 - Math.floor(S.month) % 3; return {icon:'🗝', name:`${Math.floor(S.magic || 0)} magic`, sub:`${n} crossroads shrine${n === 1 ? '' : 's'} · dark moon in ${mo + 1} month${mo ? 's' : ''}`, bad:(S.magic || 0) < 3 && mo === 0};}
   if (S.patron === 'aphrodite'){const B2 = beauty(); return {icon:'🌹', name:`Beauty ${B2} / ${WIN.beauty}`, sub:B2 >= 40 ? 'Free festivals · visitors pay well' : B2 >= 20 ? `Visitors come · ${40 - B2} more for free festivals` : `${20 - B2} more and visitors come`};}
-  if (S.patron === 'hephaestus'){const n = automata().length; return {icon:'🔥', name:`${Math.floor(S.bronze || 0)} bronze`, sub:S.autoHalt ? 'The automatons have stopped' : `${n} automaton${n === 1 ? '' : 's'} at work`, bad:!!S.autoHalt};}
   if (S.patron === 'dionysus'){const F = Math.round(S.frenzy || 0); return {icon:'🍇', name:`${Math.floor(S.wine || 0)} wine`, sub:riot() ? 'The maenads run riot!' : `Frenzy ${F}%${S.dry ? ' · the jars are dry' : ''}`, bad:riot() || F >= 60 || !!S.dry};}
   if (S.patron === 'zeus'){const D = DECREES[S.decree]; return {icon:'⚡', name:D ? D.name : 'No decree yet', sub:D ? 'The law until spring' : 'A decree comes each spring'};}
   if (S.patron === 'apollo'){const E = EVENTS.find(e => e.id === S.nextEv); return {icon:'☀', name:golden() ? 'Golden days!' : `Inspiration ${Math.floor(S.insp || 0)} / 40`, sub:E ? `The oracle sees: ${E.title}` : 'The oracle is silent'};}
@@ -2530,8 +2471,8 @@ const SB_PACE = [['Gentle', .5], ['Steady', 1], ['Swift', 2.5]];
 const SB_PLAN = {
   base:{house:3, farm:3, woodcutter:2, fishery:1.5, quarry:1, shrine:1.5, agora:1, granary:.8, theatre:.7, library:.6, winery:.6, lighthouse:.4, asclepion:.5, aqueduct:.4, stadium:.5},
   poseidon:{fishery:3, lighthouse:1.5}, ares:{barracks:2, stadium:1}, hermes:{agora:2.5, stadium:1}, artemis:{woodcutter:2},
-  hades:{necropolis:2.5, quarry:1}, zeus:{shrine:2, stadium:1.5}, scylla:{fishery:2.5, lighthouse:1}, charybdis:{fishery:3}, apollo:{theatre:2, library:1}, aphrodite:{house:2, theatre:.5, garden:1, statue:1, arbour:1, fount:.6}, hephaestus:{quarry:1.5, agora:1}, dionysus:{winery:2.5, theatre:1.5},
-  kronos:{farm:2.5, granary:1}, nyx:{altar:2, shrine:1}, tartarus:{quarry:1.5, barracks:1},
+  hades:{necropolis:2.5, quarry:1}, zeus:{shrine:2, stadium:1.5}, scylla:{fishery:2.5, lighthouse:1}, charybdis:{fishery:3}, apollo:{theatre:2, library:1}, aphrodite:{house:2, theatre:.5, garden:1, statue:1, arbour:1, fount:.6}, dionysus:{winery:2.5, theatre:1.5},
+nyx:{altar:2, shrine:1}, tartarus:{quarry:1.5, barracks:1},
   hestia:{hearth:1.5, house:1}, hecate:{hekataion:2.5}
 };
 function pickW(opts){let t = 0; for (const [, v] of opts) t += v; let r = Math.random() * t; for (const [k, v] of opts){r -= v; if (r <= 0) return k;} return opts[opts.length - 1][0];}
@@ -2665,8 +2606,7 @@ const B = {
   arbour:{name:'Rose Arbour', cost:{wood:10}, workers:0, only:'aphrodite', deco:true, desc:'An arch of climbing roses over a bench: beauty +1. Takes no building space.'},
   fount:{name:'Fountain', cost:{wood:5, stone:20}, workers:0, only:'aphrodite', deco:true, desc:'A marble fountain: beauty +2. Takes no building space.'},
   garden:{name:'Rose Garden', cost:{wood:20, stone:15}, workers:0, only:'aphrodite', desc:'Roses, a fountain and a statue of the goddess: beauty +3. Beauty draws newcomers, lifts spirits and brings children.'},
-  forge:{name:'Forge', cost:{wood:50, stone:30}, workers:2, out:'bronze', rate:2, job:'Smith', col:'#c06a2a', only:'hephaestus', desc:'Smiths turn wood and stone into bronze: each makes 2 bronze a month from 4 wood and 2 stone. Bronze builds automatons and fits out your buildings.'},
-  altar:{name:'Night Altar', cost:{wood:50, favour:20}, workers:1, job:'Night priestess', col:'#4a3f8a', only:'nyx', desc:'A priestess tends the dark flame: night deepens in this land by 22% a month and creeps 7% a month into every land beside it. Half as strong without her.'},
+  altar:{name:'Night Altar', cost:{wood:50, favour:20}, workers:1, job:'Night priestess', col:'#4a3f8a', only:'nyx', desc:'A priestess tends the dark flame: darkness deepens in this land by 22% a month and creeps 7% a month into every land beside it. Half as strong without her.'},
   hearth:{name:'Hearth Shrine', cost:{wood:40, stone:20}, workers:0, only:'hestia', desc:'A daughter of the sacred flame, carried out to a far land: everything within 3 tiles works in its warmth. It burns 2 wood a month.'},
   hekataion:{name:'Crossroads Shrine', cost:{wood:40, stone:10}, workers:2, out:'magic', rate:1.5, job:'Witch', col:'#5a3a7a', only:'hecate', desc:'A three-faced pillar of Hecate where your land meets another. Witches gather 1.5 magic a month each, twice as much where three lands meet, and more by night.'},
   stilts:{name:'Stilt Houses', cost:{wood:60}, workers:0, sea:true, desc:'Homes on piles in the shallows: room for 5 more people. Must stand in shallow water (two tiles from shore).'},
@@ -2676,7 +2616,7 @@ const B = {
   seashrine:{name:'Sea Shrine', cost:{wood:40, stone:20, coins:10}, workers:2, out:'favour', rate:4, job:'Sea priest', col:'#5bb8d8', sea:true, desc:'A little temple on a rock in the waves: priests earn 4 favour a month each, half again for gods of the sea.'},
   wonder:{name:'Temple of the Twelve', cost:{wood:300, stone:250, coins:150, favour:100}, workers:0, buildTime:3, desc:'A wonder to all Olympians. Complete it and the age is yours.'}
 };
-const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'forge', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'winery', 'lighthouse', 'aqueduct', 'wonder'];
+const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'winery', 'lighthouse', 'aqueduct', 'wonder'];
 const BICON = {
   theatre:'<path d="M3 24a12 12 0 0 1 24 0z" fill="#d8ccb0"/><path d="M7 24a8 8 0 0 1 16 0M11 24a4 4 0 0 1 8 0" stroke="#b8aa8a" fill="none"/><path d="M8 25h14v3H8z" fill="#c4452b"/><circle cx="12" cy="10" r="3.4" fill="#f4efe4"/><circle cx="18" cy="9" r="3.4" fill="#e0b43a"/>',
   library:'<path d="M4 25h22v3H4z" fill="#d8ccb0"/><path d="M7 13v12M12 13v12M18 13v12M23 13v12" stroke="#f1ebdd" stroke-width="2.4"/><path d="M4 13l11-7 11 7z" fill="#5d7fa3"/><rect x="11" y="16" width="8" height="5" rx="2" fill="#e8dcb0" stroke="#8a6a1e"/>',
@@ -3131,7 +3071,7 @@ function addUnit(kind, x, y){
 const bById = id => S.blds.find(b => b.id === id);
 const oikos = () => S.blds.find(b => b.type === 'oikos');
 const owned = () => S.regions.filter(R => R.owned);
-const people = () => S.units.filter(u => u.kind !== 's' && !u.shade && !u.hero && !u.hh && !u.auto && u.torch == null);
+const people = () => S.units.filter(u => u.kind !== 's' && !u.shade && !u.hero && !u.hh && u.torch == null);
 const workersOf = b => S.units.filter(u => u.job === b.id);
 const has = type => S.blds.some(b => b.type === type && b.prog >= 1);
 function cap(){return S.blds.reduce((a, b) => a + (b.prog < 1 ? 0 : b.type === 'oikos' ? 6 + 4 * (b.lvl || 0) : b.type === 'house' ? 5 + 3 * (b.lvl || 0) + (tech('tiles') ? 2 : 0) + (S.patron === 'hestia' && warm(b) ? 1 : 0) : b.type === 'stilts' ? 5 : 0), 0);}
@@ -3144,7 +3084,7 @@ const UP_GAIN = {theatre:'+1 happiness, +50% fame', library:'+50% favour', light
 const bName = b => b.lvl ? UP[b.type][b.lvl - 1] : B[b.type].name;
 function upCost(b){
   if (S.freeUp) return {};
-  const big = (b.type === 'oikos' ? 1.5 : 1) * (tech('masonry') ? .8 : 1) * (S.patron === 'hephaestus' ? .7 : 1);
+  const big = (b.type === 'oikos' ? 1.5 : 1) * (tech('masonry') ? .8 : 1);
   return (b.lvl || 0) === 0 ? {wood:Math.round(60 * big), stone:Math.round(30 * big)} : {wood:Math.round(100 * big), stone:Math.round(80 * big), coins:Math.round(40 * big)};
 }
 function maxW(b){
@@ -3475,7 +3415,6 @@ function happiness(){
   const orders = (tech('ionic') ? 1 : 0) + (tech('corinth') ? 1 : 0); if (orders) h.columns = orders;
   if (tech('mosaic')) h.mosaics = 1;
   if (heroOn('orpheus')) h.orpheus = 2;
-  if (titan() && ageOf().happy) h.age = ageOf().happy;
   if (heroOn('theseus')) h.theseus = 1;
   const ok = S.blds.find(b => b.type === 'oikos');
   if (ok && ok.lvl) h.palace = ok.lvl;
@@ -3557,7 +3496,7 @@ function rateFor(b, u){
   if (b.type === 'winery' && s === 2) m *= 1.5;
   if (b.type === 'winery' && S.weather === 'heat') m *= 1.2;
   if (b.type === 'woodcutter'){if (s === 3) m *= .85; if (S.patron === 'artemis') m *= .65; {const tn = treesNear(b); m *= tn ? Math.min(1, .25 + tn / 4) : 0;}}
-  if (b.type === 'shrine'){if (R.spring >= 0) m *= 2; if (S.patron === 'hephaestus') m *= .7; if (S.patron === 'hecate') m *= .75; if (decree('tithe')) m *= 1.5;}
+  if (b.type === 'shrine'){if (R.spring >= 0) m *= 2; if (S.patron === 'hecate') m *= .75; if (decree('tithe')) m *= 1.5;}
   if ((b.type === 'theatre' || b.type === 'library') && S.patron === 'apollo') m *= 1.4;
   if (b.type === 'library' && decree('tithe')) m *= 1.5;
   if (b.type === 'agora' && decree('tithe')) m *= .7;
@@ -3577,7 +3516,6 @@ function rateFor(b, u){
   if (b.type === 'quarry'){if (!S.rock[idx(b.x, b.y)]) m = 0;}
   const dk = districtOf(b.reg); if (dk && DISTRICTS[dk].boost.includes(b.type)) m *= 1.2;
   {const t = S.regions[b.reg].tier || 0; if (t) m *= t === 2 ? 1.25 : 1.1;}
-  if (titan() && d.out !== 'favour' && d.out !== 'fame'){m *= ageOf().prod; if (titanOn('haste')) m *= 3;} // the ages ripen harvests and goods, not the favour of the gods
   if (nyxOn() && S.dark) m *= .85 + .45 * (S.dark[b.reg] || 0);
   if (b.type === 'fishery' && heroOn('jason')) m *= 1.2;
   if ((b.type === 'shrine' || b.type === 'library') && heroOn('odysseus')) m *= 1.3;
@@ -3689,7 +3627,6 @@ const districtCount = k => S.regions.filter(R => R.owned && districtOf(R.id) ===
 function heroMult(){
   let m = S.patron === 'ares' ? 1.5 : S.patron === 'aphrodite' ? .75 : 1;
   if (districtCount('garrison')) m *= 1.15;
-  if (titan() && S.age === 2) m *= 1.25;
   if (titanOn('cry')) m *= 1.5;
   if (decree('levy')) m *= 1.2;
   if (heroOn('achilles')) m *= 1.2;
@@ -3764,7 +3701,7 @@ function update(dtMs){
   const s = season();
   // construction
   for (const b of S.blds) if (b.prog < 1){
-    b.prog = Math.min(1, b.prog + f * (decree('roads') ? 1.4 : 1) * (S.fastBuild > 0 ? 2 : 1) * (powerOn('hermes') || (titan() && titanOn('haste')) ? 3 : 1) * (S.patron === 'hephaestus' ? 1.5 : 1) / (B[b.type].buildTime || .4));
+    b.prog = Math.min(1, b.prog + f * (decree('roads') ? 1.4 : 1) * (S.fastBuild > 0 ? 2 : 1) * (powerOn('hermes') ? 3 : 1) / (B[b.type].buildTime || .4));
     if (b.prog >= 1){dirty.blds = dirty.panel = dirty.tiles = dirty.stat = true; note(`${B[b.type].name} completed in ${S.regions[b.reg].name}`, null, b.y * N + b.x); sfx('complete'); if (b.type === 'wonder' || b.type === 'theatre' || b.type === 'lighthouse' || b.type === 'aqueduct') celebrate(b.y * N + b.x); if (b.type === 'wonder') winBy('wonder'); autoJobs();}
   }
   growYards(f);
@@ -3781,11 +3718,9 @@ function update(dtMs){
   // production
   for (const u of S.units){
     if (u.kind !== 'v' || u.sick) continue;
-    if (u.auto && S.autoHalt) continue;
     if (riot()) continue;
     const b = u.job ? bById(u.job) : null;
     if (b && b.type === 'hekataion'){S.magic = (S.magic || 0) + rateFor(b, u) * f; continue;}
-    if (b && b.type === 'forge'){const amt = rateFor(b, u) * f; if (amt && S.res.wood >= amt * 2 && S.res.stone >= amt){S.res.wood -= amt * 2; S.res.stone -= amt; S.bronze = (S.bronze || 0) + amt;} continue;}
     if (b && b.type === 'winery' && S.patron === 'dionysus') S.wine = (S.wine || 0) + rateFor(b, u) * f * .6;
     if (b){
       if (S.patron === 'apollo' && (b.type === 'theatre' || b.type === 'library') && u.st === 'work' && !golden()){S.insp = (S.insp || 0) + 1.6 * f; if (S.insp >= 40){S.insp = 0; S.golden = S.month + 2; note('Golden days! Inspiration overflows: for two months all work goes 30% faster and spirits soar', 'myth'); summonSky('apollo'); const o = oikos(); if (o) celebrate(idx(o.x, o.y));}}
@@ -3800,7 +3735,7 @@ function update(dtMs){
   const pop = people();
   S.res.food -= pop.length * (s === 3 ? 3.4 : 3) * f * (decree('xenia') ? 1.1 : 1) + (decree('games') ? 4 * f : 0);
   if (decree('games')) gainFame(2 * f, true);
-  S.res.wood -= pop.length * (s === 3 && !(titan() && S.age === 0) ? 1.1 : .4) * f; // nobody feels the cold in the Golden Age
+  S.res.wood -= pop.length * (s === 3 ? 1.1 : .4) * f;
   S.res.coins += (pop.length * .4 - S.blds.length * (decree('roads') ? .4 : .3) - hopliteUpkeep()) * f;
   S.starve = S.res.food < 0 ? 1 : 0;
   S.freeze = S.res.wood < 0 ? 1 : 0;
@@ -3869,7 +3804,7 @@ function monthly(){
   if (tech('corinth')) gainFame(2);
   {const cities = S.regions.filter(R => R.owned && R.tier === 2).length; if (cities) gainFame(2 * cities, true);}
   if (!sb()) heroTick();
-  ageTick(); nyxTick(); pitTick(); seaTick(); decreeTick();
+  nyxTick(); pitTick(); seaTick(); decreeTick();
   {const om = Math.floor(S.month); if (om >= OLY_FIRST && (om - OLY_FIRST) % OLY_EVERY === 0) olympiad();}
   weatherTick(); shipTick();
   if (m % 3 === 0) applyStyle(S.patron); // snow settles on the roofs in winter, and melts in spring
@@ -3886,8 +3821,7 @@ function monthly(){
     if (Math.random() < .5){const lost = Math.round(S.res.coins * .15); S.res.coins -= lost; note(`Thieves! ${lost} drachmae vanish from the treasury. Hermes laughs`, 'bad');}
     else {const g = 20 + Math.random() * 50 | 0; S.res.coins += g; note(`Hermes’ thieves bring home a little plunder: +${g} drachmae`, 'myth');}
   }
-  seaReveal(); runTick(); necroTick(); hearthTick(); moonTick(); mktTick(); wildTick(); loveTick(); forgeTick(); revelTick(); monTick();
-  if (S.patron === 'hephaestus' && !sb()) gainFame(S.blds.reduce((a, b) => a + (b.prog >= 1 ? (b.lvl || 0) : 0), 0) * .75, true); // masterworks: every improvement is admired
+  seaReveal(); runTick(); necroTick(); hearthTick(); moonTick(); mktTick(); wildTick(); loveTick(); revelTick(); monTick();
   if (S.patron === 'apollo' && !S.nextEv && !sb()) foretell();
   if (S.mods.drought > 0) S.mods.drought--;
   if (S.mods.ash > 0) S.mods.ash--;
@@ -3902,7 +3836,7 @@ function monthly(){
   if ((y >= 2 || S.month > 10) && !(S.ward > 0) && !sb()){
     if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .5 : 1) * (S.patron === 'apollo' ? 2 : 1)){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
     if (s === 2 && Math.random() < .18 * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
-    if (s <= 1 && S.patron !== 'apollo' && !(titan() && S.age === 0) && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
+    if (s <= 1 && S.patron !== 'apollo' && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
       const vs = S.units.filter(u => u.kind !== 's');
       vs.forEach(u => {if (Math.random() < .2) u.sick = 1;});
       note('Plague! Apollo’s arrows fall upon your people', 'bad');
@@ -3917,7 +3851,7 @@ function monthly(){
     if (!has('granary') && !decree('granary') && S.res.food > 200 && Math.random() < .04){S.res.food *= .9; note('Rats in the stores! A tenth of the food is lost. A granary keeps them out', 'bad');}
   }
   // raids from nests near your lands, from the second year on
-  if (S.month >= 14 && !sb() && Math.random() < .15 * (titan() && S.age >= 3 ? 2 : 1)) raid();
+  if (S.month >= 14 && !sb() && Math.random() < .15) raid();
   autoJobs();
   checkWins();
   dirty.panel = true;
@@ -4261,7 +4195,8 @@ function winBy(kind){
     night:['The Eternal Night', 'Every land lies under your veil. Hemera sleeps, the stars wheel overhead, and the island belongs to Nyx forever.'],
     chains:['The Chains Hold', 'For three long years every Titan has lain in chains in the deep. The Olympians sleep easy, and they know whom to thank.'],
     abyss:['The Abyss Is Fed', 'The last of the island, the mortals’ citadel with it, has gone down into Tartarus, and the sea has closed over the place where it stood.']}[kind];
-  showEnd(T[0], T[1], true);
+  const opened = recordWin();
+  showEnd(T[0], T[1] + (opened ? ` That is your ${UNLOCK_AT === 3 ? 'third' : UNLOCK_AT + 'th'} victory: Scylla, Charybdis, Nyx and Tartarus will now answer your call.` : ''), true);
 }
 function lose(){
   S.lost = true;
@@ -4276,7 +4211,6 @@ const POWERS = {
   artemis:{name:'Arrows of Artemis', cost:60, cd:5, target:true, desc:'Silver arrows rain on a land: 180 damage to every beast there, and the hunt brings 60 food.'},
   zeus:{name:'Thunder of Zeus', cost:80, cd:6, desc:'Lightning strikes every beast inside your lands for 200 damage, a storm rolls in, and your fame grows by 40.'},
   apollo:{name:'Hymn of Apollo', cost:50, cd:5, dur:2, desc:'Every wound is healed and every sickness cured, and for two months your people are happier (+2).'},
-  hephaestus:{name:'Divine Forge', cost:70, cd:6, desc:'Every building under construction is finished at once, every damaged building is mended, and 80 stone is forged.'},
   dionysus:{name:'Bacchanal', cost:50, cd:5, dur:2, desc:'A festival begins at once, free of cost, and for two months your wineries make three times as much.'}
 };
 let aiming = false;
@@ -4302,7 +4236,6 @@ function usePower(R){
       gainFame(40); S.weather = 'rain';
     }
     if (S.patron === 'apollo') for (const u of S.units){u.hp = UNIT[u.kind].hp; u.sick = 0;}
-    if (S.patron === 'hephaestus'){for (const b of S.blds){if (b.prog < 1) b.prog = .999; b.dmg = 0;} S.res.stone += 80; dirty.blds = true;}
     if (S.patron === 'dionysus'){S.festival = 0; festival(true);}
     S.pwKind = S.patron; S.pwUntil = S.month + P.dur;
     const o = oikos(); if (o) aura(idx(o.x, o.y), new THREE.Color(PATRONS[S.patron].col).getHex());
@@ -4588,11 +4521,6 @@ const GUIDES = {
     ['💰', 'Let them come and look', 'At 20 beauty visitors pay to admire your island; at 40 festivals cost nothing. Beauty also brings children and newcomers.'],
     ['🍎', 'Choose the fairest', 'Judgement of Paris doubles the beauty of your loveliest land for ever. Rose Bloom and the Mantle lift it for a season.']],
     watch:'Quarries, barracks and woodcutters cost beauty, and hoplites strike 25% weaker. Fight with more of them, or avoid fights.'},
-  hephaestus:{goal:STD_GOAL, steps:[
-    ['🔥', 'Build a forge', 'Smiths turn wood and stone into bronze. Keep wood and stone flowing to them.'],
-    ['🤖', 'Wake automatons', 'Spend bronze to wake bronze workers who never eat and need no house.'],
-    ['⚙', 'Improve everything', 'Upgrades are cheap for him, and every improved building brings fame as a masterwork.']],
-    watch:'Automatons need a little bronze each month or they stop. Shrines earn less favour.'},
   dionysus:{goal:STD_GOAL, steps:[
     ['🍇', 'Build a winery early', 'A winery needs a farm in the same land. It presses wine as well as coin, and wine lifts spirits.'],
     ['🍷', 'Revel and stage tragedies', 'Spend wine on Revels for faster work and Great Tragedies for fame.'],
@@ -4608,16 +4536,11 @@ const GUIDES = {
     ['🌀', 'Loot the wrecks', 'Ships drawn into the whirlpool wash up as wrecks full of wood, stone and coin. Hold coasts to catch them.'],
     ['🕊', 'Or calm her', 'Calm the Waters lets ships pass and trade, and merchants come while she sleeps.']],
     watch:'Wrecks scare ships away, and at high tide fisheries catch half as much.'},
-  kronos:{goal:STD_GOAL, steps:[
-    ['🌕', 'Rush in the Golden Age', 'You start in the Golden Age, with full harvests and no cold. Build and grow fast while it lasts.'],
-    ['⏪', 'Hold back the decline', 'Every two years the age falls. Turn Back the Age, or Devour a Child (one of your buildings), to delay it.'],
-    ['⏩', 'Bend time', 'Hasten Time triples a month’s work. Halt the Seasons keeps summer, or keeps winter away.']],
-    watch:'The Iron Age is harsh: slower work, low spirits and more raids. Olympian heroes will not visit.'},
   nyx:{goal:'Only one victory: cover every land in darkness at once.', steps:[
-    ['🕯', 'Raise night altars', 'Each altar spreads the dark into nearby lands. Place them along the edge of your night.'],
-    ['🌑', 'Use the dark', 'Your people work harder in the night, and beasts in darkened lands bow to you.'],
-    ['🍎', 'Topple the sun beacons', 'Hemera raises beacons that burn your night. Send hoplites, Thanatos, or Eris’ apple.']],
-    watch:'Every few months dawn breaks and pushes the night back. Keep spreading it.'},
+    ['🕯', 'Raise night altars', 'Each altar spreads the dark into nearby lands. Place them along the edge of your darkness.'],
+    ['🌑', 'Use the dark', 'The darker a land, the harder your people work there, day or night, and beasts in darkened lands bow to you.'],
+    ['🍎', 'Topple the sun beacons', 'Hemera raises beacons that burn away your darkness. Send hoplites, Thanatos, or Eris’ apple.']],
+    watch:'Every few months dawn breaks and pushes the darkness back. Keep spreading it.'},
   tartarus:{goal:'You are the abyss. Swallow the whole island, land by land, while the mortals on it fight back.', steps:[
     ['🌬', 'Breathe and crack', 'Breathing out, the pit cracks the lands at its edge. A land breaks open after three cracks, five where a temple stands.'],
     ['🕳', 'Swallow while breathing in', 'Click a cracked land at the edge and swallow it. Its buildings, mortals and beasts pay you in souls.'],
@@ -4850,7 +4773,7 @@ const MODES = {ionian:[0, 2, 4, 5, 7, 9, 11], dorian:[0, 2, 3, 5, 7, 9, 10], phr
   mixolydian:[0, 2, 4, 5, 7, 9, 10], aeolian:[0, 2, 3, 5, 7, 8, 10], hijaz:[0, 1, 4, 5, 7, 8, 10]};
 const KEYS = {poseidon:['mixolydian', 130.81], ares:['phrygian', 138.59],
   hermes:['lydian', 174.61], artemis:['aeolian', 155.56], hades:['hijaz', 146.83],
-  kronos:['phrygian', 123.47], nyx:['aeolian', 110.0], scylla:['phrygian', 116.54], charybdis:['dorian', 103.83], tartarus:['hijaz', 98.0], zeus:['ionian', 146.83], apollo:['lydian', 196.0], aphrodite:['ionian', 174.61], hephaestus:['dorian', 130.81], dionysus:['mixolydian', 164.81],
+nyx:['aeolian', 110.0], scylla:['phrygian', 116.54], charybdis:['dorian', 103.83], tartarus:['hijaz', 98.0], zeus:['ionian', 146.83], apollo:['lydian', 196.0], aphrodite:['ionian', 174.61], hephaestus:['dorian', 130.81], dionysus:['mixolydian', 164.81],
   hestia:['ionian', 130.81], hecate:['aeolian', 123.47]};
 // each patron's own colour on the shared tune: tempo, lead voice, and a signature sound
 // lead: lyre (plucked), flute, aulos (reed); low: tune an octave down; third: a second voice a third below; perc: a light drum part for calm music
@@ -4864,18 +4787,15 @@ const FLAVOR = {
   zeus:{tempo:.95, lead:'lyre', extra:(K, beat, e, at0, b) => {if (b === 0) rumble(at0, beat * 4, .05); if (b % 4 === 0) horn(deg(K, 0), at0, beat * 1.5, .022, SND.mus);}}, // thunder, and a fanfare
   apollo:{tempo:1.05, lead:'lyre', third:true, extra:(K, beat, e, at0, b, chord) => {if (b % 2 === 1) [0, 2, 4, 7].forEach((x, k) => pluck(deg(K, chord + x + 14), at0 + beat * 2 + k * e * .5, .04, SND.mus, .4));}}, // the golden lyre's sweep
   aphrodite:{tempo:.92, lead:'flute', third:true, extra:(K, beat, e, at0) => {if (Math.random() < .4) bell(deg(K, 14 + (Math.random() * 5 | 0)), at0 + beat * Math.random() * 3, .012, SND.mus);}},
-  hephaestus:{tempo:1, lead:'lyre', extra:(K, beat, e, at0) => {for (const k of [1, 3]) {tone(deg(K, 28), .12, {vol:.018, at:at0 + k * beat, dest:SND.mus, wet:.2}); tone(deg(K, 28) * 2.76, .06, {vol:.008, at:at0 + k * beat, dest:SND.mus});}}}, // hammer on the anvil
   dionysus:{tempo:1.1, lead:'aulos', perc:'tamb'},
   hestia:{tempo:.9, lead:'lyre', third:true, extra:(K, beat, e, at0) => {for (let k = 0; k < 5; k++) burst(.015, {at:at0 + Math.random() * beat * 4, ft:'highpass', f:2400, vol:.03, dest:SND.mus, pan:(Math.random() - .5) * .6});}}, // the crackle of the hearth
   hecate:{tempo:.88, lead:'flute', extra:(K, beat, e, at0, b, chord) => {if (b % 2 === 0) bell(deg(K, chord + 21), at0 + beat * 1.5, .015, SND.mus); if (b % 8 === 4) choir([deg(K, chord)], at0, beat * 6, .025, 'u');}},
   scylla:{tempo:1, lead:'lyre', extra:(K, beat, e, at0, b) => {if (b % 2 === 1) for (const k of [5, 6]) drum('tek', at0 + k * e, .06); seaSwell(at0, beat * 4, .03, 200, 700);}}, // jaws snapping over the surf
   charybdis:{tempo:.92, lead:'flute', low:true, extra:(K, beat, e, at0) => {burst(beat * 4, {at:at0, ft:'bandpass', f:300, fto:1400, q:3, vol:.03, a:beat * 2, dest:SND.mus, wet:.6});}}, // the whirl
-  kronos:{tempo:1, lead:'lyre'}
 };
 function keyNow(){
   const k = KEYS[S && S.patron] || KEYS.poseidon;
   let mode = k[0];
-  if (S && S.patron === 'kronos') return {mode:MODES[['lydian', 'dorian', 'aeolian', 'phrygian'][Math.min(3, S.age || 0)]], tonic:k[1]};
   if (S && season() === 3 && mode !== 'phrygian' && mode !== 'hijaz') mode = 'aeolian'; // winter darkens the tune
   return {mode:MODES[mode], tonic:k[1]};
 }
@@ -4911,7 +4831,6 @@ function startPiece(mood){
   MU.bars = mood === 'danger' ? 8 : mood === 'night' ? 12 : 16;
   MU.bpm = {day:74, night:56, feast:96, danger:90}[mood] * (S && season() === 3 && mood !== 'danger' ? .9 : 1);
   MU.bpm *= ((S && FLAVOR[S.patron]) || {}).tempo || 1;
-  if (S && S.patron === 'kronos') MU.bpm = (danger => danger ? 84 : [72, 66, 62, 56][Math.min(3, S.age || 0)])(mood === 'danger');
   if (S && S.patron === 'nyx'){MU.bpm = mood === 'danger' ? 70 : 50; MU.bars = mood === 'danger' ? 8 : 12;}
   if (S && S.patron === 'tartarus'){MU.bpm = mood === 'danger' ? 88 : 58; MU.bars = mood === 'danger' ? 8 : 12;}
   MU.prog = PROGS[Math.random() * PROGS.length | 0];
@@ -4950,12 +4869,7 @@ function playBar(){
     (S.patron === 'nyx' ? nyxBar : pitBar)(K, beat, e, at0, b, mood, ch);
     MU.next += beat * 4; MU.bar++; return;
   }
-  // Kronos: a great clock ticks under the tune, and a bell tolls the passing of time
-  if (S && S.patron === 'kronos'){
-    for (let k = 0; k < 4; k++) clockTick(at0 + k * beat, .045, k % 2 === 0);
-    if (b % 2 === 0) bell(deg(keyNow(), 0) * 2, at0, .03, SND.mus);
-    if ((S.age || 0) >= 2 && b % 4 === 3) chainClank(at0 + beat * 2, .03);
-  }
+
   const chord = b >= MU.bars - 2 ? (b === MU.bars - 1 ? 0 : 4) : MU.prog[(b >> 1) % 4];
   const night = mood === 'night', danger = mood === 'danger', feast = mood === 'feast', FL = (S && FLAVOR[S.patron]) || {};
   // the drone moves every two bars
@@ -5337,8 +5251,6 @@ const STYLES = {
   hestia:{roof:['#c8702a', '#bc6624', '#d47c34', '#b05e20'], dark:'#6a3a1a', plaster:'#fbf0dc', accent:'#e8902a', door:'#7a4a2a', shutter:'#a8502a', look:'Warm ochre roofs, a fire in every yard and smoke curling from every chimney.'},
   hecate:{roof:['#4e4462', '#463d58', '#58506c', '#3e364f'], dark:'#241e30', plaster:'#e4dde8', accent:'#9a6ad8', door:'#2e2638', shutter:'#5a3a7a', look:'Midnight-violet roofs, torches at the doors and three-faced pillars at the crossroads.'},
   aphrodite:{roof:['#e09aa8', '#d48c9c', '#eaa8b6', '#c88092'], dark:'#8a4a5a', plaster:'#fdf6f4', accent:'#c04a7a', door:'#8a5a5a', shutter:'#c04a7a', look:'Rose-pink roofs, roses by every door and a scallop shell over the hearth'},
-  hephaestus:{roof:['#5e4e45', '#54453d', '#6a5850', '#4a3d36'], dark:'#2a221e', plaster:'#e6dccb', accent:'#e0602a', door:'#3a2e28', shutter:'#8a4a2a', look:'Soot-dark roofs, ember-red trim, anvils at the doors and a glowing forge at the hearth'},
-  kronos:{roof:['#6a5228', '#5e4822', '#76602e', '#54401e'], dark:'#2e2210', plaster:'#f2e6c8', accent:'#d4a836', door:'#3a2e1e', shutter:'#8a6a1e', look:'Bronze-dark roofs edged in gold, sheaves and sickles by the doors and a great hourglass at the hearth'},
   scylla:{roof:['#4a6a66', '#42605c', '#527470', '#3a5652'], dark:'#22302e', plaster:'#e6e8e2', accent:'#2f6a66', door:'#3a362e', shutter:'#2f6a66', look:'Sea-slate roofs, cliff-stone walls, serpent heads at the doors and a six-headed pillar at the hearth'},
   charybdis:{roof:['#2e5a86', '#28527a', '#366694', '#22486c'], dark:'#142a40', plaster:'#eef2f4', accent:'#1f6f9a', door:'#2a3a4a', shutter:'#1f6f9a', look:'Deep-sea roofs, spiral shells by the doors and a whirlpool basin at the hearth'},
   nyx:{roof:['#3e3a6a', '#36325e', '#46427a', '#2e2a52'], dark:'#1a1830', plaster:'#dcdcec', accent:'#8a7adf', door:'#2a2640', shutter:'#4a3f8a', look:'Indigo roofs, silver walls, violet lanterns by the doors and a crescent moon over the hearth'},
@@ -5375,8 +5287,6 @@ function patronDoor(s, w, d, h, k){
   else if (p === 'zeus' && k % 2 === 0){const zx = w * .4, zy = .04 + h * .55, zz = d / 2 + .01; for (const [a, b2, r] of [[0, .05, .5], [.012, 0, -.5], [-.004, -.05, .5]]) P(s, GEO.box, '#e0b43a', zx + a, zy + b2, zz, .015, .05, .01, 0, 0, r);}
   else if (p === 'apollo' && k % 2 === 0){P(s, GEO.ring, '#4f8a3a', -w * .2, .2, d / 2 + .02, .12, .12, .3);}
   else if (p === 'aphrodite' && k % 2 === 0){P(s, GEO.blob, '#3f6a36', x, .05, z, .1, .1, .1); for (let q = 0; q < 4; q++) P(s, GEO.sph, ['#ff5a8a', '#ffb0c8', '#e0204a', '#ff8ab0'][q], x + Math.cos(q * 1.6) * .045, .09 + (q % 2) * .03, z + Math.sin(q * 1.6) * .045, .03, .03, .03);}
-  else if (p === 'hephaestus' && k % 2 === 0){P(s, GEO.box, '#3a3a40', x, 0, z, .07, .06, .05); P(s, GEO.box, '#4a4a52', x, .06, z, .1, .025, .05);}
-  else if (p === 'kronos' && k % 2 === 0){P(s, GEO.cone8, 'thatch', x, 0, z, .06, .12, .06); P(s, GEO.arc, '#c9ccd2', x + .05, .14, z, .06, .06, .06, 0, 0, Math.PI * .3);}
   else if (p === 'scylla' && k % 2 === 0){P(s, GEO.cyl6, '#356a5c', x, 0, z, .025, .16, .025, 0, 0, .3); P(s, GEO.sph, '#3f7a6a', x + .04, .16, z + .01, .05, .04, .06);}
   else if (p === 'charybdis' && k % 2 === 0){P(s, GEO.ring, '#e8dcc8', x, .05, z, .07, .07, .3, 0, Math.PI / 2); P(s, GEO.cone8, '#e8dcc8', x, .02, z, .04, .07, .04);}
   else if (p === 'nyx' && k % 2 === 0){P(s, GEO.cyl6, '#2a2640', x, 0, z, .015, .2, .015); P(s, GEO.box, '#2a2640', x, .2, z, .05, .01, .05); P(s, GEO.sph, nyxGlowMat, x, .23, z, .035, .045, .035).userData.keep = 1;}
@@ -5410,8 +5320,6 @@ function patronEmblem(g, x, z){
   else if (p === 'zeus'){P(g, GEO.sph, '#b08a3a', x, y + .08, z, .07, .1, .07); P(g, GEO.sph, '#d4c8a8', x, y + .18, z + .02, .045, .045, .045); P(g, GEO.cone6, '#e0b43a', x, y + .17, z + .06, .015, .04, .015, 0, Math.PI / 2); for (const s2 of [-1, 1]) P(g, GEO.box, '#b08a3a', x + s2 * .1, y + .13, z, .14, .02, .06, 0, 0, s2 * -.6);}
   else if (p === 'apollo'){P(g, GEO.cyl6, '#e6dfcf', x, y, z, .02, .2, .02); P(g, GEO.disc, '#f0b53a', x, y + .28, z, .12, .02, .12, 0, Math.PI / 2, 0); for (let q = 0; q < 8; q++) P(g, GEO.box, '#e0902a', x + Math.cos(q * .785) * .1, y + .28 + Math.sin(q * .785) * .1, z, .015, .06, .01, 0, 0, q * .785 - Math.PI / 2);}
   else if (p === 'aphrodite'){for (let q = 0; q < 7; q++) P(g, GEO.box, '#f4c4d0', x + (q - 3) * .028, y, z, .03, .2 - Math.abs(q - 3) * .025, .02, 0, 0, (q - 3) * .18); P(g, GEO.sph, '#ffffff', x + .1, y + .2, z, .04, .03, .05);}
-  else if (p === 'hephaestus'){P(g, GEO.box, '#3a3a40', x, y, z, .14, .06, .07); P(g, GEO.box, '#4a4a52', x, y + .06, z, .2, .03, .08); P(g, GEO.box, glowMat, x - .14, y - .05, z, .08, .04, .08); mark(g, x - .14, y, z, 'spark'); P(g, GEO.box, 'wood', x + .05, y + .09, z, .02, .12, .02, 0, 0, .5);}
-  else if (p === 'kronos'){P(g, GEO.disc, '#d4a836', x, y, z, .16, .03, .16); P(g, GEO.cone8, '#e8cf8a', x, y + .03, z, .1, .14, .1); P(g, GEO.cone8, '#f4e2b0', x, y + .31, z, .1, .14, .1, 0, Math.PI); P(g, GEO.disc, '#d4a836', x, y + .31, z, .16, .03, .16); for (const s2 of [-1, 1]) P(g, GEO.cyl6, '#6b4a1e', x + s2 * .07, y, z, .012, .34, .012);}
   else if (p === 'scylla'){P(g, GEO.blob, '#5e5650', x, y, z, .14, .12, .14); for (let h = 0; h < 3; h++){const a = h * 2.1; P(g, GEO.cyl6, '#356a5c', x + Math.cos(a) * .04, y + .06, z + Math.sin(a) * .04, .025, .2, .025, 0, Math.sin(a) * .3, Math.cos(a) * .3); P(g, GEO.sph, '#3f7a6a', x + Math.cos(a) * .1, y + .26, z + Math.sin(a) * .1, .04, .035, .05);}}
   else if (p === 'charybdis'){P(g, GEO.cyl8, '#d8d4c8', x, y, z, .18, .05, .18); P(g, GEO.disc, '#2a6a9a', x, y + .05, z, .15, .01, .15); for (let q = 0; q < 3; q++) P(g, GEO.ring, '#e8f2f8', x, y + .07 + q * .005, z, .12 - q * .035, .12 - q * .035, .15, 0, Math.PI / 2);}
   else if (p === 'nyx'){P(g, GEO.cyl6, '#2a2640', x, y, z, .02, .2, .02); P(g, GEO.arc, '#dcdff4', x, y + .32, z, .14, .14, .45, 0, 0, Math.PI * .72); for (const [a, b2] of [[-.12, .44], [.1, .5], [.15, .36]]) P(g, GEO.sph, nyxGlowMat, x + a, y + b2, z, .022, .022, .022).userData.keep = 1;}
@@ -7503,8 +7411,6 @@ function rebuildStatic(){
         add('prop', X + .4, h, Z + .02, .1, .07, .1, 0, '#8a6a4a'); add('disc', X + .4, h + .07, Z + .02, .1, .015, .1, 0, '#a07a52');
         for (let k = 0; k < 3; k++) add('pot', X + .42 - k * .02, h, Z - .14 - k * .08, .05, .08, .05, 0, '#c0703e');
         SCENES.push({k:'potter', x:X + .4, z:Z + .02, h, f:-Math.PI / 2, id:i + 1});
-      } else if (b.type === 'forge'){
-        SCENES.push({k:'smith', x:X + .22, z:Z + .42, h:h + .05, f:Math.PI, id:i});
       } else if (b.type === 'barracks'){
         SCENES.push({k:'wrestle', x:X + .02, z:Z + .2, h:h + .03, f:hash(i, 941) * 3, id:i});
       } else if (b.type === 'winery'){
@@ -9731,7 +9637,7 @@ const SKYGODS = {
   aphrodite:{col:'255,214,226', glow:'#ffb0c8', head:'bun', hold:'apple', arm:'out'},
   hephaestus:{col:'255,200,160', glow:'#ff9a5a', head:'beard', hold:'hammer', arm:'up'},
   dionysus:{col:'232,206,255', glow:'#d0a0ff', head:'wreath', hold:'thyrsus', arm:'down'},
-  kronos:{col:'255,226,160', glow:'#d4a836', head:'beard', hold:'sickle', arm:'up'}
+
 };
 let skyShow = null, skyNight = null, skyYear = 0;
 function resizeSky(){const d = Math.min(2, devicePixelRatio || 1); skyCv.width = innerWidth * d; skyCv.height = innerHeight * d; skyCv.style.width = innerWidth + 'px'; skyCv.style.height = innerHeight + 'px'; skyG.setTransform(d, 0, 0, d, 0, 0);}
@@ -10134,7 +10040,6 @@ function daylight(){
   sun.intensity = .8 * smooth(.62, 1, day) * (season() === 3 ? .85 : 1) * (1 - .55 * WX.rain - .3 * WX.fog) * (1 + .08 * WX.heat);
   sun.color.copy((TART ? T_SUN : SUN_COL)[0]).lerp((TART ? T_SUN : SUN_COL)[1], dusk);
   if (S.patron === 'aphrodite') sun.color.lerp(C('#ffb8a8'), dusk * .45); else if (S.patron === 'hades') sun.color.lerp(C('#c8cce8'), .35);
-  if (titan()) sun.color.lerp(C(['#ffd27a', '#eef2ff', '#ffc89a', '#b8bcc4'][Math.min(3, S.age || 0)]), [.35, .2, .15, .35][Math.min(3, S.age || 0)]); // each age has its own light
   sun.position.set(-Math.cos(a) * N * .9, Math.max(.25, el) * N + 8, N * .35);
   moon.intensity = .5 * (1 - smooth(.62, 1, day));
   NIGHT = S.dayCycle === false ? 0 : 1 - smooth(-.05, .3, el);
@@ -10832,7 +10737,7 @@ function renderPanel0(){
     const fl = [[RTYPE[R.type] || 'Meadow'], [`${usedSlots(R.id)}/${slotsOf(R)} buildings`]];
     if (R.unlit) fl.push(['🕯 Waiting for the torch: work 30% slower', 'warn']);
     if (R.owned && !R.sea) fl.unshift([TIERS[R.tier || 0], R.tier ? 'good' : '']);
-    if (nyxOn() && S.dark){const d = S.dark[R.id] || 0; fl.unshift([d >= .95 ? '🌑 Full night' : `🌘 ${Math.round(d * 100)}% night`, d >= .95 ? 'good' : d < .3 ? 'danger' : '']);}
+    if (nyxOn() && S.dark){const d = S.dark[R.id] || 0; fl.unshift([d >= .95 ? '🌑 Full darkness' : `🌘 ${Math.round(d * 100)}% dark`, d >= .95 ? 'good' : d < .3 ? 'danger' : '']);}
     if (pitOn() && S.pit && pitEdge().has(R.id)) fl.push(['At the edge of the pit', 'danger']);
     if (R.olympos) fl.push(['Mount Olympos', 'good']);
     if (trees) fl.push([`${trees} trees`]);
@@ -10896,7 +10801,6 @@ function renderPanel0(){
       h += `<h3>Pace of growth</h3><div class="pick sbpace">${SB_PACE.map(([n, v]) => `<button data-v="${v}" aria-pressed="${(Z.pace || 1) === v}">${n}</button>`).join('')}</div>`;
       h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="sbAuto" ${Z.auto !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e;margin:0"> The island builds itself</label>`;
       h += `<p class="sub">Place anything, anywhere, for free: pick a building in the tray and click. Click a land to claim it. ${P.titan ? `${esc(P.name)}’s powers are yours to play with.` : `${esc(P.name)}’s power is yours to play with.`}</p>`;
-      if (titan()) h += `<p style="font-size:13px"><b>${ageOf().icon} ${esc(ageOf().name)}.</b> The ages turn on their own here, and after the Iron Age the Golden Age returns.</p>`;
       if (nyxOn()) h += `<p style="font-size:13px"><b>🌑 Night spreads</b> from every altar, and no dawn comes to push it back.</p>`;
       if (pitOn()) h += `<p style="font-size:13px"><b>🕳 The pit</b> breathes and cracks the land, and now and then swallows a land on its own. No seal is forged over it here.</p>`;
     }
@@ -10922,7 +10826,6 @@ function renderPanel0(){
     h += (g && !sb() ? guideHTML(g.G) : '') + `<h3>Your patron</h3><p class="pplus" style="font-size:13px">+ ${esc(P.plus)}</p><p class="pminus" style="font-size:13px">− ${esc(P.minus)}</p>`;
     setPH(p, h); bindPanelHead(p); return;
   }
-  if (titan()) h += `<p style="font-size:13px"><b>${ageOf().icon} ${esc(ageOf().name)}:</b> ${esc(ageOf().desc)} ${S.age >= 3 ? '' : `The next age begins in ${Math.ceil(S.ageAt - S.month)} months.`}</p>`;
   if (S.patron === 'hades' && !sb()){
     const ws = S.units.filter(u => u.shade && u.kind === 'v').length, gs = S.units.filter(u => u.shade && u.kind === 'h').length;
     h += `<h3>The dead</h3><p style="font-size:13px">${ws} shade${ws === 1 ? '' : 's'} at work and ${gs} shade warrior${gs === 1 ? '' : 's'} on guard. ${S.blds.some(b => b.type === 'necropolis' && b.prog >= 1) ? 'Your necropolis keeps shades from fading.' : 'Without a necropolis, shades fade after a year.'}</p>
@@ -10933,7 +10836,7 @@ function renderPanel0(){
     const M = mkt(), arrow = k => M[k] > 1.15 ? '▲' : M[k] < .85 ? '▼' : '·';
     h += `<h3>The market</h3><div class="mkt">${Object.keys(MKT_BASE).map(k => `<div class="mrow"><b>${esc(RES_NAME[k][0].toUpperCase() + RES_NAME[k].slice(1))} <i class="${M[k] > 1.15 ? 'up' : M[k] < .85 ? 'dn' : ''}">${arrow(k)}</i></b><button data-mk="${k}" data-sell="1">Sell 20 · +${Math.round(sellPrice(k) * 20)}</button><button data-mk="${k}" data-sell="0">Buy 20 · −${Math.round(buyPrice(k) * 20)}</button></div>`).join('')}</div>`;
   }
-  if (nyxOn() && S.nyx){const c = nyxCount(), bc = S.mons.filter(m => m.kind === 'beacon').length; h += `<p style="font-size:13px"><b>🌑 The night:</b> ${c.dark} of ${c.total} lands lie in full darkness. ${titanOn('hypnos') ? 'The Day sleeps.' : `Dawn breaks in ${Math.ceil(Math.max(0, S.nyx.dawnAt - S.month))} months.`} ${bc ? `${bc} sun beacon${bc > 1 ? 's' : ''} burn${bc > 1 ? '' : 's'} on the island.` : ''}</p>`;}
+  if (nyxOn() && S.nyx){const c = nyxCount(), bc = S.mons.filter(m => m.kind === 'beacon').length; h += `<p style="font-size:13px"><b>🌑 Her darkness:</b> ${c.dark} of ${c.total} lands lie in full darkness. ${titanOn('hypnos') ? 'The Day sleeps.' : `Dawn breaks in ${Math.ceil(Math.max(0, S.nyx.dawnAt - S.month))} months.`} ${bc ? `${bc} sun beacon${bc > 1 ? 's' : ''} burn${bc > 1 ? '' : 's'} on the island.` : ''}</p>`;}
   if (pitOn() && S.pit && S.pit.v === 2 && !sb()){
     const P = S.pit, hu = pitHero(), temples = S.blds.filter(b => b.type === 'shrine' && b.prog >= 1 && !b.dmg).length;
     h += `<p style="font-size:13px"><b>${PIT_STAGES[pitStage()].icon} ${PIT_STAGES[pitStage()].name}:</b> the pit is breathing ${P.phase === 'in' ? 'in, and can swallow a land that has cracked open' : 'out, cracking the lands at its edge'}. ${people().length} mortals live on the island${temples ? `, and ${temples} temple${temples === 1 ? '' : 's'} pray against you` : ''}.${hu ? ` <b>${esc(HEROES[hu.hero].name)}</b> ${hu.binding ? 'binds the pit from its rim!' : 'marches on the pit.'}` : ''}${P.hunger >= HUNGER ? ' <b>The pit is starving.</b>' : ''}</p>`;
@@ -10954,7 +10857,7 @@ function renderPanel0(){
   if (s === 2 || (s === 1 && m >= 5)) tips.push(`Winter is near: food falls to about ${Math.round(f.food - people().length * 1 - S.units.filter(u => u.job && bById(u.job) && bById(u.job).type === 'farm').length * 8)} a month and wood to about ${Math.round(-people().length * 1.6 + S.units.filter(u => u.job && bById(u.job) && bById(u.job).type === 'woodcutter').length * 8.5)}.`);
   if (owned().length < 3 && S.res.food > colonizeCost({})) tips.push('Settle a neighbouring land to gain room and fame.');
   if (nyxOn() && !S.blds.some(b => b.type === 'altar')) tips.unshift('Raise a night altar. It darkens its land and creeps into the lands beside it.');
-  if (nyxOn() && S.mons.some(m => m.kind === 'beacon')) tips.unshift('A sun beacon burns away your night. Send hoplites to topple it.');
+  if (nyxOn() && S.mons.some(m => m.kind === 'beacon')) tips.unshift('A sun beacon burns away your darkness. Send hoplites to topple it.');
   if (pitOn() && S.pit && S.pit.hunger >= HUNGER - 2) tips.unshift(S.pit.hunger >= HUNGER ? 'The pit is starving, and the gods forge their seal faster. Swallow a land as soon as one cracks open.' : `The pit starves in ${HUNGER - S.pit.hunger} months. Crack a land open and swallow it.`);
   if (pitOn() && S.pit && S.pit.v === 2 && pitHero() && pitHero().binding) tips.unshift('A hero binds the pit from its rim. Swallow the land he stands on, or loose the Keres or a Titan on him.');
   if (pitOn()) tips.splice(0, tips.length, ...tips.filter(t => /pit|hero|Titan|seal|crack/i.test(t)));
@@ -11033,12 +10936,17 @@ $('menuBtn').onclick = () => openMenu();
 $('patrons').innerHTML = Object.entries(PATRONS).map(([k, P]) => `<button data-p="${k}" aria-pressed="${k === patronPick}" class="${P.titan || P.sea ? 'titan' : ''}${P.sea ? ' sea' : ''}" title="${P.name}, ${P.titan || P.sea ? P.role : 'god of ' + P.role.toLowerCase()}">${P.svg}<span><b>${P.name}</b>${P.titan || P.sea ? `<small>${P.sea ? (P.titan ? 'Sea titan' : 'Sea power') : 'Titan'}</small>` : ''}</span></button>`).join('');
 const OLD_GODS = ['hestia', 'hecate'];
 const pKind = (k, P) => P.sea ? 'sea' : P.titan ? 'titan' : OLD_GODS.includes(k) ? 'old' : 'olympian';
+const LOCKED = ['scylla', 'charybdis', 'nyx', 'tartarus'], UNLOCK_AT = 3;
+let WINS = (() => {try {return +localStorage.getItem('mythopolis.wins') || 0;} catch (e){return 0;}})();
+const isLocked = k => LOCKED.includes(k) && WINS < UNLOCK_AT;
 function showPatron(){
   const P = PATRONS[patronPick], G = GUIDES[patronPick], kind = pKind(patronPick, P);
   const tag = {sea:P.titan ? 'Titan of the sea' : 'Power of the sea', titan:'Titan', old:'Elder god', olympian:'Olympian'}[kind];
   $('pdetail').innerHTML = `<div class="pdh">${P.svg}<div><b>${esc(P.name)}</b><i>${esc(P.role)}</i><span class="pdtag ${kind === 'sea' ? 'sea' : kind === 'titan' ? 'titan' : ''}">${tag}</span></div></div>`
     + (G ? `<ul class="pdplay" aria-label="How they play">${G.steps.map(([i, h]) => `<li>${i} ${esc(h)}</li>`).join('')}</ul>` : '')
-    + `<small class="plus">${esc(P.plus)}</small><small class="minus">${esc(P.minus)}</small>${STYLES[patronPick] ? `<small class="look">${esc(STYLES[patronPick].look)}</small>` : ''}`;
+    + `<small class="plus">${esc(P.plus)}</small><small class="minus">${esc(P.minus)}</small>${STYLES[patronPick] ? `<small class="look">${esc(STYLES[patronPick].look)}</small>` : ''}`
+    + (isLocked(patronPick) ? `<p class="lockmsg">🔒 Win ${UNLOCK_AT} games, with any god, to unlock ${esc(P.name)}. Victories so far: ${Math.min(WINS, UNLOCK_AT)} of ${UNLOCK_AT}.</p>` : '');
+  const st = $('start'); if (st){st.disabled = isLocked(patronPick); st.title = st.disabled ? `Locked until you have won ${UNLOCK_AT} games` : '';}
 }
 let pFilter = 'all';
 $('pfilter').addEventListener('click', e => {
@@ -11055,7 +10963,7 @@ document.querySelector('.mmtabs').addEventListener('keydown', e => {
   const bs = [...document.querySelectorAll('.mmtabs button')], i = bs.findIndex(b => b.getAttribute('aria-selected') === 'true'), n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length];
   menuTab(n.dataset.tab); n.focus(); e.preventDefault();
 });
-showPatron();
+drawLocks();
 $('patrons').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; patronPick = b.dataset.p; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showPatron(); sfx('click'); if (innerWidth <= 860) $('pdetail').scrollIntoView({behavior:'smooth', block:'nearest'});});
 $('isles').innerHTML = Object.entries(ISLES).map(([k, I]) => `<button data-i="${k}" aria-pressed="${k === islePick}">${I.svg}<b>${I.name}</b><small>${I.sub}</small></button>`).join('');
 $('isles').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; islePick = b.dataset.i; $('isles').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
@@ -11080,7 +10988,7 @@ $('guideGo').onclick = () => {sfx('click'); closeGuide();};
 $('sbGo').onclick = () => {sbBegin(); $('sbBar').hidden = true; renderPanel();};
 $('modes').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; modePick = b.dataset.m; $('modes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('start').textContent = modePick === 'sandbox' ? 'Found your island' : 'Set sail';});
 $('tutorial').onclick = () => {startTutorial(); sfx('click');};
-$('start').onclick = () => {newGame(Math.random() * 1e9 | 0, sizePick, patronPick, islePick, modePick); closeMenu(); if (modePick !== 'sandbox' && !guideSeen(patronPick)) openGuide(patronPick); note(modePick === 'sandbox' ? `An empty island waits under ${PATRONS[patronPick].name}. Place your hearth and a few seeds, then let it grow` : `Your ships reach an unknown island. ${PATRONS[patronPick].name} watches over you`, 'myth');};
+$('start').onclick = () => {if (isLocked(patronPick)) return; newGame(Math.random() * 1e9 | 0, sizePick, patronPick, islePick, modePick); closeMenu(); if (modePick !== 'sandbox' && !guideSeen(patronPick)) openGuide(patronPick); note(modePick === 'sandbox' ? `An empty island waits under ${PATRONS[patronPick].name}. Place your hearth and a few seeds, then let it grow` : `Your ships reach an unknown island. ${PATRONS[patronPick].name} watches over you`, 'myth');};
 $('daycycle').onchange = e => {S.dayCycle = e.target.checked;};
 function showEnd(title, text, win){
   endOpen = true;
@@ -11229,6 +11137,7 @@ async function initStore(){
     store.kind = 'db';
   } catch (e){store.kind = 'local';}
   if (menuOpen) refreshSaves();
+  loadWins();
 }
 async function listSaves(){
   if (store.kind === 'db'){
@@ -11245,6 +11154,22 @@ async function putSave(o){
 async function delSave(id){
   if (store.kind === 'db'){try {await store.col.doc(id).delete();} catch (e){note('Couldn’t delete that save', 'ui');}}
   localDel(id);
+}
+function keepWins(){try {localStorage.setItem('mythopolis.wins', String(WINS));} catch (e){} if (store.kind === 'db') store.col.doc('progress').set({id:'progress', v:'p', wins:WINS}).catch(() => {});}
+async function loadWins(){
+  if (store.kind === 'db'){try {const p = (await listSaves()).find(o => o && o.id === 'progress'); const w = p ? +p.wins || 0 : 0; if (w > WINS){WINS = w; keepWins();} else if (WINS > w) keepWins();} catch (e){}}
+  drawLocks();
+}
+// a victory counts once, whichever god and whichever way it was won
+function recordWin(){
+  if (!S || sb() || S.winCounted) return false;
+  S.winCounted = 1; const was = WINS < UNLOCK_AT; WINS++; keepWins(); drawLocks();
+  return was && WINS >= UNLOCK_AT;
+}
+function drawLocks(){
+  $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked until you have won ${UNLOCK_AT} games` : ''));});
+  if (isLocked(patronPick)){patronPick = 'poseidon'; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.p === patronPick));}
+  showPatron();
 }
 const fmtDate = t => {const d = new Date(t); return d.toLocaleDateString(undefined, {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});};
 async function refreshSaves(){
@@ -11342,7 +11267,7 @@ function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   resize(); if (S){updateTop(); renderPanel();}
-  window.__hf = {get S(){return S;}, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
