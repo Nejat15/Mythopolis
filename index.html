@@ -823,10 +823,6 @@ Object.assign(PATRONS, {
     plus:'Witchcraft. Crossroads shrines stand where your land meets another, and their keepers gather magic, twice as fast where three lands meet and faster by night. Magic casts her spells: hex the beasts, light her torches so work goes on through the night, or brew one store into another.',
     minus:'The other gods distrust her: shrines earn 25% less favour. At every dark of the moon the restless dead walk, and unless you spend a little magic to lay them, spirits sink.',
     svg:'<svg viewBox="0 0 30 30"><path d="M14 8h2v20h-2z" fill="#6a5a7a"/><path d="M8 6h3v4H8zM19 6h3v4h-3z" fill="#6a5a7a"/><path d="M9.5 1c2 2 2 4 0 5-2-1-2-3 0-5zM20.5 1c2 2 2 4 0 5-2-1-2-3 0-5z" fill="#ffb040"/><circle cx="15" cy="6" r="3" fill="#d8c8f0"/><path d="M6 28l9-6 9 6" stroke="#8a7aa0" stroke-width="1.6" fill="none"/></svg>'},
-  gaia:{name:'Gaia', role:'The earth itself', col:'#5a8a3a', aura:0x7ad04a,
-    plus:'The living earth. Forests creep back over your lands every season, and the more of the wild you keep among your buildings, the more Harmony you have: up to 30% faster work everywhere. She can raise new mountains of stone, send a wave of green across your lands, or open the earth beneath the beasts.',
-    minus:'She loathes the axe and the pick: woodcutters bring 20% less, and every quarry wounds her Harmony.',
-    svg:'<svg viewBox="0 0 30 30"><path d="M2 26l8-12 5 6 4-8 9 14z" fill="#6a7a5a"/><path d="M10 14l2 3-4 1z" fill="#e8e2d6"/><circle cx="8" cy="22" r="3" fill="#4f7a3a"/><circle cx="21" cy="23" r="3.5" fill="#3f6a30"/><path d="M14 27c0-4 2-6 5-7" stroke="#5a4030" stroke-width="1.4" fill="none"/></svg>'},
 });
 PATRONS.scylla = {name:'Scylla', role:'The six-headed terror of the strait', col:'#2f6a66', sea:true, tag:'Sea power · Six heads on the cliffs', aura:0x4ad0c0,
   plus:'The strait. Ships pass beneath her cliffs every month and each pays a toll, more with every lighthouse you raise, and the busier the strait grows the more ships come. When she hungers she can seize a whole ship, cargo and all, though traders take fright. Her heads guard your shores from beasts, trade ships pay half again as much, and fisheries bring 20% more.',
@@ -1234,38 +1230,7 @@ const HECATE_POWERS = {
   brew:{name:'Witch’s Brew', icon:'⚗', cur:'magic', cost:() => 6, cd:2, desc:'Turn 80 of your most plentiful store (food, wood, stone or drachmae) into 80 of your scarcest.',
     act:() => {const ks = ['food', 'wood', 'stone', 'coins'], hi = ks.reduce((a, b) => S.res[a] > S.res[b] ? a : b), lo = ks.reduce((a, b) => S.res[a] < S.res[b] ? a : b), n = Math.min(80, Math.floor(S.res[hi])); S.res[hi] -= n; S.res[lo] += n; note(`The cauldron bubbles: ${n} ${RES_NAME[hi]} become ${n} ${RES_NAME[lo]}`, 'myth');}}
 };
-// ---------- Gaia: the living earth ----------
-function harmony(){
-  if (S.patron !== 'gaia') return 0;
-  let trees = 0; for (const R of S.regions) if (R.owned && !R.sea) for (const i of regTiles[R.id]) if (S.ter[i] === 1) trees++;
-  const nb = S.blds.filter(b => b.type !== 'oikos' && !B[b.type].sea).length, q = S.blds.filter(b => b.type === 'quarry').length;
-  return Math.max(0, Math.min(1, trees / (4 * (nb + 2))) - .12 * q);
-}
-function growWild(per){
-  let n = 0;
-  for (const R of S.regions){
-    if (R.sea || R.pit || !R.explored) continue;
-    const ts = regTiles[R.id].filter(i => S.ter[i] === 0 && occ[i] < 0 && !S.rock[i] && R.spring !== i && i !== R.c && !roads.has(i) && D4.some(([dx, dy]) => {const x = i % N + dx, y = (i / N | 0) + dy; return inb(x, y) && S.ter[idx(x, y)] === 1;}));
-    for (let k = 0; k < per && ts.length; k++){S.ter[ts.splice(Math.random() * ts.length | 0, 1)[0]] = 1; n++;}
-  }
-  if (n){dirty.tiles = dirty.stat = true; miniDirty = true;}
-  return n;
-}
-function gaiaTick(){
-  if (S.patron !== 'gaia' || sb() || Math.floor(S.month) % 3 !== 0) return;
-  growWild(1);
-}
-const GAIA_POWERS = {
-  green:{name:'Green Wave', icon:'🌿', cost:() => 50, cd:6, dur:2, desc:'Life surges through the earth: forests regrow in every land, and farms bring 50% more for two months.',
-    act:() => {const n = growWild(3); note(`A green wave rolls over the island: ${n} new groves spring up`, 'myth');}},
-  mountain:{name:'Raise the Mountain', icon:'⛰', cost:() => 40, cd:5, target:true, aimText:'click one of your lands', desc:'The earth heaves up a new outcrop of stone in one of your lands, ready for a quarry.',
-    pick:R => !R.owned || R.sea ? 'Choose one of your own lands' : regTiles[R.id].some(i => S.ter[i] !== 2 && S.ter[i] !== 3 && occ[i] < 0 && !S.rock[i] && R.spring !== i) ? null : 'There is no open ground there',
-    act:R => {const ts = regTiles[R.id].filter(i => S.ter[i] !== 2 && S.ter[i] !== 3 && occ[i] < 0 && !S.rock[i] && R.spring !== i); const i = ts[Math.random() * ts.length | 0]; S.rock[i] = 300; S.ter[i] = 0; strike(i, 0xb89a6a); dirty.tiles = dirty.stat = true; note(`The ground of ${R.name} heaves up a new outcrop of stone`, 'myth', i); sfx('breakout');}},
-  open:{name:'The Earth Opens', icon:'🕳', cost:() => 70, cd:8, target:true, aimText:'click a land with beasts in it', desc:'The ground splits open beneath the beasts of a land and swallows them. Beasts of legend and Titans are too great for it.',
-    pick:R => aliveIn(R.id).some(m => !m.tame && !MON[m.kind].legend && !MON[m.kind].titan && !MON[m.kind].beacon) ? null : 'No beast there the earth can swallow',
-    act:R => {let n = 0; for (const m of aliveIn(R.id)){if (m.tame || MON[m.kind].legend || MON[m.kind].titan || MON[m.kind].beacon) continue; m.hp = 0; n++; strike(tileOf(m), 0x8a6a3a);} note(`The earth opens under ${R.name} and swallows ${n} beast${n === 1 ? '' : 's'}`, 'myth', R.c); sfx('breakout');}}
-};
-const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, gaia:GAIA_POWERS, aphrodite:APHRODITE_POWERS, hephaestus:HEPH_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, kronos:TITAN_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, athena:ATHENA_POWERS, poseidon:POSEIDON_POWERS, demeter:DEMETER_POWERS};
+const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, aphrodite:APHRODITE_POWERS, hephaestus:HEPH_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, kronos:TITAN_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, athena:ATHENA_POWERS, poseidon:POSEIDON_POWERS, demeter:DEMETER_POWERS};
 const tpow = () => pitOn() && S.pit && S.pit.v === 2 ? pitPowers() : TPOWERS[S && S.patron] || {};
 function titanReady(k){return ((S.kcd || {})[k] || 0) <= S.month;}
 function titanOn(k){return !!(S && ((S.kOn || {})[k] || 0) > S.month);}
@@ -1319,7 +1284,6 @@ function titanHead(){
   }
   if (S.patron === 'hestia'){const F = Math.round(S.flame ?? 60); return {icon:'🔥', name:S.cold ? 'The hearth is cold' : `Flame ${F}%`, sub:S.cold ? 'Kindle it again!' : `Warmth reaches ${hearthRad().toFixed(1)} tiles`, bad:!!S.cold || F < 25};}
   if (S.patron === 'hecate'){const n = S.blds.filter(b => b.type === 'hekataion' && b.prog >= 1).length, mo = 2 - Math.floor(S.month) % 3; return {icon:'🗝', name:`${Math.floor(S.magic || 0)} magic`, sub:`${n} crossroads shrine${n === 1 ? '' : 's'} · dark moon in ${mo + 1} month${mo ? 's' : ''}`, bad:(S.magic || 0) < 3 && mo === 0};}
-  if (S.patron === 'gaia'){const H2 = harmony(); return {icon:'🌿', name:`Harmony +${Math.round(H2 * 30)}%`, sub:H2 < .3 ? 'Too few trees among your buildings' : 'The wild lives among your people', bad:H2 < .2};}
   if (S.patron === 'aphrodite'){const B2 = beauty(); return {icon:'🌹', name:`Beauty ${B2}`, sub:`A child each month: ${Math.round(birthChance() * 100)}%`};}
   if (S.patron === 'hephaestus'){const n = automata().length; return {icon:'🔥', name:`${Math.floor(S.bronze || 0)} bronze`, sub:S.autoHalt ? 'The automatons have stopped' : `${n} automaton${n === 1 ? '' : 's'} at work`, bad:!!S.autoHalt};}
   if (S.patron === 'dionysus'){const F = Math.round(S.frenzy || 0); return {icon:'🍇', name:`${Math.floor(S.wine || 0)} wine`, sub:riot() ? 'The maenads run riot!' : `Frenzy ${F}%${S.dry ? ' · the jars are dry' : ''}`, bad:riot() || F >= 60 || !!S.dry};}
@@ -2551,7 +2515,7 @@ const SB_PLAN = {
   athena:{library:2, shrine:1}, poseidon:{fishery:3, lighthouse:1.5}, demeter:{farm:3, granary:1}, ares:{barracks:2, stadium:1}, hermes:{agora:2.5, stadium:1}, artemis:{woodcutter:2},
   hades:{quarry:2.5}, zeus:{shrine:2, stadium:1.5}, scylla:{fishery:2.5, lighthouse:1}, charybdis:{fishery:3}, apollo:{theatre:2, library:1}, aphrodite:{house:2, theatre:.5}, hephaestus:{quarry:1.5, agora:1}, dionysus:{winery:2.5, theatre:1.5},
   kronos:{farm:2.5, granary:1}, nyx:{altar:2, shrine:1}, tartarus:{quarry:1.5, barracks:1},
-  hestia:{hearth:1.5, house:1}, hecate:{hekataion:2.5}, gaia:{farm:1.5, shrine:1}
+  hestia:{hearth:1.5, house:1}, hecate:{hekataion:2.5}
 };
 function pickW(opts){let t = 0; for (const [, v] of opts) t += v; let r = Math.random() * t; for (const [k, v] of opts){r -= v; if (r <= 0) return k;} return opts[opts.length - 1][0];}
 // a building goes near the heart of its land, give or take, so towns cluster
@@ -3582,7 +3546,6 @@ function rateFor(b, u){
   if ((S.hyper || 0) > S.month) m *= 1.3;
   if (S.patron === 'hestia'){m *= warm(b) ? 1.25 : .9; if (titanOn('feast')) m *= 1.2;}
   if (S.patron === 'hecate' && titanOn('torch') && (S.dayCycle === false || isNight())) m *= S.dayCycle === false ? 1.2 : 1.4;
-  if (S.patron === 'gaia'){m *= 1 + .3 * harmony(); if (b.type === 'woodcutter') m *= .8; if (b.type === 'farm' && titanOn('green')) m *= 1.5;}
   if (b.type === 'hekataion'){if (meetOf(idx(b.x, b.y)) >= 3) m *= 2; if (S.dayCycle !== false && isNight()) m *= 1.5;}
   if (b.type === 'farm' && S.patron === 'dionysus') m *= .85;
   if (b.type === 'agora' && S.patron === 'hermes') m *= 1.5;
@@ -3809,7 +3772,7 @@ function update(dtMs){
       if (d.out === 'fame') gainFame(amt, true);
       else S.res[d.out] += amt;
       if (d.out === 'favour') S.favourTotal += amt * (b.type === 'library' ? 2 : 1);
-      if (b.type === 'quarry' && S.patron !== 'gaia'){const i = idx(b.x, b.y); S.rock[i] = Math.max(0, S.rock[i] - amt); if (!S.rock[i]){note('A quarry’s deposit is exhausted', 'bad'); dirty.stat = true;}}
+      if (b.type === 'quarry'){const i = idx(b.x, b.y); S.rock[i] = Math.max(0, S.rock[i] - amt); if (!S.rock[i]){note('A quarry’s deposit is exhausted', 'bad'); dirty.stat = true;}}
     } else if (u.st === 'idle') S.res.food += forage(s) * f;
   }
   const pop = people();
@@ -3897,7 +3860,7 @@ function monthly(){
     if (Math.random() < .5){const lost = Math.round(S.res.coins * .15); S.res.coins -= lost; note(`Thieves! ${lost} drachmae vanish from the treasury. Hermes laughs`, 'bad');}
     else {const g = 20 + Math.random() * 50 | 0; S.res.coins += g; note(`Hermes’ thieves bring home a little plunder: +${g} drachmae`, 'myth');}
   }
-  seaReveal(); runTick(); hearthTick(); moonTick(); gaiaTick(); mktTick(); wildTick(); loveTick(); forgeTick(); revelTick(); monTick();
+  seaReveal(); runTick(); hearthTick(); moonTick(); mktTick(); wildTick(); loveTick(); forgeTick(); revelTick(); monTick();
   if (S.patron === 'hephaestus' && !sb()) gainFame(S.blds.reduce((a, b) => a + (b.prog >= 1 ? (b.lvl || 0) : 0), 0) * .75, true); // masterworks: every improvement is admired
   if (S.patron === 'apollo' && !S.nextEv && !sb()) foretell();
   if (S.mods.drought > 0) S.mods.drought--;
@@ -4574,11 +4537,6 @@ const GUIDES = {
     ['🌙', 'Work the night', 'Witches gather more magic by night. Light the Torches of Hecate and all work speeds up after dark too.'],
     ['⚗', 'Cast your spells', 'Hex a land’s beasts, or brew your biggest store into your smallest.']],
     watch:'Every dark of the moon (every three months), keep 3 magic to lay the dead, or spirits sink.'},
-  gaia:{goal:STD_GOAL, steps:[
-    ['🌳', 'Keep the wild close', 'Harmony grows with the trees in your lands. Leave woods standing among your buildings.'],
-    ['⛰', 'Raise stone where you need it', 'Raise the Mountain puts a rock deposit in any of your lands, and her quarries never run dry.'],
-    ['🕳', 'Let the earth fight', 'The Earth Opens swallows the beasts of a land whole, except the beasts of legend.']],
-    watch:'Every quarry wounds Harmony, and woodcutters bring 20% less. Forests creep back over open ground each season.'},
   poseidon:{goal:STD_GOAL, steps:[
     ['⛵', 'Take to the water', 'You need no fishery before settling the sea, and sea regions cost half. Spread along the coast by land and water.'],
     ['⚓', 'Build two harbours', 'Two fisheries or lighthouses start ferries between them, bringing coin and food every trip.'],
@@ -4887,7 +4845,7 @@ const MODES = {ionian:[0, 2, 4, 5, 7, 9, 11], dorian:[0, 2, 3, 5, 7, 9, 10], phr
 const KEYS = {athena:['dorian', 146.83], poseidon:['mixolydian', 130.81], demeter:['ionian', 164.81], ares:['phrygian', 138.59],
   hermes:['lydian', 174.61], artemis:['aeolian', 155.56], hades:['hijaz', 146.83],
   kronos:['phrygian', 123.47], nyx:['aeolian', 110.0], scylla:['phrygian', 116.54], charybdis:['dorian', 103.83], tartarus:['hijaz', 98.0], zeus:['ionian', 146.83], apollo:['lydian', 196.0], aphrodite:['ionian', 174.61], hephaestus:['dorian', 130.81], dionysus:['mixolydian', 164.81],
-  hestia:['ionian', 130.81], hecate:['aeolian', 123.47], gaia:['dorian', 110.0]};
+  hestia:['ionian', 130.81], hecate:['aeolian', 123.47]};
 // each patron's own colour on the shared tune: tempo, lead voice, and a signature sound
 // lead: lyre (plucked), flute, aulos (reed); low: tune an octave down; third: a second voice a third below; perc: a light drum part for calm music
 const seaSwell = (at, dur, vol, f0, f1) => burst(dur, {at, ft:'lowpass', f:f0, fto:f1, q:.8, vol, a:dur * .45, dest:SND.mus, wet:.5});
@@ -4906,7 +4864,6 @@ const FLAVOR = {
   dionysus:{tempo:1.1, lead:'aulos', perc:'tamb'},
   hestia:{tempo:.9, lead:'lyre', third:true, extra:(K, beat, e, at0) => {for (let k = 0; k < 5; k++) burst(.015, {at:at0 + Math.random() * beat * 4, ft:'highpass', f:2400, vol:.03, dest:SND.mus, pan:(Math.random() - .5) * .6});}}, // the crackle of the hearth
   hecate:{tempo:.88, lead:'flute', extra:(K, beat, e, at0, b, chord) => {if (b % 2 === 0) bell(deg(K, chord + 21), at0 + beat * 1.5, .015, SND.mus); if (b % 8 === 4) choir([deg(K, chord)], at0, beat * 6, .025, 'u');}},
-  gaia:{tempo:.9, lead:'flute', low:false, perc:'heart', extra:(K, beat, e, at0, b, chord) => {if (b % 4 === 0) choir([deg(K, chord - 7)], at0, beat * 12, .025, 'o');}},
   scylla:{tempo:1, lead:'lyre', extra:(K, beat, e, at0, b) => {if (b % 2 === 1) for (const k of [5, 6]) drum('tek', at0 + k * e, .06); seaSwell(at0, beat * 4, .03, 200, 700);}}, // jaws snapping over the surf
   charybdis:{tempo:.92, lead:'flute', low:true, extra:(K, beat, e, at0) => {burst(beat * 4, {at:at0, ft:'bandpass', f:300, fto:1400, q:3, vol:.03, a:beat * 2, dest:SND.mus, wet:.6});}}, // the whirl
   kronos:{tempo:1, lead:'lyre'}
@@ -5377,7 +5334,6 @@ const STYLES = {
   apollo:  {roof:['#f0b23e', '#e6a634', '#f5c050', '#d9982c'], dark:'#9a5f1a', plaster:'#fbf4e2', accent:'#e0902a', door:'#8a6a4a', shutter:'#3f7a4a', look:'Sun-gold roofs, laurel wreaths on the doors and a sun disc over the hearth'},
   hestia:{roof:['#c8702a', '#bc6624', '#d47c34', '#b05e20'], dark:'#6a3a1a', plaster:'#fbf0dc', accent:'#e8902a', door:'#7a4a2a', shutter:'#a8502a', look:'Warm ochre roofs, a fire in every yard and smoke curling from every chimney.'},
   hecate:{roof:['#4e4462', '#463d58', '#58506c', '#3e364f'], dark:'#241e30', plaster:'#e4dde8', accent:'#9a6ad8', door:'#2e2638', shutter:'#5a3a7a', look:'Midnight-violet roofs, torches at the doors and three-faced pillars at the crossroads.'},
-  gaia:{roof:['#6a8a4a', '#607e42', '#749654', '#56723a'], dark:'#3a4a28', plaster:'#efeadc', accent:'#a87a3a', door:'#6a5038', shutter:'#4a6a32', look:'Turf and moss roofs, vines on every wall and the forest close at hand.'},
   aphrodite:{roof:['#e09aa8', '#d48c9c', '#eaa8b6', '#c88092'], dark:'#8a4a5a', plaster:'#fdf6f4', accent:'#c04a7a', door:'#8a5a5a', shutter:'#c04a7a', look:'Rose-pink roofs, roses by every door and a scallop shell over the hearth'},
   hephaestus:{roof:['#5e4e45', '#54453d', '#6a5850', '#4a3d36'], dark:'#2a221e', plaster:'#e6dccb', accent:'#e0602a', door:'#3a2e28', shutter:'#8a4a2a', look:'Soot-dark roofs, ember-red trim, anvils at the doors and a glowing forge at the hearth'},
   kronos:{roof:['#6a5228', '#5e4822', '#76602e', '#54401e'], dark:'#2e2210', plaster:'#f2e6c8', accent:'#d4a836', door:'#3a2e1e', shutter:'#8a6a1e', look:'Bronze-dark roofs edged in gold, sheaves and sickles by the doors and a great hourglass at the hearth'},
@@ -10929,7 +10885,7 @@ $('menuBtn').onclick = () => openMenu();
 
 // ================= menu, saves, end =================
 $('patrons').innerHTML = Object.entries(PATRONS).map(([k, P]) => `<button data-p="${k}" aria-pressed="${k === patronPick}" class="${P.titan || P.sea ? 'titan' : ''}${P.sea ? ' sea' : ''}" title="${P.name}, ${P.titan || P.sea ? P.role : 'god of ' + P.role.toLowerCase()}">${P.svg}<span><b>${P.name}</b>${P.titan || P.sea ? `<small>${P.sea ? (P.titan ? 'Sea titan' : 'Sea power') : 'Titan'}</small>` : ''}</span></button>`).join('');
-const OLD_GODS = ['hestia', 'hecate', 'gaia'];
+const OLD_GODS = ['hestia', 'hecate'];
 const pKind = (k, P) => P.sea ? 'sea' : P.titan ? 'titan' : OLD_GODS.includes(k) ? 'old' : 'olympian';
 function showPatron(){
   const P = PATRONS[patronPick], G = GUIDES[patronPick], kind = pKind(patronPick, P);
@@ -11235,7 +11191,7 @@ function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   resize(); if (S){updateTop(); renderPanel();}
-  window.__hf = {get S(){return S;}, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, harmony, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
