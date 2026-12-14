@@ -751,7 +751,7 @@ const ISLES = {
     svg:'<svg viewBox="0 0 40 28"><path d="M4 18c6-9 26-12 32-4-4 8-26 10-32 4z" fill="#8dbf55" stroke="#6a8f3a"/><path d="M20 4c0 6-2 9-6 14M20 4c0 6 3 9 8 13M20 4v14" stroke="#43bde4" stroke-width="1.5" fill="none"/></svg>'}
 };
 const SIZES = [{n:32, name:'Small', sub:'~14 lands · 3 labours'}, {n:48, name:'Medium', sub:'~30 lands · 4 labours'}, {n:64, name:'Large', sub:'~55 lands · 6 labours'}];
-const WIN = {fame:800, wisdom:700};
+const WIN = {fame:800, wisdom:700, beauty:90};
 const ICON = {
   food:'<svg viewBox="0 0 20 20"><path d="M10 18V5" stroke="#8a6a1e" stroke-width="1.4"/><g fill="#e0b43a"><ellipse cx="7.5" cy="7" rx="2" ry="3.2" transform="rotate(-25 7.5 7)"/><ellipse cx="12.5" cy="7" rx="2" ry="3.2" transform="rotate(25 12.5 7)"/><ellipse cx="7.5" cy="12" rx="2" ry="3.2" transform="rotate(-25 7.5 12)"/><ellipse cx="12.5" cy="12" rx="2" ry="3.2" transform="rotate(25 12.5 12)"/><ellipse cx="10" cy="3" rx="1.8" ry="2.8"/></g></svg>',
   wood:'<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="7" rx="3.5" fill="#9a6b45"/><ellipse cx="16" cy="10.5" rx="2.5" ry="3.5" fill="#d8b27a" stroke="#9a6b45"/></svg>',
@@ -765,18 +765,10 @@ const ICON = {
 };
 // each patron has a niche: real strengths and one real weakness
 const PATRONS = {
-  athena:{name:'Athena', role:'Wisdom and strategy', col:'#5d7fa3',
-    plus:'Mastery. Hoplites earn ranks in every fight: Veterans strike 30% harder and Champions 70%, with more strength to spare. Workers grow skilled the longer they keep one craft, up to half again as productive after two years. Her owls warn of every raid two months ahead, and the Wisdom victory needs only 600.',
-    minus:'Change comes hard: a worker moved to new work starts again from nothing, and idle villagers gather 30% less food.',
-    svg:'<svg viewBox="0 0 30 30"><ellipse cx="15" cy="17" rx="9" ry="11" fill="#8a7a62"/><circle cx="11" cy="13" r="4" fill="#fff"/><circle cx="19" cy="13" r="4" fill="#fff"/><circle cx="11" cy="13" r="2" fill="#1b2f3a"/><circle cx="19" cy="13" r="2" fill="#1b2f3a"/><path d="M13 18l2 3 2-3z" fill="#e0b43a"/></svg>'},
   poseidon:{name:'Poseidon', role:'Sea and earthquakes', col:'#1f8fc4',
     plus:'A sea empire. His people take to the water from the start, with no fishery needed for boats; sea regions cost half to settle, and coastal lands 30% less. Ferries sail between your harbours carrying goods and coin. Fisheries haul 50% more and storms never keep his boats ashore.',
     minus:'He shakes the earth when he pleases: earthquakes come twice as often.',
     svg:'<svg viewBox="0 0 30 30"><path d="M15 9v19" stroke="#1f6f9a" stroke-width="2.4"/><path d="M7 3v6c0 3 3 5 8 5s8-2 8-5V3" fill="none" stroke="#1f6f9a" stroke-width="2.4"/><path d="M15 2v8" stroke="#1f6f9a" stroke-width="2.4"/></svg>'},
-  demeter:{name:'Demeter', role:'Harvest and seasons', col:'#c99a2e',
-    plus:'The farming year is hers. Farms keep 80% of their harvest through winter and bloom when Persephone returns each spring (+40%). Drought never touches her fields, and she can make any of your lands fertile for ever.',
-    minus:'Each autumn she asks for the Thesmophoria (60 food, 20 favour). Hold it and next year’s harvest is 20% richer; let it pass and it is 15% poorer. Summer harvests are smaller while she longs for her daughter.',
-    svg:'<svg viewBox="0 0 30 30"><path d="M15 28V8" stroke="#8a6a1e" stroke-width="1.6"/><g fill="#e0b43a"><ellipse cx="12" cy="10" rx="2.4" ry="4" transform="rotate(-25 12 10)"/><ellipse cx="18" cy="10" rx="2.4" ry="4" transform="rotate(25 18 10)"/><ellipse cx="12" cy="16" rx="2.4" ry="4" transform="rotate(-25 12 16)"/><ellipse cx="18" cy="16" rx="2.4" ry="4" transform="rotate(25 18 16)"/><ellipse cx="15" cy="5" rx="2.2" ry="3.6"/></g></svg>'},
   ares:{name:'Ares', role:'War', col:'#b8322a',
     plus:'Glory. Every beast your hoplites kill earns Glory and fame, more for great beasts and cleared lairs, and Glory pays for his war rites: a war cry, the spoils of war, and trophies that bring fame. Hoplites strike 50% harder and cost half the upkeep.',
     minus:'Ares hates peace: after four months without a fight your people grow restless, and the longer the peace lasts, the worse it gets.',
@@ -789,9 +781,9 @@ const PATRONS = {
     plus:'The wild provides. Idle villagers hunt the deer herds for twice the food, and every wild forest beside your lands feeds you and earns favour as long as you leave it unsettled. Let the herds breed and the hunt stays good. Hoplites fight 30% harder by moonlight.',
     minus:'Woodcutters bring 35% less, overhunting thins the herds, and if the axes ring too often in her woods, she sends her wolves.',
     svg:'<svg viewBox="0 0 30 30"><path d="M21 3a12 12 0 1 0 0 24 10 10 0 1 1 0-24z" fill="#cfd8e6"/><path d="M9 6c8 4 8 14 0 18" stroke="#8a6a1e" stroke-width="2" fill="none"/><path d="M9 6v18" stroke="#6b5040" stroke-width=".8"/><path d="M5 15h15" stroke="#6b5040" stroke-width="1.4"/><path d="M21 15l-3.5-2.2v4.4z" fill="#c4452b"/></svg>'},
-  hades:{name:'Hades', role:'The underworld and its riches', col:'#5a4a72',
-    plus:'Souls. Every beast slain and every death on your island sends a soul below, and souls pay for his gifts: silver and stone from the deep mines, or the dead sent back to the living. Shades still answer his call, and quarries cut twice the stone.',
-    minus:'A shadow lies over your people: −1 happiness at all times.',
+  hades:{name:'Hades', role:'The dead and the underworld', col:'#5a4a72',
+    plus:'The dead walk. When one of your people dies, they rise again as a shade: shades work any job, never eat and need no house. A necropolis keeps them from fading and raises shade warriors in place of hoplites: weaker, but slain, they rise again. He can loose Cerberus on the beasts.',
+    minus:'The living fear the dead: spirits sink as the shades grow in number. Few newcomers want to live among them, and shades work slower than the living.',
     svg:'<svg viewBox="0 0 30 30"><path d="M15 9v19" stroke="#3a3346" stroke-width="2.4"/><path d="M9 3v6c0 3 3 4 6 4s6-1 6-4V3" fill="none" stroke="#3a3346" stroke-width="2.4"/><path d="M6 27h18" stroke="#7d4e9e" stroke-width="2"/><circle cx="15" cy="20" r="2.2" fill="#7d4e9e"/></svg>'}
 };
 Object.assign(PATRONS, {
@@ -804,8 +796,8 @@ Object.assign(PATRONS, {
     minus:'The sun burns bright: droughts come twice as often.',
     svg:'<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="6" fill="#f0b53a"/><g stroke="#e0902a" stroke-width="2" stroke-linecap="round"><path d="M15 3v4M15 23v4M3 15h4M23 15h4M6.5 6.5l2.8 2.8M20.7 20.7l2.8 2.8M6.5 23.5l2.8-2.8M20.7 9.3l2.8-2.8"/></g></svg>'},
   aphrodite:{name:'Aphrodite', role:'Love and beauty', col:'#d86a8a',
-    plus:'Beauty. Rose gardens, temples, theatres and growing towns make your island beautiful, and beauty draws newcomers, lifts spirits (up to +3) and makes couples start families: children are born as long as there is room to house them.',
-    minus:'Her people prefer beauty to battle: hoplites strike 25% weaker. And if one land far outshines the rest, envy spreads.',
+    plus:'Beauty above all. Her island is the loveliest in Hellas: roses at every door, blossom on the trees, statues and fountains that take no building space. Beauty draws newcomers, lifts spirits and brings children; past 20 visitors pay to admire it, past 40 festivals cost nothing, and at 90 she wins by beauty alone.',
+    minus:'Ugly work offends her: quarries, barracks and woodcutters cost beauty. Her people prefer beauty to battle: hoplites strike 25% weaker.',
     svg:'<svg viewBox="0 0 30 30"><path d="M15 26C6 19 3 14 3 10a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4-3 9-12 16z" fill="#e8708e"/><path d="M15 9v14M9 13c3 1 6 4 6 6M21 13c-3 1-6 4-6 6" stroke="#fbd4de" stroke-width="1.4" fill="none"/></svg>'},
   hephaestus:{name:'Hephaestus', role:'The forge and craft', col:'#8a5a3a',
     plus:'The forge. Smiths at your forges turn wood and stone into bronze. Bronze wakes automatons, tireless bronze workers who never eat and need no house, and pays for bronze fittings that improve your buildings. Building is 50% faster, upgrades cost 30% less, and every improved building is admired as a masterwork, bringing fame each month.',
@@ -816,8 +808,8 @@ Object.assign(PATRONS, {
     minus:'Every revel stirs the frenzy, and if it runs too high the maenads run riot: no one works for a month and a building is torn apart. When the jars run dry, spirits sink, and farms bring 15% less.',
     svg:'<svg viewBox="0 0 30 30"><path d="M15 4c3 0 4 3 2 5" stroke="#4f7a3a" stroke-width="2" fill="none"/><g fill="#7d3f8a"><circle cx="11" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><circle cx="14" cy="17" r="3"/><circle cx="20" cy="17" r="3"/><circle cx="8" cy="17" r="3"/><circle cx="11" cy="22" r="3"/><circle cx="17" cy="22" r="3"/><circle cx="14" cy="26" r="2.6"/></g></svg>'},
   hestia:{name:'Hestia', role:'The hearth and home', col:'#d8702a', aura:0xff9a3a,
-    plus:'The hearth. Everything grows from the sacred flame at your oikos: buildings within its warmth work 25% faster, and the brighter it burns the further its warmth reaches. Hearth shrines carry the fire to far lands. A bright flame lifts spirits.',
-    minus:'The flame eats wood every month, and if it ever goes out, spirits fall hard until it is rekindled. Buildings out in the cold work 10% slower, and lands far from home cost 25% more to settle.',
+    plus:'The hearth. Everything grows from the sacred flame at your oikos, and every house keeps a fire of its own that feeds it. Within its warmth work goes 25% faster, homes hold one more and spirits rise. New lands must be lit by a torch carried from the hearth, and strangers who come to it bring favour and fame if you take them in.',
+    minus:'The flame eats wood every month, and if it ever goes out, spirits fall hard until it is rekindled. Out in the cold work is 10% slower; an unlit land works 30% slower; lands far from home cost 25% more to settle, and turning a stranger away angers her.',
     svg:'<svg viewBox="0 0 30 30"><path d="M5 24h20v3H5z" fill="#8a7a62"/><path d="M8 21h14l-1 3H9z" fill="#a8987a"/><path d="M15 4c5 5 6 9 3 13 1-3-1-5-3-6 0 3-2 4-3 6-2-4 0-9 3-13z" fill="#ff8a2a"/><path d="M15 11c2 2 2 5 0 7-2-2-2-5 0-7z" fill="#ffd24a"/></svg>'},
   hecate:{name:'Hecate', role:'Crossroads, torches and witchcraft', col:'#5a3a7a', aura:0xb08aff,
     plus:'Witchcraft. Crossroads shrines stand where your land meets another, and their keepers gather magic, twice as fast where three lands meet and faster by night. Magic casts her spells: hex the beasts, light her torches so work goes on through the night, or brew one store into another.',
@@ -980,20 +972,9 @@ const PACTS = {
   iapetos:{name:'Iapetos', gift:'Iapetos sends up one of the Hundred-Handed to stand warden over the pit.', act:() => {raiseHH(); return 'A Hundred-Handed rises to stand guard';}}
 };
 // a god's original power, carried into the tab
-const LEGACY_ICON = {athena:'🛡', poseidon:'🐟', demeter:'🌾', ares:'⚔', hermes:'👟', artemis:'🏹', hades:'👻', zeus:'⚡', apollo:'☀', aphrodite:'💗', hephaestus:'🔨', dionysus:'🍇'};
+const LEGACY_ICON = {poseidon:'🐟', ares:'⚔', hermes:'👟', artemis:'🏹', hades:'👻', zeus:'⚡', apollo:'☀', aphrodite:'💗', hephaestus:'🔨', dionysus:'🍇'};
 const legacy = g => ({get name(){return POWERS[g].name;}, icon:LEGACY_ICON[g], cost:() => POWERS[g].cost, get cd(){return POWERS[g].cd;}, get desc(){return POWERS[g].desc;}, legacy:true});
-// ---------- Athena: mastery ----------
-const RANKS = ['Recruit', 'Veteran', 'Champion'];
-const rankOf = u => S && S.patron === 'athena' && u.kind === 'h' && !u.hero && !u.hh && !u.shade ? (u.xp >= 450 ? 2 : u.xp >= 150 ? 1 : 0) : 0;
-const ATHENA_POWERS = {
-  aegis:legacy('athena'),
-  drill:{name:'Phalanx Drill', icon:'🏛', cost:() => 50, cd:6, desc:'Every hoplite drills under Athena’s eye: each gains a third of the way to the next rank, and all wounds are healed.',
-    can:() => S.units.some(u => u.kind === 'h' && !u.hero && !u.shade) ? null : 'You have no hoplites to drill',
-    act:() => {let up = 0; for (const u of S.units.filter(u => u.kind === 'h' && !u.hero && !u.shade)){const r0 = rankOf(u); u.xp = (u.xp || 0) + 120; if (rankOf(u) > r0) up++; u.hp = maxHp(u);} note(`The phalanx drills${up ? `: ${up} hoplite${up > 1 ? 's' : ''} rise in rank` : ''}`, 'myth');}},
-  counsel:{name:'Owl’s Counsel', icon:'🦉', cost:() => 40, cd:6, desc:'Athena whispers the answer: the cheapest research open to you is learned at once, free.',
-    can:() => TECH.some(t => techOpen(t)) ? null : 'There is nothing left to learn',
-    act:() => {const T = TECH.filter(t => techOpen(t)).sort((a, b) => Object.values(a.cost).reduce((x, y) => x + y, 0) - Object.values(b.cost).reduce((x, y) => x + y, 0))[0]; S.tech = S.tech || {}; S.tech[T.id] = true; note(`Athena’s owl brings the secret of ${T.name}. ${T.desc}`, 'myth'); applyStyle(S.patron); dirty.blds = dirty.stat = dirty.tiles = true; renderTech();}}
-};
+const rankOf = u => 0;
 // ---------- Poseidon: a sea empire ----------
 const POSEIDON_POWERS = {
   bounty:legacy('poseidon'),
@@ -1007,13 +988,6 @@ function quakeTarget(){
   c.sort((a, b) => Math.hypot(a.c % N - o.x, (a.c / N | 0) - o.y) - Math.hypot(b.c % N - o.x, (b.c / N | 0) - o.y));
   return c[0] || null;
 }
-// ---------- Demeter: the farming year ----------
-const DEMETER_POWERS = {
-  harvest:legacy('demeter'),
-  bless:{name:'Bless the Earth', icon:'🌱', cost:() => 80, cd:8, target:true, aimText:'click one of your lands to make it fertile', desc:'Choose one of your lands: Demeter makes its soil fertile for ever, and farms there yield 35% more.',
-    pick:R => R.owned && R.type !== 'fertile' ? null : R.owned ? `${R.name} is already fertile` : 'Choose one of your own lands',
-    act:R => {R.type = 'fertile'; dirty.tiles = dirty.stat = dirty.panel = true; miniDirty = true; celebrate(R.c); note(`Demeter blesses ${R.name}: its soil turns rich and dark`, 'myth', R.c);}}
-};
 // ---------- Ares: glory ----------
 const ARES_POWERS = {
   wrath:legacy('ares'),
@@ -1079,14 +1053,51 @@ const ARTEMIS_POWERS = {
     act:() => {S.deer = Math.max((S.deer || 20) * 2, deerCap() * .9); S.anger = 0; dirty.stat = true; note('Artemis calls, and the deer pour back into the woods', 'myth');}}
 };
 const curHave = c => c === 'glory' ? (S.glory2 || 0) : ['souls', 'bronze', 'wine', 'flame', 'magic'].includes(c) ? (S[c] || 0) : S.res[c];
-// ---------- Hades: souls ----------
+// ---------- Hades: the dead walk ----------
+const shadesOf = () => S.units.filter(u => u.shade);
 const HADES_POWERS = {
-  shades:legacy('hades'),
-  silver:{name:'Silver of the Deep', icon:'⛏', cur:'souls', cost:() => 3, cd:2, desc:'The dead dig where the living cannot: +90 drachmae and +30 stone from the deep mines.',
-    act:() => {gain({coins:90, stone:30}); note('Silver comes up from the deep mines: +90 drachmae, +30 stone', 'myth'); sfx('coin');}},
-  orpheus:{name:'Orpheus’ Bargain', icon:'🎶', cur:'souls', cost:() => 8, cd:6, desc:'Hades lets two of the dead walk back into the light: two villagers return to your hearth.',
-    act:() => {const o = oikos(); if (o){for (let k = 0; k < 2; k++) addUnit('v', o.x + (k - .5) * .6, o.y + .5); autoJobs(); celebrate(idx(o.x, o.y));} note('Two of the dead walk back up into the light, and do not look back', 'myth');}}
+  cerberus:{name:'Summon Cerberus', icon:'🐕', cur:'souls', cost:() => 10, cd:6, desc:'The three-headed hound comes up from the underworld for three months and hunts every beast in and beside your lands.',
+    can:() => S.mons.some(m => m.ally) ? 'Cerberus is already among you' : null,
+    act:() => {const o = oikos(); if (!o) return; S.mons.push({id:S.nextId++, kind:'cerberus', ally:true, tame:true, x:o.x + .8, y:o.y + .8, hx:o.x + .8, hy:o.y + .8, home:-1, hp:MON.cerberus.hp, st:'guard', t:0, until:S.month + 3});
+      aura(idx(o.x, o.y), 0x8fdcff); strike(idx(o.x, o.y), 0x8fdcff); sfx('breakout'); note('The earth opens and Cerberus climbs out, all three heads snarling. He hunts for you for three months', 'myth', idx(o.x, o.y));}},
+  raise:{name:'Raise the Fallen', icon:'⚰', cur:'souls', cost:() => 6, cd:4, desc:'Everyone buried in the past year climbs out of the grave as a shade.',
+    can:() => (S.buried || []).some(t => t > S.month - 12) ? null : 'No one has been buried in the past year',
+    act:() => {const o = oikos(), n = (S.buried || []).filter(t => t > S.month - 12).length; S.buried = (S.buried || []).filter(t => t <= S.month - 12);
+      for (let k = 0; k < n && o; k++) riseShade(o.x + (Math.random() - .5) * .8, o.y + .5); note(`${n} of the buried climb out of their graves as shades`, 'myth');}},
+  orpheus:{name:'Orpheus’ Bargain', icon:'🎶', cur:'souls', cost:() => 8, cd:6, desc:'One shade walks back into the light and lives again.',
+    can:() => !S.units.some(u => u.shade && u.kind === 'v') ? 'There are no shades to bring back' : people().length >= cap() ? 'Build a house first: the living need a roof' : null,
+    act:() => {const u = S.units.find(u => u.shade && u.kind === 'v'); u.shade = 0; celebrate(tileOf(u)); dirty.panel = true; note('A shade follows the music up into the light, and does not look back. One of your people lives again', 'myth');}}
 };
+// a shade rises where the dead fell: it works, but never eats, needs no house, and fades after a year
+function riseShade(x, y){const u = addUnit('v', x, y); u.shade = S.month + 12; autoJobs(); return u;}
+// the necropolis keeps four shades from fading and keeps two shade warriors on guard, rising again a month after they fall
+function necroTick(){
+  if (S.patron !== 'hades') return;
+  const ns = S.blds.filter(b => b.type === 'necropolis' && b.prog >= 1);
+  let room = ns.length * 4;
+  for (const u of S.units.filter(u => u.shade && !u.necro).sort((a, b) => b.shade - a.shade)) if (room > 0){u.shade = Math.max(u.shade, S.month + 2); room--;}
+  for (const b of ns){
+    const ws = S.units.filter(u => u.necro === b.id);
+    for (const u of ws) u.shade = S.month + 2;
+    if (ws.length < 2 && S.month >= (b.rise || 0)){const u = addUnit('h', b.x + .5, b.y + .7); u.shade = S.month + 2; u.necro = b.id; u.hp = maxHp(u); b.rise = S.month + 1; note('A shade warrior rises at the necropolis', 'myth', idx(b.x, b.y));}
+  }
+  for (const u of S.units.filter(u => u.necro && !ns.some(b => b.id === u.necro))) u.necro = 0;
+}
+// Cerberus hunts every wild beast in or beside your lands, then goes home when his time is up
+function cerbStep(m, dt){
+  if (S.month >= m.until || m.hp <= 0){S.mons = S.mons.filter(q => q !== m); strike(tileOf(m), 0x8fdcff); note(m.hp <= 0 ? 'Cerberus is driven back down to the underworld' : 'Cerberus goes back down to guard the gates', 'myth'); return;}
+  const near = q => {const r = S.reg[tileOf(q)]; return r >= 0 && (S.regions[r].owned || [...adj[r]].some(a => S.regions[a].owned));};
+  const foe = nearest(m, S.mons.filter(q => !q.ally && !q.tame && !MON[q.kind].beacon && !MON[q.kind].titan && q.hp > 0 && near(q)));
+  if (foe){
+    const d = Math.hypot(foe.x - m.x, foe.y - m.y);
+    if (d > .75) stepDirect(m, foe.x, foe.y, MON.cerberus.sp * 1.3, dt);
+    else {foe.hp -= 34 * dt; m.hp -= MON[foe.kind].dmg * dt * .5; m.attacking = true; m.face = Math.atan2(foe.x - m.x, foe.y - m.y); if (foe.st === 'guard') foe.st = 'home';}
+  } else {
+    m.hp = Math.min(MON.cerberus.hp, m.hp + 4 * dt);
+    const o = oikos(); if (o){m.hx = o.x + .8; m.hy = o.y + .8;}
+    if (Math.hypot(m.hx - m.x, m.hy - m.y) > .3) stepDirect(m, m.hx, m.hy, MON.cerberus.sp, dt);
+  }
+}
 const reap = v => {if (S.patron === 'hades' && !sb()) S.souls = (S.souls || 0) + v;};
 // ---------- Zeus: decrees ----------
 const DECREES = {
@@ -1126,27 +1137,26 @@ const APOLLO_POWERS = {
     act:() => {S.insp = (S.insp || 0) + 14; note('The Muses visit your island. Inspiration swells', 'myth');}}
 };
 // ---------- Aphrodite: beauty ----------
-const BEAUTY = {garden:3, theatre:2, shrine:1, aqueduct:2, wonder:6, stadium:1, library:1};
-function beautyOf(R){return S.blds.reduce((a, b) => a + (b.reg === R.id && b.prog >= 1 ? BEAUTY[b.type] || 0 : 0), 0) + (R.tier || 0) * 2 + ((R.flour || 0) >= 1 ? 1 : 0);}
-const beauty = () => S.regions.reduce((a, R) => a + (R.owned ? beautyOf(R) : 0), 0) * (titanOn('mantle') ? 2 : 1);
+const BEAUTY = {garden:3, theatre:2, shrine:1, aqueduct:2, wonder:6, stadium:1, library:1, statue:2, arbour:1, fount:2, quarry:-2, barracks:-2, woodcutter:-1};
+function beautyOf(R){return (S.blds.reduce((a, b) => a + (b.reg === R.id && b.prog >= 1 ? BEAUTY[b.type] || 0 : 0), 0) + (R.tier || 0) * 2 + ((R.flour || 0) >= 1 ? 1 : 0) + (titanOn('bloom') ? 2 : 0)) * (R.paris ? 2 : 1);}
+const beauty = () => Math.max(0, S.regions.reduce((a, R) => a + (R.owned ? beautyOf(R) : 0), 0) * (titanOn('mantle') ? 2 : 1));
 const birthChance = () => Math.min(.5, .08 + beauty() * .012);
 function loveTick(){
   if (S.patron !== 'aphrodite' || sb()) return;
   // couples start families as long as there is room
   if (people().length >= 2 && people().length < cap() && Math.random() < birthChance()){const o = oikos(); if (o){addUnit('v', o.x + (Math.random() - .5) * .6, o.y + .5); note('A child is born. Aphrodite smiles on the family', undefined); autoJobs();}}
-  // envy, when one land far outshines the rest
-  const mine = owned();
-  if (mine.length >= 3 && (S.envyAt || 0) <= S.month){
-    const bs = mine.map(beautyOf), top = Math.max(...bs), rest = (bs.reduce((a, b) => a + b, 0) - top) / (bs.length - 1);
-    if (top >= 6 && top >= rest * 2.5 + 2){const R = mine[bs.indexOf(top)]; boon(-1, 3, 'envy'); S.envyAt = S.month + 8; note(`Envy! The other lands resent the beauty of ${R.name}. Make them lovely too`, 'bad', R.c);}
-  }
+  // past 20 beauty, visitors come to admire the island, and pay for it
+  const B2 = beauty(); if (B2 >= 20){const g = Math.round(B2 * .5); S.res.coins += g; if ((S.visNote || 0) <= S.month - 6){S.visNote = S.month; note(`Visitors come from all over Hellas to see your island: +${g} drachmae this month`, 'myth');}}
+  if (S.bloomWas !== titanOn('bloom')){S.bloomWas = titanOn('bloom'); dirty.stat = true;}
 }
 const APHRODITE_POWERS = {
-  grace:legacy('aphrodite'),
-  match:{name:'Matchmaker', icon:'💞', cost:() => 40, cd:4, desc:'Two weddings in one month: two new villagers join your people, and the feasting lifts spirits (+1) for two months.',
-    act:() => {const o = oikos(); if (o){for (let k = 0; k < 2; k++) addUnit('v', o.x + (k - .5) * .5, o.y + .5); celebrate(idx(o.x, o.y));} boon(1, 2, 'weddings'); autoJobs(); note('Two weddings! The island dances for a week', 'myth');}},
   mantle:{name:'Mantle of Beauty', icon:'🌹', cost:() => 50, cd:6, dur:3, desc:'For three months the goddess walks your island: beauty counts double.',
-    act:() => note('Aphrodite walks your island. Everything she touches is lovelier', 'myth')}
+    act:() => note('Aphrodite walks your island. Everything she touches is lovelier', 'myth')},
+  bloom:{name:'Rose Bloom', icon:'🌸', cost:() => 40, cd:6, dur:3, desc:'Every land bursts into flower for three months: beauty +2 in each of your lands.',
+    act:() => {dirty.stat = true; const o = oikos(); if (o) celebrate(idx(o.x, o.y)); note('Roses climb every wall and blossom covers every tree', 'myth');}},
+  paris:{name:'Judgement of Paris', icon:'🍎', cost:() => 90, cd:12, desc:'Paris gives the golden apple to your most beautiful land: its beauty counts double for ever. Only once.',
+    can:() => S.regions.some(R => R.paris) ? 'Paris has already judged' : owned().length ? null : 'You have no land to judge',
+    act:() => {const R = owned().slice().sort((a, b) => beautyOf(b) - beautyOf(a))[0]; R.paris = true; dirty.stat = dirty.panel = true; celebrate(R.c); aura(R.c, 0xffd24a); note(`Paris gives the golden apple to ${R.name}, the fairest of all your lands`, 'myth', R.c);}}
 };
 // ---------- Hephaestus: bronze and automatons ----------
 const automata = () => S.units.filter(u => u.auto);
@@ -1198,8 +1208,15 @@ function hearthTick(){
   if (S.patron !== 'hestia' || sb()) return;
   if (S.flame === undefined) S.flame = 60;
   const before = Math.floor(hearthRad()), burn = Math.round(6 + people().length / 4);
-  if (S.flame > 0 && S.res.wood >= burn){S.res.wood -= burn; S.flame = Math.min(100, S.flame + 12);}
-  S.flame = Math.max(0, S.flame - 8);
+  if (titanOn('eternal')){S.flame = Math.max(S.flame, 70); S.cold = 0;}
+  else {
+    if (S.flame > 0 && S.res.wood >= burn){S.res.wood -= burn; S.flame = Math.min(100, S.flame + 12);}
+    S.flame = Math.max(0, S.flame - 8);
+    // every house keeps a fire of its own, and every one of them feeds the great flame
+    if (S.flame > 0) S.flame = Math.min(100, S.flame + Math.min(8, S.blds.filter(b => b.type === 'house' && b.prog >= 1).length * .6));
+  }
+  // strangers see the light of the hearth and come to it
+  if (!S.event && S.month >= (S.guestAt ?? 5)){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'xenia', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
   if (S.flame <= 0 && !S.cold){S.cold = 1; note('The sacred flame has gone out! Rekindle it before your people lose heart', 'bad'); sfx('horn');}
   const hs = S.blds.filter(b => b.type === 'hearth' && b.prog >= 1).length;
   if (hs){if (S.res.wood >= hs * 2){S.res.wood -= hs * 2; S.hearthCold = 0;} else S.hearthCold = 1;}
@@ -1211,6 +1228,8 @@ const HESTIA_POWERS = {
   welcome:{name:'Welcome Strangers', icon:'🏠', cost:() => 40, cd:4, desc:'Travellers see the light of your hearth from far off: two newcomers join your people (if there is room).',
     can:() => people().length + 2 > cap() ? 'Build more homes first' : null,
     act:() => {const o = oikos(); if (o) for (let k = 0; k < 2; k++) addUnit('v', o.x + (k - .5) * .5, o.y + .6); autoJobs(); note('Two strangers come in from the cold and stay', 'myth');}},
+  eternal:{name:'Eternal Flame', icon:'🕯', cost:() => 70, cd:12, dur:12, desc:'For a whole year the sacred flame cannot go out and burns no wood, even in the depths of winter.',
+    act:() => {S.flame = Math.max(S.flame || 0, 70); S.cold = 0; dirty.borders = true; note('Hestia herself tends the fire: for a year it will not go out', 'myth');}},
   feast:{name:'Hearth Feast', icon:'🍲', cur:'flame', cost:() => 30, cd:4, dur:2, desc:'Spend 30 of the flame on a feast round the hearth: for two months all work goes 20% faster and spirits rise (+2).',
     act:() => {note('The whole island feasts round the hearth', 'myth'); dirty.borders = true;}}
 };
@@ -1230,7 +1249,7 @@ const HECATE_POWERS = {
   brew:{name:'Witch’s Brew', icon:'⚗', cur:'magic', cost:() => 6, cd:2, desc:'Turn 80 of your most plentiful store (food, wood, stone or drachmae) into 80 of your scarcest.',
     act:() => {const ks = ['food', 'wood', 'stone', 'coins'], hi = ks.reduce((a, b) => S.res[a] > S.res[b] ? a : b), lo = ks.reduce((a, b) => S.res[a] < S.res[b] ? a : b), n = Math.min(80, Math.floor(S.res[hi])); S.res[hi] -= n; S.res[lo] += n; note(`The cauldron bubbles: ${n} ${RES_NAME[hi]} become ${n} ${RES_NAME[lo]}`, 'myth');}}
 };
-const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, aphrodite:APHRODITE_POWERS, hephaestus:HEPH_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, kronos:TITAN_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, athena:ATHENA_POWERS, poseidon:POSEIDON_POWERS, demeter:DEMETER_POWERS};
+const TPOWERS = {hestia:HESTIA_POWERS, hecate:HECATE_POWERS, aphrodite:APHRODITE_POWERS, hephaestus:HEPH_POWERS, dionysus:DIONYSUS_POWERS, hades:HADES_POWERS, zeus:ZEUS_POWERS, apollo:APOLLO_POWERS, ares:ARES_POWERS, hermes:HERMES_POWERS, artemis:ARTEMIS_POWERS, kronos:TITAN_POWERS, nyx:NYX_POWERS, tartarus:PIT_POWERS, scylla:SCYLLA_POWERS, charybdis:CHARYBDIS_POWERS, poseidon:POSEIDON_POWERS};
 const tpow = () => pitOn() && S.pit && S.pit.v === 2 ? pitPowers() : TPOWERS[S && S.patron] || {};
 function titanReady(k){return ((S.kcd || {})[k] || 0) <= S.month;}
 function titanOn(k){return !!(S && ((S.kOn || {})[k] || 0) > S.month);}
@@ -1267,6 +1286,7 @@ function ageTick(){
 }
 // the heading of the titan's card: Kronos shows the age, Nyx the night, Tartarus the pit
 function titanHead(){
+  if (S.patron === 'hades' && !pitOn()){const n = shadesOf().length; return {icon:'👻', name:`${n} shade${n === 1 ? '' : 's'} · ${Math.floor(S.souls || 0)} souls`, sub:S.rite === 'bury' ? 'The dead are buried' : 'The dead rise again'};}
   if (titan()){
     if (S.age === undefined){S.age = 0; S.ageAt = S.month + AGE_SPAN;}
     const A = ageOf(), left = S.age >= 3 ? 0 : Math.ceil(Math.max(0, S.ageAt - S.month));
@@ -1284,18 +1304,15 @@ function titanHead(){
   }
   if (S.patron === 'hestia'){const F = Math.round(S.flame ?? 60); return {icon:'🔥', name:S.cold ? 'The hearth is cold' : `Flame ${F}%`, sub:S.cold ? 'Kindle it again!' : `Warmth reaches ${hearthRad().toFixed(1)} tiles`, bad:!!S.cold || F < 25};}
   if (S.patron === 'hecate'){const n = S.blds.filter(b => b.type === 'hekataion' && b.prog >= 1).length, mo = 2 - Math.floor(S.month) % 3; return {icon:'🗝', name:`${Math.floor(S.magic || 0)} magic`, sub:`${n} crossroads shrine${n === 1 ? '' : 's'} · dark moon in ${mo + 1} month${mo ? 's' : ''}`, bad:(S.magic || 0) < 3 && mo === 0};}
-  if (S.patron === 'aphrodite'){const B2 = beauty(); return {icon:'🌹', name:`Beauty ${B2}`, sub:`A child each month: ${Math.round(birthChance() * 100)}%`};}
+  if (S.patron === 'aphrodite'){const B2 = beauty(); return {icon:'🌹', name:`Beauty ${B2} / ${WIN.beauty}`, sub:B2 >= 40 ? 'Free festivals · visitors pay well' : B2 >= 20 ? `Visitors come · ${40 - B2} more for free festivals` : `${20 - B2} more and visitors come`};}
   if (S.patron === 'hephaestus'){const n = automata().length; return {icon:'🔥', name:`${Math.floor(S.bronze || 0)} bronze`, sub:S.autoHalt ? 'The automatons have stopped' : `${n} automaton${n === 1 ? '' : 's'} at work`, bad:!!S.autoHalt};}
   if (S.patron === 'dionysus'){const F = Math.round(S.frenzy || 0); return {icon:'🍇', name:`${Math.floor(S.wine || 0)} wine`, sub:riot() ? 'The maenads run riot!' : `Frenzy ${F}%${S.dry ? ' · the jars are dry' : ''}`, bad:riot() || F >= 60 || !!S.dry};}
-  if (S.patron === 'hades') return {icon:'👻', name:`${Math.floor(S.souls || 0)} soul${Math.floor(S.souls || 0) === 1 ? '' : 's'} below`, sub:'Every death feeds his realm'};
   if (S.patron === 'zeus'){const D = DECREES[S.decree]; return {icon:'⚡', name:D ? D.name : 'No decree yet', sub:D ? 'The law until spring' : 'A decree comes each spring'};}
   if (S.patron === 'apollo'){const E = EVENTS.find(e => e.id === S.nextEv); return {icon:'☀', name:golden() ? 'Golden days!' : `Inspiration ${Math.floor(S.insp || 0)} / 40`, sub:E ? `The oracle sees: ${E.title}` : 'The oracle is silent'};}
   if (S.patron === 'ares'){const pm = Math.floor(S.month - (S.peace ?? 6)); return {icon:'⚔', name:`${Math.floor(S.glory2 || 0)} glory`, sub:pm > 4 ? `Peace for ${pm} months: restless` : 'Every beast slain is glory', bad:pm > 4};}
   if (S.patron === 'hermes'){const M = mkt(), ks = Object.keys(M), hi = ks.reduce((a, b) => M[a] > M[b] ? a : b), lo = ks.reduce((a, b) => M[a] < M[b] ? a : b); return {icon:'⚖', name:'The market', sub:`${RES_NAME[hi]} sells high · ${RES_NAME[lo]} is cheap`};}
   if (S.patron === 'artemis'){const d = Math.round(S.deer ?? 20); return {icon:'🦌', name:`${d} deer roam`, sub:(S.anger || 0) >= 9 ? 'Artemis is angry' : `${wildLands().length} wild woods beside you`, bad:(S.anger || 0) >= 9};}
-  if (S.patron === 'athena'){const hs = S.units.filter(u => u.kind === 'h' && !u.hero && !u.shade), v = hs.filter(u => rankOf(u) === 1).length, c = hs.filter(u => rankOf(u) === 2).length; return {icon:'🦉', name:S.owl ? 'Raiders are coming!' : 'The owls keep watch', sub:S.owl ? `They strike within ${Math.max(1, Math.ceil(S.owl - S.month))} month${Math.ceil(S.owl - S.month) > 1 ? 's' : ''}` : `${v} veteran${v === 1 ? '' : 's'} · ${c} champion${c === 1 ? '' : 's'}`, bad:!!S.owl};}
   if (S.patron === 'poseidon'){const sh = S.regions.filter(R => R.owned && R.coastal).length, fe = SHIPS.filter(x => x.ferry).length; return {icon:'🔱', name:`${sh} shore${sh === 1 ? '' : 's'} held`, sub:fe ? `${fe} ferr${fe === 1 ? 'y' : 'ies'} at sea` : 'Two harbours start the ferries'};}
-  if (S.patron === 'demeter'){const D = S.dem && S.dem.y === year() ? S.dem.v : 1, ta = ((6 - Math.floor(S.month % 12)) + 12) % 12 || 12; return {icon:'🌾', name:D > 1 ? 'A blessed harvest' : D < 1 ? 'A grudging harvest' : 'The farming year', sub:season() === 2 ? 'The Thesmophoria is due' : `Thesmophoria in ${ta} month${ta === 1 ? '' : 's'}`, bad:D < 1};}
   if (S.patron === 'scylla'){const due = 12 - Math.floor(S.month % 12), tr = Math.round(S.traffic ?? 3); return {icon:'🐍', name:sb() ? 'Six heads watch' : `${tr} ship${tr === 1 ? '' : 's'} in the strait`, sub:sb() ? 'She guards your shores' : S.scyFed === year() + 1 ? 'She is fed for the year' : `Her due in ${due} month${due === 1 ? '' : 's'}`, bad:!sb() && due <= 1 && S.res.food < 60 && S.scyFed !== year() + 1};}
   if (S.patron === 'charybdis'){const t = tideNow(); return {icon:'🌀', name:titanOn('lowtide') ? 'Low tide, held' : t < -.5 ? 'Low tide' : t > .5 ? 'High tide' : t < 0 ? 'The tide ebbs' : 'The tide floods', sub:titanOn('calm') ? 'She sleeps: ships pass in peace' : `Fisheries ×${tideMult().toFixed(1)} · ${Math.round(S.traffic ?? 3)} ships in the strait`};}
   return {icon:'', name:'', sub:''};
@@ -1544,7 +1561,7 @@ const PIT_TITANS = {
   kronos:{name:'Kronos', stage:2, cost:240, power:{name:'Kronos Devours', icon:'⌛', cost:90, cd:6, target:true, aimText:'click a land at the edge of the pit', desc:'Kronos devours a land at the edge of the pit whole, cracked or not, whether you breathe in or out.'}}
 };
 const isPit = r => !!(S.regions[r] && S.regions[r].pit);
-const maxHp = u => u.hh ? HH_HP : UNIT[u.kind].hp * [1, 1.2, 1.5][rankOf(u)];
+const maxHp = u => u.hh ? HH_HP : UNIT[u.kind].hp * (u.shade && u.kind === 'h' ? .75 : 1);
 let MORTAL = false, FALLING = null, FINALE = null, edgeCache = null;
 // the lands at the edge of the pit; across a strait once nothing is left beside it
 function pitEdge(){
@@ -2204,7 +2221,7 @@ const TUT_TYPES = new Set(['house', 'farm', 'woodcutter']);
 let tutG = null, tutTouch = matchMedia('(pointer:coarse)').matches;
 addEventListener('pointerdown', e => {tutTouch = e.pointerType !== 'mouse';}, true);
 function startTutorial(){
-  newGame(Math.random() * 1e9 | 0, 48, 'demeter', 'classic', 'story');
+  newGame(Math.random() * 1e9 | 0, 48, 'poseidon', 'classic', 'story');
   closeMenu();
   S.tut = {step:0};
   tutBegin();
@@ -2512,8 +2529,8 @@ const sb = () => !!(S && S.sandbox);
 const SB_PACE = [['Gentle', .5], ['Steady', 1], ['Swift', 2.5]];
 const SB_PLAN = {
   base:{house:3, farm:3, woodcutter:2, fishery:1.5, quarry:1, shrine:1.5, agora:1, granary:.8, theatre:.7, library:.6, winery:.6, lighthouse:.4, asclepion:.5, aqueduct:.4, stadium:.5},
-  athena:{library:2, shrine:1}, poseidon:{fishery:3, lighthouse:1.5}, demeter:{farm:3, granary:1}, ares:{barracks:2, stadium:1}, hermes:{agora:2.5, stadium:1}, artemis:{woodcutter:2},
-  hades:{quarry:2.5}, zeus:{shrine:2, stadium:1.5}, scylla:{fishery:2.5, lighthouse:1}, charybdis:{fishery:3}, apollo:{theatre:2, library:1}, aphrodite:{house:2, theatre:.5}, hephaestus:{quarry:1.5, agora:1}, dionysus:{winery:2.5, theatre:1.5},
+  poseidon:{fishery:3, lighthouse:1.5}, ares:{barracks:2, stadium:1}, hermes:{agora:2.5, stadium:1}, artemis:{woodcutter:2},
+  hades:{necropolis:2.5, quarry:1}, zeus:{shrine:2, stadium:1.5}, scylla:{fishery:2.5, lighthouse:1}, charybdis:{fishery:3}, apollo:{theatre:2, library:1}, aphrodite:{house:2, theatre:.5, garden:1, statue:1, arbour:1, fount:.6}, hephaestus:{quarry:1.5, agora:1}, dionysus:{winery:2.5, theatre:1.5},
   kronos:{farm:2.5, granary:1}, nyx:{altar:2, shrine:1}, tartarus:{quarry:1.5, barracks:1},
   hestia:{hearth:1.5, house:1}, hecate:{hekataion:2.5}
 };
@@ -2563,7 +2580,7 @@ function sbStep(){
   if (room.length){
     const w = Object.assign({}, SB_PLAN.base); for (const [k, v] of Object.entries(SB_PLAN[S.patron] || {})) w[k] = (w[k] || 0) + v;
     const n = {}; for (const b of S.blds) n[b.type] = (n[b.type] || 0) + 1;
-    const opts = Object.entries(w).filter(([t]) => B[t] && !(B[t].only && B[t].only !== S.patron)).map(([t, v]) => [t, v / (1 + (n[t] || 0) * .45)]);
+    const opts = Object.entries(w).filter(([t]) => B[t] && !(B[t].only && B[t].only !== S.patron) && !(B[t].not && B[t].not.includes(S.patron))).map(([t, v]) => [t, v / (1 + (n[t] || 0) * .45)]);
     const SEA_W = [['kelp', 2], ['platform', 1.5], ['pearl', 1.2], ['stilts', 1.5], ['seashrine', .6]];
     for (let k = 0; k < 6; k++){const R = room[Math.random() * room.length | 0]; if (sbPlace(pickW(R.sea ? SEA_W : opts.filter(([t]) => !B[t].sea)), R)) return;}
   }
@@ -2614,8 +2631,8 @@ function titanSetup(){
   if (nyxOn()){nyxInit(); nyxTame();}
   if (pitOn() && !sb()) pitInit(); // in a sandbox the pit opens once the hearth is placed
 }
-const wisdomGoal = () => S && S.patron === 'athena' ? 600 : WIN.wisdom;
-const forage = s => [2.5, 2.5, 2, .6][s] * (S.patron === 'artemis' ? 2 * (S.hunt ?? 1) * (titanOn('wild') ? 3 : 1) : S.patron === 'athena' ? .7 : 1);
+const wisdomGoal = () => WIN.wisdom;
+const forage = s => [2.5, 2.5, 2, .6][s] * (S.patron === 'artemis' ? 2 * (S.hunt ?? 1) * (titanOn('wild') ? 3 : 1) : 1);
 // a day lasts a month and a half; night takes about a fifth of it, closer to two-fifths in winter
 const DAY_MONTHS = 1.5;
 function sunAngle(){
@@ -2634,7 +2651,7 @@ const B = {
   quarry:{name:'Quarry', cost:{wood:40}, workers:2, out:'stone', rate:5, job:'Quarryman', col:'#8a8f96', desc:'Quarrymen cut 5 stone a month each until the deposit runs out. Build on a rock deposit.'},
   shrine:{name:'Shrine', cost:{wood:40, coins:10}, workers:2, out:'favour', rate:4, job:'Priest', col:'#f4f1ea', desc:'Priests earn 4 favour a month each and lift spirits. Doubled beside a sacred spring.'},
   agora:{name:'Agora', cost:{wood:60, stone:20}, workers:2, out:'coins', rate:6, job:'Merchant', col:'#7d4e9e', desc:'Merchants earn 6 drachmae a month each. The market cheers everyone up.'},
-  barracks:{name:'Barracks', cost:{wood:50, coins:20}, workers:4, job:'Hoplite', col:'#b8322a', desc:'Trains villagers into hoplites who guard your lands and hunt beasts. Each costs 1 drachma a month.'},
+  barracks:{not:['hades'], name:'Barracks', cost:{wood:50, coins:20}, workers:4, job:'Hoplite', col:'#b8322a', desc:'Trains villagers into hoplites who guard your lands and hunt beasts. Each costs 1 drachma a month.'},
   granary:{name:'Granary', cost:{wood:50}, workers:0, desc:'Keeps rats out of the food store, and steadies nerves in winter.'},
   asclepion:{name:'Asclepion', cost:{wood:50, stone:15}, workers:1, job:'Healer', col:'#3fa98a', desc:'A healer tends the sick and wounded, and plague passes faster.'},
   theatre:{name:'Theatre', cost:{wood:80, stone:40}, workers:2, out:'fame', rate:3, job:'Actor', col:'#c4452b', desc:'Actors stage tragedies and comedies: +3 happiness, and 3 fame a month each. Takes a 2×2 block of open ground.'},
@@ -2643,6 +2660,10 @@ const B = {
   lighthouse:{name:'Lighthouse', cost:{wood:40, stone:60}, workers:1, job:'Keeper', col:'#e0b43a', desc:'While a keeper tends the flame, every fishery catches 30% more and storms never keep the boats ashore. Must touch the sea.'},
   aqueduct:{name:'Aqueduct', cost:{wood:40, stone:80}, workers:0, desc:'Fresh water for one land: room for 3 more buildings, it flourishes twice as fast, and +1 happiness. One per land.'},
   stadium:{name:'Stadium', cost:{wood:80, stone:60}, workers:2, out:'fame', rate:2, job:'Athlete', col:'#c98a3a', desc:'Athletes run laps and train for the Olympic Games: 2 fame a month each. With a stadium your champions do better, and your island can host the Games. One per island. Takes a 2×2 block of open ground.'},
+  necropolis:{name:'Necropolis', cost:{wood:40, stone:30}, workers:0, only:'hades', desc:'A city of the dead. It keeps four shades from fading, and two shade warriors stand guard for you. Slain, they rise again a month later.'},
+  statue:{name:'Statue', cost:{stone:15}, workers:0, only:'aphrodite', deco:true, desc:'A marble statue among flowers: beauty +2. Takes no building space.'},
+  arbour:{name:'Rose Arbour', cost:{wood:10}, workers:0, only:'aphrodite', deco:true, desc:'An arch of climbing roses over a bench: beauty +1. Takes no building space.'},
+  fount:{name:'Fountain', cost:{wood:5, stone:20}, workers:0, only:'aphrodite', deco:true, desc:'A marble fountain: beauty +2. Takes no building space.'},
   garden:{name:'Rose Garden', cost:{wood:20, stone:15}, workers:0, only:'aphrodite', desc:'Roses, a fountain and a statue of the goddess: beauty +3. Beauty draws newcomers, lifts spirits and brings children.'},
   forge:{name:'Forge', cost:{wood:50, stone:30}, workers:2, out:'bronze', rate:2, job:'Smith', col:'#c06a2a', only:'hephaestus', desc:'Smiths turn wood and stone into bronze: each makes 2 bronze a month from 4 wood and 2 stone. Bronze builds automatons and fits out your buildings.'},
   altar:{name:'Night Altar', cost:{wood:50, favour:20}, workers:1, job:'Night priestess', col:'#4a3f8a', only:'nyx', desc:'A priestess tends the dark flame: night deepens in this land by 22% a month and creeps 7% a month into every land beside it. Half as strong without her.'},
@@ -2655,7 +2676,7 @@ const B = {
   seashrine:{name:'Sea Shrine', cost:{wood:40, stone:20, coins:10}, workers:2, out:'favour', rate:4, job:'Sea priest', col:'#5bb8d8', sea:true, desc:'A little temple on a rock in the waves: priests earn 4 favour a month each, half again for gods of the sea.'},
   wonder:{name:'Temple of the Twelve', cost:{wood:300, stone:250, coins:150, favour:100}, workers:0, buildTime:3, desc:'A wonder to all Olympians. Complete it and the age is yours.'}
 };
-const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'altar', 'garden', 'forge', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'winery', 'lighthouse', 'aqueduct', 'wonder'];
+const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'forge', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'winery', 'lighthouse', 'aqueduct', 'wonder'];
 const BICON = {
   theatre:'<path d="M3 24a12 12 0 0 1 24 0z" fill="#d8ccb0"/><path d="M7 24a8 8 0 0 1 16 0M11 24a4 4 0 0 1 8 0" stroke="#b8aa8a" fill="none"/><path d="M8 25h14v3H8z" fill="#c4452b"/><circle cx="12" cy="10" r="3.4" fill="#f4efe4"/><circle cx="18" cy="9" r="3.4" fill="#e0b43a"/>',
   library:'<path d="M4 25h22v3H4z" fill="#d8ccb0"/><path d="M7 13v12M12 13v12M18 13v12M23 13v12" stroke="#f1ebdd" stroke-width="2.4"/><path d="M4 13l11-7 11 7z" fill="#5d7fa3"/><rect x="11" y="16" width="8" height="5" rx="2" fill="#e8dcb0" stroke="#8a6a1e"/>',
@@ -2675,12 +2696,16 @@ const BICON = {
   asclepion:'<path d="M6 13h18v13H6z" fill="#f4efe4"/><path d="M5 13l10-7 10 7z" fill="#3fa98a"/><path d="M15 15v9" stroke="#8a6a1e" stroke-width="1.4"/><path d="M13 16c4 1 0 3 4 4s-4 2 0 3" stroke="#3f7a3a" fill="none" stroke-width="1.4"/>',
   stadium:'<ellipse cx="15" cy="17" rx="13" ry="8" fill="#c9763e"/><ellipse cx="15" cy="17" rx="8.5" ry="4.2" fill="#7aa04a"/><path d="M2 17a13 8 0 0 1 26 0" fill="none" stroke="#e8dcc0" stroke-width="2.5"/><path d="M27 8v6" stroke="#6b5040" stroke-width="1.3"/><path d="M27 8c1 1 2-1 3 0v2c-1-1-2 1-3 0z" fill="#e0b43a"/><path d="M4 12c0-2 1-3 1-3s1 1 1 3z" fill="#ff8a2a"/>',
   hearth:'<path d="M5 24h20v4H5z" fill="#a8987a"/><path d="M8 18h14v6H8z" fill="#c8b898"/><path d="M15 4c4 4 5 8 2 12 0-3-1-4-2-5-1 2-3 3-3 5-2-4-1-8 3-12z" fill="#ff8a2a"/>',
+  necropolis:'<path d="M4 26h22v2H4z" fill="#6a6472"/><path d="M7 14h16v12H7z" fill="#4a4552"/><path d="M5 14l10-7 10 7z" fill="#2e2a33"/><path d="M13 19h4v7h-4z" fill="#141016"/><circle cx="9" cy="11" r="1.6" fill="#8fdcff"/><circle cx="21" cy="11" r="1.6" fill="#8fdcff"/>',
   hekataion:'<path d="M12 10h6v18h-6z" fill="#b8b0c8"/><circle cx="15" cy="7" r="4" fill="#d8d0e8"/><path d="M7 12h3v8H7zM20 12h3v8h-3z" fill="#7a6a8a"/><path d="M8.5 7c1.5 1.5 1.5 3 0 4-1.5-1-1.5-2.5 0-4zM21.5 7c1.5 1.5 1.5 3 0 4-1.5-1-1.5-2.5 0-4z" fill="#ffb040"/>',
   stilts:'<path d="M2 23h26v5H2z" fill="#3fb0dc"/><path d="M6 13v13M13 13v13M18 13v13M25 13v13" stroke="#5a4030" stroke-width="1.6"/><path d="M4 18h22v2H4z" fill="#9a7a52"/><path d="M6 10h8v8H6zM16 11h8v7h-8z" fill="#f4efe4"/><path d="M5 10l5-4 5 4zM15 11l5-4 5 4z" fill="#c8643c"/>',
   kelp:'<path d="M2 14h26v14H2z" fill="#3fb0dc"/><path d="M4 15h22" stroke="#c8b088"/><circle cx="7" cy="15" r="2" fill="#e8c04a"/><circle cx="13" cy="15" r="2" fill="#d86a3a"/><circle cx="19" cy="15" r="2" fill="#e8c04a"/><circle cx="25" cy="15" r="2" fill="#d86a3a"/><path d="M7 17c-2 3 2 5 0 9M13 17c2 3-2 5 0 9M19 17c-2 3 2 5 0 9M25 17c2 3-2 5 0 9" stroke="#3f7a4a" stroke-width="1.8" fill="none"/>',
   pearl:'<path d="M2 18h26v10H2z" fill="#3fb0dc"/><path d="M8 18c0-6 14-6 14 0z" fill="#d8c4a0"/><ellipse cx="15" cy="23" rx="7" ry="3" fill="#b89a6a"/><circle cx="15" cy="22" r="2.4" fill="#f8f4fc"/><path d="M8 8l14 0-7-4z" fill="#c8a860"/>',
   platform:'<path d="M2 22h26v6H2z" fill="#2f7fb5"/><path d="M5 16v10M15 16v10M25 16v10" stroke="#4a3424" stroke-width="2"/><path d="M3 15h24v3H3z" fill="#9a7a52"/><path d="M6 9h9v6H6z" fill="#8a6a4a"/><path d="M5 9l5.5-4 5.5 4z" fill="#c8643c"/><path d="M22 15V4h4" stroke="#5a4030" stroke-width="1.4" fill="none"/><path d="M25 4v7" stroke="#c8b088"/>',
   seashrine:'<path d="M2 22h26v6H2z" fill="#3fb0dc"/><path d="M7 24c0-5 16-5 16 0z" fill="#8a8478"/><path d="M9 19h12v1H9z" fill="#f4efe4"/><path d="M10 12v7M15 12v7M20 12v7" stroke="#f4efe4" stroke-width="1.6"/><path d="M8 12a7 5 0 0 1 14 0z" fill="#5bb8d8"/>',
+  statue:'<path d="M10 24h10v4H10z" fill="#e8e2d6"/><path d="M13 12h4v12h-4z" fill="#f4f0e8"/><circle cx="15" cy="9" r="3" fill="#f4f0e8"/><path d="M17 14l4 3" stroke="#f4f0e8" stroke-width="2"/><circle cx="8" cy="25" r="2.5" fill="#e0607a"/><circle cx="22" cy="25" r="2.5" fill="#f0a0b8"/>',
+  arbour:'<path d="M7 28V14a8 8 0 0 1 16 0v14" fill="none" stroke="#8a6a4a" stroke-width="2.4"/><circle cx="8" cy="15" r="2.5" fill="#e0204a"/><circle cx="12" cy="8.5" r="2.5" fill="#ff8ab0"/><circle cx="18" cy="8.5" r="2.5" fill="#e0204a"/><circle cx="22" cy="15" r="2.5" fill="#ffb0c8"/><path d="M10 24h10v2H10z" fill="#a07a52"/>',
+  fount:'<path d="M5 24h20v3H5z" fill="#e8e2d6"/><path d="M7 21h16v3H7z" fill="#5bb8d8"/><path d="M14 10h2v12h-2z" fill="#f4f0e8"/><path d="M10 10h10v2H10z" fill="#f4f0e8"/><path d="M15 4v5M12 6l3 3 3-3" stroke="#8fd8f0" stroke-width="1.6" fill="none"/>',
   garden:'<path d="M3 24h24v4H3z" fill="#7aa04a"/><circle cx="8" cy="20" r="4" fill="#4f7a3a"/><circle cx="22" cy="20" r="4" fill="#4f7a3a"/><circle cx="7" cy="18" r="1.4" fill="#ff5a8a"/><circle cx="10" cy="20" r="1.4" fill="#ffb0c8"/><circle cx="21" cy="18" r="1.4" fill="#e0204a"/><circle cx="24" cy="21" r="1.4" fill="#ff8ab0"/><path d="M13 24h4v-9h-4z" fill="#f4efe4"/><circle cx="15" cy="12" r="2.4" fill="#f4efe4"/><path d="M11 26h8" stroke="#5bb8d8" stroke-width="2"/>',
   forge:'<path d="M4 26h22v2H4z" fill="#6a605a"/><path d="M6 15h14v11H6z" fill="#8a7a6a"/><path d="M18 6h4v12h-4z" fill="#5a504a"/><path d="M9 19h8v5H9z" fill="#ff7a2a"/><path d="M20 3c1 1 1 2 0 3" stroke="#aaa" fill="none"/><path d="M22 20h5l-1 3h-4z" fill="#4a4a52"/>',
   altar:'<path d="M6 25h18v3H6z" fill="#5a5470"/><path d="M9 22h12v3H9z" fill="#6a6488"/><path d="M12 22l1.5-14h3L18 22z" fill="#2a2640"/><path d="M15 2l3 5-3 2-3-2z" fill="#a89cff"/><circle cx="15" cy="6" r="5" fill="#8a7aff" opacity=".25"/>',
@@ -2736,7 +2761,7 @@ let regTiles = [];            // region -> tiles
 let speed = 1, paused = false, menuOpen = false, endOpen = false;
 let sel = null;               // {t:'region'|'bld', id}
 let buildMode = null;
-let patronPick = 'demeter', sizePick = 48, islePick = 'classic', modePick = 'story';
+let patronPick = 'poseidon', sizePick = 48, islePick = 'classic', modePick = 'story';
 let dirty = {tiles:true, stat:true, borders:true, blds:true, panel:true};
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -2964,7 +2989,7 @@ function genWorld(seed, n, patron, isle){
   while (regTiles[start].filter(i => S.ter[i] === 1).length < 6 && homeTiles.length) S.ter[homeTiles.splice(rng() * homeTiles.length | 0, 1)[0]] = 1;
   // labours far away, lairs scattered
   const legendCount = n < 40 ? 3 : n < 56 ? 4 : 6;
-  const order = LEGEND_ORDER.slice().sort(() => rng() - .5);
+  const order = LEGEND_ORDER.filter(k => !(k === 'cerberus' && patron === 'hades')).sort(() => rng() - .5);
   const far = S.regions.filter(R => R.id !== start && dist[R.id] >= (n < 40 ? 2 : 3)).sort((a, b) => dist[b.id] - dist[a.id] || b.size - a.size);
   const picks = [];
   for (const R of far){if (picks.length >= legendCount) break; if (picks.every(P => regionDistances(P.id)[R.id] >= 2)) picks.push(R);}
@@ -3106,10 +3131,10 @@ function addUnit(kind, x, y){
 const bById = id => S.blds.find(b => b.id === id);
 const oikos = () => S.blds.find(b => b.type === 'oikos');
 const owned = () => S.regions.filter(R => R.owned);
-const people = () => S.units.filter(u => u.kind !== 's' && !u.shade && !u.hero && !u.hh && !u.auto);
+const people = () => S.units.filter(u => u.kind !== 's' && !u.shade && !u.hero && !u.hh && !u.auto && u.torch == null);
 const workersOf = b => S.units.filter(u => u.job === b.id);
 const has = type => S.blds.some(b => b.type === type && b.prog >= 1);
-function cap(){return S.blds.reduce((a, b) => a + (b.prog < 1 ? 0 : b.type === 'oikos' ? 6 + 4 * (b.lvl || 0) : b.type === 'house' ? 5 + 3 * (b.lvl || 0) + (tech('tiles') ? 2 : 0) : b.type === 'stilts' ? 5 : 0), 0);}
+function cap(){return S.blds.reduce((a, b) => a + (b.prog < 1 ? 0 : b.type === 'oikos' ? 6 + 4 * (b.lvl || 0) : b.type === 'house' ? 5 + 3 * (b.lvl || 0) + (tech('tiles') ? 2 : 0) + (S.patron === 'hestia' && warm(b) ? 1 : 0) : b.type === 'stilts' ? 5 : 0), 0);}
 // two upgrades per building
 const UP = {oikos:['Megaron', 'Palace'], house:['Villa', 'Mansion'], farm:['Estate', 'Great estate'], fishery:['Harbour', 'Great harbour'],
   woodcutter:['Lumber camp', 'Sawmill'], quarry:['Marble quarry', 'Grand quarry'], shrine:['Temple', 'Sanctuary'], agora:['Stoa', 'Emporion'],
@@ -3175,7 +3200,7 @@ function upgradeLand(R){
   celebrate(R.c); sfx('labour');
   return {ok:true};
 }
-function usedSlots(r){return S.blds.filter(b => b.reg === r && b.type !== 'oikos').length;} // the town hall takes no space
+function usedSlots(r){return S.blds.filter(b => b.reg === r && b.type !== 'oikos' && !B[b.type].deco).length;} // the town hall takes no space
 function aliveIn(r){return S.mons.filter(m => m.home === r);}
 
 // ================= rules =================
@@ -3215,6 +3240,7 @@ function canBuild(type, x, y){
   if (type === 'quarry' && !S.rock[i]) return {ok:false, msg:'Build a quarry on a rock deposit'};
   if (type !== 'quarry' && S.rock[i]) return {ok:false, msg:'Only a quarry can go on a rock deposit'};
   if (d.only && d.only !== S.patron) return {ok:false, msg:`Only ${PATRONS[d.only].name} can raise a ${d.name.toLowerCase()}`};
+  if (d.not && d.not.includes(S.patron)) return {ok:false, msg:`${PATRONS[S.patron].name} will not have a ${d.name.toLowerCase()}`};
   if (type === 'wonder' && PATRONS[S.patron] && PATRONS[S.patron].exclusive) return {ok:false, msg:'The Olympians’ temple is not for you'};
   if (type === 'stadium' && S.blds.some(b => b.type === 'stadium')) return {ok:false, msg:'One stadium is enough for any island'};
   if (FOOT[type] > 1){
@@ -3277,6 +3303,7 @@ function colonize(R){
   if (R.sea) refreshBuildBar();
   if (!sb()) gainFame(40, true);
   note(`${R.name} is settled`, sb() ? undefined : 'myth', R.c);
+  if (S.patron === 'hestia' && !sb() && !R.sea){const o = oikos(); if (o){R.unlit = true; const u = addUnit('v', o.x + .3, o.y + .5); u.torch = R.id; u.job = -1; u.st = 'torch'; note(`A torch-bearer sets out from the hearth to light ${R.name}`, 'myth');}}
   dirty.tiles = dirty.stat = dirty.borders = dirty.panel = true;
   return r;
 }
@@ -3416,11 +3443,11 @@ function repair(b){
 }
 function sendHoplites(R){
   const hs = S.units.filter(u => u.kind === 'h' && u.hp > 20);
-  if (!hs.length) return note('You have no hoplites ready. Assign villagers to a barracks', 'ui');
+  if (!hs.length) return note(S.patron === 'hades' ? 'You have no shade warriors. Build a necropolis and they will rise there' : 'You have no hoplites ready. Assign villagers to a barracks', 'ui');
   hs.forEach(u => {u.order = R.id; u.st = 'march'; u.path = null;});
-  note(`${hs.length} hoplite${hs.length > 1 ? 's' : ''} march on ${R.name}`, 'ui');
+  note(`${hs.length} ${S.patron === 'hades' ? 'shade' : 'hoplite'}${hs.length > 1 ? 's' : ''} march on ${R.name}`, 'ui');
 }
-const festCost = () => S.patron === 'dionysus' ? 50 : 100;
+const festCost = () => S.patron === 'aphrodite' && beauty() >= 40 ? 0 : S.patron === 'dionysus' ? 50 : 100;
 function festival(free){
   if ((!free && S.res.food < festCost()) || S.festival > 0) return;
   if (!free) S.res.food -= festCost();
@@ -3461,16 +3488,15 @@ function happiness(){
   if (S.res.coins <= 0 && S.units.some(u => u.kind === 'h')) h.unpaid = -3;
   const ill = S.units.filter(u => u.sick || u.hp < UNIT[u.kind].hp * .5).length;
   if (ill) h.illness = -ill * .5;
-  if (S.patron === 'demeter' && season() === 3) h.demeter = 1;
   if (S.patron === 'ares' && !sb()){const pm = S.month - (S.peace ?? 6); if (pm > 4) h.restless = -Math.min(2, Math.floor((pm - 4) / 3) + 1);}
   if (S.glory > 0) h.glory = 2;
-  if (S.patron === 'hades') h.gloom = -1;
+  if (S.patron === 'hades'){const n = shadesOf().length; if (n >= 4) h['fear of the dead'] = -Math.min(3, Math.floor(n / 4));}
   if (golden()) h.golden = 2;
   if (decree('games')) h.games = 2;
-  if (S.patron === 'hestia' && !sb()){const F = S.flame ?? 60; if (S.cold) h.cold = -3; else if (F >= 70) h.hearth = 2; else if (F >= 40) h.hearth = 1; if (titanOn('feast')) h.feast = 2;}
-  if (S.patron === 'aphrodite') h.beauty = Math.min(3, Math.floor(beauty() / 8));
+  if (S.patron === 'hestia' && !sb()){const F = S.flame ?? 60; if (S.cold) h.cold = -3; else if (F >= 70) h.hearth = 2; else if (F >= 40) h.hearth = 1; if (titanOn('feast')) h.feast = 2; const hs = S.blds.filter(b => b.type === 'house' && b.prog >= 1); if (!S.cold && hs.length && hs.filter(warm).length >= hs.length * .6) h['home fires'] = 1;}
+  if (S.patron === 'aphrodite') h.beauty = Math.max(0, Math.min(3, Math.floor(beauty() / 8)));
   if (S.patron === 'dionysus'){if (S.dry) h.dry = -1; else h.wine = 1; if (titanOn('revel')) h.revel = 3; if ((S.frenzy || 0) >= 30 && (S.frenzy || 0) < 75) h.frenzy = 1;}
-  if (powerOn('apollo') || powerOn('aphrodite')) h.blessed = 2;
+  if (powerOn('apollo')) h.blessed = 2;
   return h;
 }
 const happySum = h => Object.values(h).reduce((a, b) => a + b, 0);
@@ -3504,6 +3530,7 @@ function rateFor(b, u){
   if (!d.out || b.prog < 1) return 0;
   const R = S.regions[b.reg], s = season();
   let m = b.dmg ? .5 : 1;
+  if (u && u.shade) m *= .7; // the dead work slower than the living
   if (b.lvl) m *= 1 + b.lvl * .5;
   if (FISHY.has(b.type) && nearRun(b)) m *= 1.3;
   if (d.sea){
@@ -3513,12 +3540,10 @@ function rateFor(b, u){
     if (b.type === 'platform' && S.patron === 'charybdis') m *= tideMult();
   }
   if (b.type === 'farm'){
-    m *= S.patron === 'demeter' ? [1.4, 1.25 * .75, 1, .8][s] : [1.2, 1.25, 1, .5][s];
-    if (S.patron === 'demeter' && S.dem && S.dem.y === year()) m *= S.dem.v;
-    if (powerOn('demeter')) m = Math.max(m, 1.25) * 1.5;
+    m *= [1.2, 1.25, 1, .5][s];
     if (R.type === 'fertile') m *= 1.35;
     if (S.mods.ash > 0) m *= 1.25;
-    if (S.mods.drought && S.patron !== 'demeter') m *= .45;
+    if (S.mods.drought) m *= .45;
   }
   if (b.type === 'fishery'){
     if (S.patron === 'scylla') m *= 1.2;
@@ -3544,12 +3569,12 @@ function rateFor(b, u){
   if (b.type === 'winery' && S.patron === 'dionysus') m *= powerOn('dionysus') ? 3 : 1;
   if (titanOn('revel')) m *= 1.25;
   if ((S.hyper || 0) > S.month) m *= 1.3;
-  if (S.patron === 'hestia'){m *= warm(b) ? 1.25 : .9; if (titanOn('feast')) m *= 1.2;}
+  if (S.patron === 'hestia'){m *= warm(b) ? 1.25 : .9; if (titanOn('feast')) m *= 1.2; if (R && R.unlit) m *= .7;}
   if (S.patron === 'hecate' && titanOn('torch') && (S.dayCycle === false || isNight())) m *= S.dayCycle === false ? 1.2 : 1.4;
   if (b.type === 'hekataion'){if (meetOf(idx(b.x, b.y)) >= 3) m *= 2; if (S.dayCycle !== false && isNight()) m *= 1.5;}
   if (b.type === 'farm' && S.patron === 'dionysus') m *= .85;
   if (b.type === 'agora' && S.patron === 'hermes') m *= 1.5;
-  if (b.type === 'quarry'){if (!S.rock[idx(b.x, b.y)]) m = 0; else if (S.patron === 'hades') m *= 2;}
+  if (b.type === 'quarry'){if (!S.rock[idx(b.x, b.y)]) m = 0;}
   const dk = districtOf(b.reg); if (dk && DISTRICTS[dk].boost.includes(b.type)) m *= 1.2;
   {const t = S.regions[b.reg].tier || 0; if (t) m *= t === 2 ? 1.25 : 1.1;}
   if (titan() && d.out !== 'favour' && d.out !== 'fame'){m *= ageOf().prod; if (titanOn('haste')) m *= 3;} // the ages ripen harvests and goods, not the favour of the gods
@@ -3562,7 +3587,6 @@ function rateFor(b, u){
   const h = S.lastHappy;
   if (h < 0) m *= Math.max(.5, 1 + h * .1);
   if (u && (u.sick || u.st !== 'work')) return 0;
-  if (S.patron === 'athena' && u && u.skJob === b.id) m *= 1 + Math.min(.5, (u.sk || 0) / 24 * .5); // mastery: up to half again after two years at one craft
   return d.rate * m;
 }
 // per-month flows, for the resource bar
@@ -3670,7 +3694,6 @@ function heroMult(){
   if (decree('levy')) m *= 1.2;
   if (heroOn('achilles')) m *= 1.2;
   if (tech('bronze')) m *= 1.25;
-  if (powerOn('athena')) m *= 1.5;
   if (S.patron === 'artemis' && isNight()) m *= 1.3;
   return m;
 }
@@ -3766,7 +3789,6 @@ function update(dtMs){
     if (b && b.type === 'winery' && S.patron === 'dionysus') S.wine = (S.wine || 0) + rateFor(b, u) * f * .6;
     if (b){
       if (S.patron === 'apollo' && (b.type === 'theatre' || b.type === 'library') && u.st === 'work' && !golden()){S.insp = (S.insp || 0) + 1.6 * f; if (S.insp >= 40){S.insp = 0; S.golden = S.month + 2; note('Golden days! Inspiration overflows: for two months all work goes 30% faster and spirits soar', 'myth'); summonSky('apollo'); const o = oikos(); if (o) celebrate(idx(o.x, o.y));}}
-      if (S.patron === 'athena' && u.st === 'work'){if (u.skJob !== b.id){u.skJob = b.id; u.sk = 0;} u.sk = (u.sk || 0) + f;}
       const d = B[b.type], amt = rateFor(b, u) * f;
       if (!amt) continue;
       if (d.out === 'fame') gainFame(amt, true);
@@ -3790,7 +3812,7 @@ function update(dtMs){
   // newcomers
   if (H >= -2 && pop.length < cap() && !S.starve){
     S.spawnT += f;
-    if (S.spawnT >= Math.max(.35, 1.2 - H * .12) * (S.patron === 'aphrodite' ? 1 / (1 + beauty() / 15) : 1) * (sb() ? .35 : 1) * (decree('xenia') ? .5 : 1)){
+    if (S.spawnT >= Math.max(.35, 1.2 - H * .12) * (S.patron === 'hades' ? 1.6 : 1) * (S.patron === 'aphrodite' ? 1 / (1 + beauty() / 15) : 1) * (sb() ? .35 : 1) * (decree('xenia') ? .5 : 1)){
       S.spawnT = 0;
       const o = oikos();
       if (o){addUnit('v', o.x + (Math.random() - .5) * .6, o.y + .4); note('A new villager joins your people'); sfx('villager'); autoJobs();}
@@ -3804,7 +3826,7 @@ function update(dtMs){
     if (o){addUnit('s', o.x + .5, o.y + .5); note('A new scout steps forward');}
     S.scoutBack = 0;
   }
-  if (S.units.some(u => u.shade && u.shade <= S.month)){S.units = S.units.filter(u => !(u.shade && u.shade <= S.month)); note('The shades return to the underworld');}
+  if (S.units.some(u => u.shade && u.shade <= S.month)){S.units = S.units.filter(u => !(u.shade && u.shade <= S.month)); note('Shades fade and go down to the underworld. A necropolis would have kept them');}
   updateUnits(dt);
   updateMonsters(dt);
   scyllaGuard(dt);
@@ -3817,7 +3839,11 @@ function killUnit(u, cause){
   if (u.hero){note(`${HEROES[u.hero].name} has fallen. The island mourns a hero`, 'bad'); S.hero = null; S.heroNext = Math.floor(S.month) + 12; dirty.panel = true; return;}
   S.deaths = S.deaths || {};
   S.deaths[cause || 'other'] = (S.deaths[cause || 'other'] || 0) + 1;
-  reap(3); if (S.patron === 'hades') note('A soul descends to Hades', 'myth');
+  if (u.shade){if (u.necro){const b = bById(u.necro); if (b) b.rise = S.month + 1;} dirty.panel = true; return;} // a shade does not die twice
+  if (S.patron === 'hades' && !sb() && u.kind !== 'h'){
+    if (S.rite !== 'bury'){const z = riseShade(u.x, u.y); note('The dead do not rest here: one of your people rises again as a shade', 'myth', tileOf(z));}
+    else {reap(3); (S.buried = S.buried || []).push(S.month); boon(1, 2, 'A proper funeral'); note('A funeral, and a coin for the ferryman: a soul goes down to Hades', 'myth');}
+  } else reap(3);
   dirty.panel = true;
 }
 // villagers next to the oikos are sheltered from beasts
@@ -3860,7 +3886,7 @@ function monthly(){
     if (Math.random() < .5){const lost = Math.round(S.res.coins * .15); S.res.coins -= lost; note(`Thieves! ${lost} drachmae vanish from the treasury. Hermes laughs`, 'bad');}
     else {const g = 20 + Math.random() * 50 | 0; S.res.coins += g; note(`Hermes’ thieves bring home a little plunder: +${g} drachmae`, 'myth');}
   }
-  seaReveal(); runTick(); hearthTick(); moonTick(); mktTick(); wildTick(); loveTick(); forgeTick(); revelTick(); monTick();
+  seaReveal(); runTick(); necroTick(); hearthTick(); moonTick(); mktTick(); wildTick(); loveTick(); forgeTick(); revelTick(); monTick();
   if (S.patron === 'hephaestus' && !sb()) gainFame(S.blds.reduce((a, b) => a + (b.prog >= 1 ? (b.lvl || 0) : 0), 0) * .75, true); // masterworks: every improvement is admired
   if (S.patron === 'apollo' && !S.nextEv && !sb()) foretell();
   if (S.mods.drought > 0) S.mods.drought--;
@@ -3870,16 +3896,11 @@ function monthly(){
   for (const u of S.units) if (u.sick > 0){u.sick = Math.max(0, u.sick - (has('asclepion') ? 2 : 1) * (tech('medicine') ? 2 : 1) * (S.patron === 'apollo' ? 2 : 1));}
   if (s !== 3 && seasonAt(S.month + 1) === 3 && !sb()) note(S.isle === 'hyperborea' ? 'The long northern winter comes next month: five months of snow. Stockpile food and wood' : 'Winter comes next month. Stockpile food and wood', 'bad');
   if (s === 3 && seasonAt(S.month - 1) !== 3) note(sb() ? 'Winter has come to the island' : 'Winter has come. Fields lie fallow and every hearth burns wood', sb() ? undefined : 'bad');
-  if (m === 0) note(S.patron === 'demeter' ? `Persephone returns from the underworld, and the earth blooms for her mother. Year ${y} begins` : `Spring returns. Year ${y} begins`, 'myth');
-  if (m === 0 && S.patron === 'demeter' && y > 1){summonSky('demeter'); const o = oikos(); if (o) celebrate(idx(o.x, o.y));}
-  // Demeter asks for the Thesmophoria every autumn
-  if (S.patron === 'demeter' && !sb() && s === 2 && seasonAt(S.month - 1) !== 2) S.thesmoDue = year();
-  if (S.patron === 'demeter' && S.thesmoDue === year() && s === 2 && !S.event){S.thesmoDue = 0; S.event = {id:'thesmo', until:S.month + 1.5}; note('Autumn: the Thesmophoria is due. A choice awaits', 'myth'); showOmen();}
-  if (S.patron === 'demeter' && S.thesmoDue && s !== 2){S.thesmoDue = 0; S.dem = {y:year() + (m >= 9 ? 1 : 0), v:.85}; note('The Thesmophoria passed unheld. Demeter turns her face away: next year’s harvest will be poorer', 'bad');}
+  if (m === 0) note(`Spring returns. Year ${y} begins`, 'myth');
   dirty.tiles = dirty.stat = true;
   const content = S.res.favour >= 50;
   if ((y >= 2 || S.month > 10) && !(S.ward > 0) && !sb()){
-    if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .5 : 1) * (S.patron === 'apollo' ? 2 : 1) && S.patron !== 'demeter'){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
+    if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .5 : 1) * (S.patron === 'apollo' ? 2 : 1)){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
     if (s === 2 && Math.random() < .18 * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
     if (s <= 1 && S.patron !== 'apollo' && !(titan() && S.age === 0) && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
       const vs = S.units.filter(u => u.kind !== 's');
@@ -3896,11 +3917,7 @@ function monthly(){
     if (!has('granary') && !decree('granary') && S.res.food > 200 && Math.random() < .04){S.res.food *= .9; note('Rats in the stores! A tenth of the food is lost. A granary keeps them out', 'bad');}
   }
   // raids from nests near your lands, from the second year on
-  if (S.owl && S.month >= S.owl){S.owl = 0; raid();}
-  if (S.month >= 14 && !sb() && Math.random() < .15 * (titan() && S.age >= 3 ? 2 : 1)){
-    if (S.patron === 'athena'){if (!S.owl){S.owl = S.month + 2; note('Athena’s owls bring warning: raiders gather, and will strike within two months', 'bad'); sfx('horn');}}
-    else raid();
-  }
+  if (S.month >= 14 && !sb() && Math.random() < .15 * (titan() && S.age >= 3 ? 2 : 1)) raid();
   autoJobs();
   checkWins();
   dirty.panel = true;
@@ -3935,6 +3952,13 @@ function updateUnits(dt){
     const sp = UNIT[u.kind].sp * swift;
     u.moving = false;
     if (u.pitHero){pitHeroStep(u, sp, dt); continue;}
+    if (u.torch != null){
+      const R = S.regions[u.torch];
+      if (!R || !R.owned){S.units = S.units.filter(x => x !== u); continue;}
+      if (!u.dest) goTo(u, R.c % N, R.c / N | 0);
+      if (step(u, sp * .9, dt)){R.unlit = false; S.units = S.units.filter(x => x !== u); celebrate(R.c); dirty.stat = dirty.borders = dirty.panel = true; note(`The torch reaches ${R.name}: it is lit from the sacred flame`, 'myth', R.c);}
+      continue;
+    }
     // scout: follows orders first, otherwise explores the nearest misty land on its own
     if (u.kind === 's'){
       const ssp = sp * (S.patron === 'hermes' ? 2 : 1), xsp = ssp * .5;
@@ -4017,9 +4041,8 @@ function updateUnits(dt){
             const mates = S.units.filter(v => v !== u && v.kind === 'h' && v.fight && Math.hypot(v.x - u.x, v.y - u.y) < 1.3).length;
             const phalanx = 1 + .1 * Math.min(3, mates);
             const heroStr = u.hero ? HEROES[u.hero].str * (u.hero === 'heracles' && MON[foe.kind].legend ? 3 : 1) : 1;
-            const hit = UNIT.h.dmg * ares * phalanx * heroStr * dt * (u.hh ? 4 : 1) * (titanOn('dread') ? 1.5 : 1) * (foe.esc && titanOn('chains') ? 2 : 1) * [1, 1.3, 1.7][rankOf(u)];
+            const hit = UNIT.h.dmg * ares * phalanx * heroStr * dt * (u.hh ? 4 : 1) * (u.shade ? .7 : 1) * (titanOn('dread') ? 1.5 : 1) * (foe.esc && titanOn('chains') ? 2 : 1) * [1, 1.3, 1.7][rankOf(u)];
             foe.hp -= hit;
-            if (S.patron === 'athena' && !u.hero && !u.shade){const r0 = rankOf(u); u.xp = (u.xp || 0) + hit; if (rankOf(u) > r0){note(`A hoplite rises to ${RANKS[rankOf(u)]}`, 'myth', tileOf(u)); u.hp = maxHp(u); sfx('complete');}}
             u.fight = true; u.foeBig = big; u.face = Math.atan2(foe.x - u.x, foe.y - u.y);
             u.thrust = (u.thrust || 0) + dt;
             if (known(tileOf(u))){sfx('clang'); if (Math.random() < dt * 4 && sparkP.length < 200) sparkP.push({x:wx(foe.x) + (u.x - foe.x) * .4, y:topAt(foe.x, foe.y) + .35, z:wx(foe.y) + (u.y - foe.y) * .4, t:0, k:'spark', vx:(Math.random() - .5) * .5, vz:(Math.random() - .5) * .5, seed:Math.random() * 9});}
@@ -4109,6 +4132,7 @@ function nearest(u, list){let best = null, bd = 1e9; for (const m of list){const
 function updateMonsters(dt){
   for (const m of [...S.mons]){
     const M = MON[m.kind];
+    if (m.ally){m.moving = false; cerbStep(m, dt); continue;}
     if (m.hp <= 0){slay(m); continue;}
     if (M.regen) m.hp = Math.min(M.hp, m.hp + M.regen * dt);
     m.moving = false;
@@ -4159,7 +4183,7 @@ function updateMonsters(dt){
       else {
         m.attacking = true;
         const shielded = prey.kind === 'h' && S.units.some(v => v !== prey && v.kind === 'h' && v.fight && Math.hypot(v.x - prey.x, v.y - prey.y) < 1.1);
-        if (!powerOn('athena')) prey.hp -= M.dmg * dt * (prey.hero ? .3 : 1) * (shielded ? .7 : 1) * (prey.kind === 'h' && tech('bronze') ? .85 : 1); m.face = Math.atan2(prey.x - m.x, prey.y - m.y);
+        prey.hp -= M.dmg * dt * (prey.hero ? .3 : 1) * (shielded ? .7 : 1) * (prey.kind === 'h' && tech('bronze') ? .85 : 1); m.face = Math.atan2(prey.x - m.x, prey.y - m.y);
         if (prey.hp <= 0){
           killUnit(prey, m.kind);
           note(prey.kind === 'h' ? `A hoplite has fallen to the ${M.name.toLowerCase()}` : prey.kind === 's' ? 'Your scout was slain!' : `The ${M.name.toLowerCase()} killed a villager`, 'bad', tileOf(prey));
@@ -4222,6 +4246,7 @@ function checkWins(){
   }
   if (S.fame >= WIN.fame) return winBy('fame');
   if (S.favourTotal >= wisdomGoal()) return winBy('wisdom');
+  if (S.patron === 'aphrodite' && beauty() >= WIN.beauty) return winBy('beauty');
   const ls = Object.keys(S.labours);
   if (ls.length && ls.every(k => S.labours[k])) return winBy('labours');
 }
@@ -4231,6 +4256,7 @@ function winBy(kind){
   const T = {fame:['Victory of Fame', 'Bards across Hellas sing of your people. Your name will outlive the marble.'],
     wisdom:['Victory of Wisdom', 'Your priests have learned the will of the gods. Olympus counts you among the wise.'],
     wonder:['Victory of the Wonder', 'The Temple of the Twelve stands complete. All Olympians look upon your island with favour.'],
+    beauty:['The Fairest Island', 'Sailors change course just to pass your shores, and painters argue over how to catch its colours. Aphrodite has made her home among your people.'],
     labours:['The Labours Are Done', 'Every beast of legend has fallen to your hoplites. Heracles himself would raise a cup to you.'],
     night:['The Eternal Night', 'Every land lies under your veil. Hemera sleeps, the stars wheel overhead, and the island belongs to Nyx forever.'],
     chains:['The Chains Hold', 'For three long years every Titan has lain in chains in the deep. The Olympians sleep easy, and they know whom to thank.'],
@@ -4244,16 +4270,12 @@ function lose(){
 
 // ================= divine powers: one per patron, paid in favour =================
 const POWERS = {
-  athena:{name:'Aegis of Athena', cost:60, cd:6, dur:1, desc:'For a month no beast can harm your people, and hoplites strike 50% harder.'},
   poseidon:{name:'Bounty of the Sea', cost:50, cd:5, dur:2, desc:'An instant catch of 80 food, and fisheries haul double for two months.'},
-  demeter:{name:'Golden Harvest', cost:60, cd:6, dur:2, desc:'For two months every farm yields as in high summer and half again, even in winter.'},
   ares:{name:'Wrath of Ares', cost:70, cd:5, target:true, desc:'Hurl the war god’s spear into a land: every beast there takes 250 damage.'},
   hermes:{name:'Winged Sandals', cost:50, cd:5, dur:2, desc:'Gain 100 drachmae. For two months everyone moves twice as fast and building is three times quicker.'},
   artemis:{name:'Arrows of Artemis', cost:60, cd:5, target:true, desc:'Silver arrows rain on a land: 180 damage to every beast there, and the hunt brings 60 food.'},
-  hades:{name:'Call of the Shades', cost:80, cd:6, dur:2, desc:'Three shades of fallen heroes rise to fight for you for two months.'},
   zeus:{name:'Thunder of Zeus', cost:80, cd:6, desc:'Lightning strikes every beast inside your lands for 200 damage, a storm rolls in, and your fame grows by 40.'},
   apollo:{name:'Hymn of Apollo', cost:50, cd:5, dur:2, desc:'Every wound is healed and every sickness cured, and for two months your people are happier (+2).'},
-  aphrodite:{name:'Grace of Aphrodite', cost:60, cd:6, dur:2, desc:'Three newcomers arrive at once, and for two months your people are happier (+2).'},
   hephaestus:{name:'Divine Forge', cost:70, cd:6, desc:'Every building under construction is finished at once, every damaged building is mended, and 80 stone is forged.'},
   dionysus:{name:'Bacchanal', cost:50, cd:5, dur:2, desc:'A festival begins at once, free of cost, and for two months your wineries make three times as much.'}
 };
@@ -4280,13 +4302,8 @@ function usePower(R){
       gainFame(40); S.weather = 'rain';
     }
     if (S.patron === 'apollo') for (const u of S.units){u.hp = UNIT[u.kind].hp; u.sick = 0;}
-    if (S.patron === 'aphrodite'){const o = oikos(); if (o) for (let k = 0; k < 3; k++) addUnit('v', o.x + (Math.random() - .5) * .8, o.y + .4); autoJobs();}
     if (S.patron === 'hephaestus'){for (const b of S.blds){if (b.prog < 1) b.prog = .999; b.dmg = 0;} S.res.stone += 80; dirty.blds = true;}
     if (S.patron === 'dionysus'){S.festival = 0; festival(true);}
-    if (S.patron === 'hades'){
-      const o = oikos();
-      for (let k = 0; k < 3 && o; k++){const u = addUnit('h', o.x + (k - 1) * .4, o.y + .7); u.shade = S.month + 2;}
-    }
     S.pwKind = S.patron; S.pwUntil = S.month + P.dur;
     const o = oikos(); if (o) aura(idx(o.x, o.y), new THREE.Color(PATRONS[S.patron].col).getHex());
   }
@@ -4456,11 +4473,6 @@ EVENTS.push({id:'pact', title:'A Bargain in the Dark', icon:'⛓', when:() => fa
 EVENTS.push({id:'decree', title:'A Decree for the Year', icon:'⚡', when:() => false,
   text:'A new year begins, and the king of the gods will have his law proclaimed in every land. Choose the decree that will rule the island until next spring.',
   get opts(){return ((S && S.decreeOpts) || ['xenia', 'tithe', 'levy']).map(k => ({label:`${DECREES[k].icon} ${DECREES[k].name}`, sub:DECREES[k].desc, act:() => {S.decree = k; return `the ${DECREES[k].name} is proclaimed for the year`;}}));}});
-// Demeter's autumn festival
-EVENTS.push({id:'thesmo', title:'The Thesmophoria', icon:'🌾', when:() => false,
-  text:'The women of the island gather for Demeter’s harvest festival: three days of fasting and feasting, seed mixed with the remains of the sacrifice and sown for the year to come. Hold it, and the goddess will remember.',
-  opts:[{label:'Hold the Thesmophoria', sub:'−60 food, −20 favour · next year’s harvest +20%, and spirits lift for two months', ok:() => S.res.food >= 60 && S.res.favour >= 20, act:() => {gain({food:-60, favour:-20}); S.dem = {y:year() + 1, v:1.2}; boon(1, 2, 'the Thesmophoria'); return 'Demeter is honoured. Next year’s harvest will be rich';}},
-    {label:'Let it pass this year', sub:'no cost · next year’s harvest −15%', act:() => {S.dem = {y:year() + 1, v:.85}; return 'Demeter turns her face away. Next year’s harvest will be poorer';}}]});
 // the Olympic Games and their results
 EVENTS.push({id:'olympiad', title:'The Olympic Games', icon:'🏛', when:() => false,
   get text(){const st = stadiumOf(); return `Heralds proclaim the sacred truce: the Olympic Games are here. Four contests: the stadion footrace, the wrestling, the chariot race and the discus. ${st ? 'Your stadium is ready, so you could even host them.' : 'Build a stadium to train champions, and one day to host the Games.'} Your chances: ${CONTESTS.map(c => `${c.icon} ${Math.round(olyChance(c, false) * 100)}%`).join(' · ')}.`;},
@@ -4519,19 +4531,18 @@ function chooseEvent(k, auto){
   if (S.fatePick){const id = S.fatePick; S.fatePick = null; if (id !== 'olympiad_result') S.fates = null; S.event = {id, until:S.month + 2}; showOmen(); if (!auto) openEvent();}
   dirty.panel = true;
 }
+EVENTS.push({id:'xenia', title:'Strangers at the Hearth', icon:'🏺', when:() => false,
+  text:'Travellers have followed the light of your hearth across the island: tired, hungry and far from home. Under Hestia, the guest is sacred.',
+  opts:[{label:'Take them in', sub:'−30 food · +15 favour, +10 fame, and one of them may stay', ok:() => S.res.food >= 30, act:() => {S.res.food -= 30; gain({favour:15}); gainFame(10, true); const o = oikos(); if (o && people().length < cap()){addUnit('v', o.x + .4, o.y + .6); autoJobs(); return 'They eat at your hearth and give thanks to Hestia. One of them stays.';} return 'They eat at your hearth and give thanks to Hestia.';}},
+    {label:'Turn them away', sub:'Hestia is angered: flame −20, spirits −1 for two months', act:() => {S.flame = Math.max(0, (S.flame ?? 60) - 20); boon(-1, 2, 'a guest turned away'); dirty.borders = true; return 'The strangers walk on into the dark. The flame gutters.';}}]});
 // how to play each patron: shown the first time you play them, and from the overview at any time
 const STD_GOAL = 'Win by fame (800), wisdom, a wonder, or Heracles’ labours.';
 const GUIDES = {
-  athena:{goal:'Win by fame, wisdom (only 600 for her), a wonder, or Heracles’ labours.', steps:[
-    ['🛡', 'Grow a veteran phalanx', 'Hoplites earn ranks as they fight. Veterans and Champions strike far harder, so keep your old soldiers alive.'],
-    ['🔨', 'Leave workers where they are', 'A villager who keeps one craft grows skilled, up to +50% after two years. Moving them resets it.'],
-    ['🦉', 'Heed the owls', 'Owls warn of every raid two months early. When they call, gather your hoplites at home.']],
-    watch:'Idle villagers gather 30% less food, so give everyone a job.'},
   hestia:{goal:STD_GOAL, steps:[
-    ['🔥', 'Keep the flame fed', 'The hearth burns wood every month. Keep a wood supply going, and it grows brighter and warmer.'],
-    ['🏘', 'Build inside the warmth', 'Everything inside the ring of embers works 25% faster. Build close to home.'],
-    ['🕯', 'Carry the fire out', 'A Hearth Shrine warms a far land with its own ring. Each one burns 2 wood a month.']],
-    watch:'If the flame goes out, spirits fall by 3 until you Kindle the Hearth again. Out in the cold, work is 10% slower.'},
+    ['🔥', 'Feed the flame', 'The hearth burns wood every month, and every house keeps a fire that feeds it. The brighter it burns, the further its warmth reaches.'],
+    ['🏘', 'Build inside the warmth', 'Inside the ring of embers work goes 25% faster and homes hold one more. Keep most homes warm and spirits rise.'],
+    ['🕯', 'Carry the fire out', 'A torch-bearer walks to every new land and lights it; until then it works slower. Take in strangers who come to the hearth.']],
+    watch:'If the flame goes out, spirits fall by 3 until you Kindle the Hearth. Eternal Flame keeps it alight for a year. Turning strangers away angers her.'},
   hecate:{goal:STD_GOAL, steps:[
     ['🗝', 'Build at the crossroads', 'Crossroads Shrines must touch another land. Where three lands meet, they gather twice the magic.'],
     ['🌙', 'Work the night', 'Witches gather more magic by night. Light the Torches of Hecate and all work speeds up after dark too.'],
@@ -4542,11 +4553,6 @@ const GUIDES = {
     ['⚓', 'Build two harbours', 'Two fisheries or lighthouses start ferries between them, bringing coin and food every trip.'],
     ['🐟', 'Fish hard', 'Fisheries haul 50% more and storms never stop them. Lean on the sea for food.']],
     watch:'Earthquakes come twice as often. Keep some wood spare for repairs.'},
-  demeter:{goal:STD_GOAL, steps:[
-    ['🌾', 'Farm everything', 'Her farms keep most of their harvest through winter and bloom each spring. Farms are your engine.'],
-    ['🌱', 'Bless your best land', 'Bless the Earth (powers tab) makes one land fertile for ever. Pick the land with the most farms.'],
-    ['🍂', 'Hold the Thesmophoria', 'Each autumn she asks for 60 food and 20 favour. Pay it and next year’s harvest is 20% richer.']],
-    watch:'Skip the Thesmophoria and next year’s harvest is 15% poorer. Summer harvests are smaller too.'},
   ares:{goal:STD_GOAL, steps:[
     ['⚔', 'Fight early and often', 'Build a barracks soon. Every beast you kill earns Glory and fame; cleared lairs earn more.'],
     ['📯', 'Spend Glory', 'In the powers tab: War Cry for a decisive battle, Spoils of War for resources, Trophies for fame.'],
@@ -4563,10 +4569,10 @@ const GUIDES = {
     ['🏹', 'Fight by moonlight', 'Hoplites fight 30% harder at night.']],
     watch:'Woodcutters bring 35% less, and too many in her woods make her send wolves.'},
   hades:{goal:STD_GOAL, steps:[
-    ['👻', 'Gather souls', 'Every death on your island, beast or person, sends a soul below. Fighting beasts is the steady way.'],
-    ['⛏', 'Spend them', 'In the powers tab: Silver of the Deep for coin and stone, Orpheus’ Bargain to bring people back.'],
-    ['🪨', 'Quarry deep', 'Quarries cut twice the stone. Build with stone freely.']],
-    watch:'A shadow lies over your people: −1 happiness always. Make up for it with shrines and theatres.'},
+    ['👻', 'Let the dead work', 'When someone dies they rise as a shade: a worker who never eats and needs no house. Choose in the overview whether the dead rise or are buried.'],
+    ['🏛', 'Build a necropolis', 'It keeps four shades from fading and raises two shade warriors, his only soldiers. Slain, they rise again a month later.'],
+    ['🐕', 'Loose Cerberus', 'Souls come from funerals and slain beasts. Spend them to summon Cerberus, raise the buried, or bring a shade back to life.']],
+    watch:'The living fear the dead: every four shades cost a little happiness. Few newcomers come, and shades work slower.'},
   zeus:{goal:STD_GOAL + ' All fame is worth 50% more.', steps:[
     ['📜', 'Choose a decree each spring', 'Each spring you pick one law for the year from three. Pick the one that fits what you need right now.'],
     ['🌦', 'Command the sky', 'Call rain for your farms or clear the clouds, from the powers tab.'],
@@ -4577,11 +4583,11 @@ const GUIDES = {
     ['🎭', 'Build theatres and libraries', 'Their workers fill your people with inspiration.'],
     ['☀', 'Wait for golden days', 'At full inspiration golden days begin: all work goes 30% faster.']],
     watch:'Droughts come twice as often. Keep a food reserve.'},
-  aphrodite:{goal:STD_GOAL, steps:[
-    ['🌹', 'Make it beautiful', 'Rose gardens, shrines, theatres, aqueducts and grown towns raise your beauty score.'],
-    ['👶', 'Keep room in the houses', 'Beauty brings children and newcomers, but only while houses have room. Build homes ahead of time.'],
-    ['💞', 'Spread the beauty', 'Make every land lovely. If one land far outshines the rest, envy sours spirits.']],
-    watch:'Hoplites strike 25% weaker. Fight with more of them, or avoid fights.'},
+  aphrodite:{goal:'Win by beauty (90), fame, wisdom, a wonder, or Heracles’ labours.', steps:[
+    ['🌹', 'Make it beautiful', 'Rose gardens, theatres, shrines, aqueducts and grown towns all add beauty. Statues, arbours and fountains add more and take no building space.'],
+    ['💰', 'Let them come and look', 'At 20 beauty visitors pay to admire your island; at 40 festivals cost nothing. Beauty also brings children and newcomers.'],
+    ['🍎', 'Choose the fairest', 'Judgement of Paris doubles the beauty of your loveliest land for ever. Rose Bloom and the Mantle lift it for a season.']],
+    watch:'Quarries, barracks and woodcutters cost beauty, and hoplites strike 25% weaker. Fight with more of them, or avoid fights.'},
   hephaestus:{goal:STD_GOAL, steps:[
     ['🔥', 'Build a forge', 'Smiths turn wood and stone into bronze. Keep wood and stone flowing to them.'],
     ['🤖', 'Wake automatons', 'Spend bronze to wake bronze workers who never eat and need no house.'],
@@ -4842,7 +4848,7 @@ function bell(f, at, vol, dest){for (const [r, v, d] of [[1, 1, 1.6], [2.76, .45
 // ---------- the patron's mode ----------
 const MODES = {ionian:[0, 2, 4, 5, 7, 9, 11], dorian:[0, 2, 3, 5, 7, 9, 10], phrygian:[0, 1, 3, 5, 7, 8, 10], lydian:[0, 2, 4, 6, 7, 9, 11],
   mixolydian:[0, 2, 4, 5, 7, 9, 10], aeolian:[0, 2, 3, 5, 7, 8, 10], hijaz:[0, 1, 4, 5, 7, 8, 10]};
-const KEYS = {athena:['dorian', 146.83], poseidon:['mixolydian', 130.81], demeter:['ionian', 164.81], ares:['phrygian', 138.59],
+const KEYS = {poseidon:['mixolydian', 130.81], ares:['phrygian', 138.59],
   hermes:['lydian', 174.61], artemis:['aeolian', 155.56], hades:['hijaz', 146.83],
   kronos:['phrygian', 123.47], nyx:['aeolian', 110.0], scylla:['phrygian', 116.54], charybdis:['dorian', 103.83], tartarus:['hijaz', 98.0], zeus:['ionian', 146.83], apollo:['lydian', 196.0], aphrodite:['ionian', 174.61], hephaestus:['dorian', 130.81], dionysus:['mixolydian', 164.81],
   hestia:['ionian', 130.81], hecate:['aeolian', 123.47]};
@@ -4850,9 +4856,7 @@ const KEYS = {athena:['dorian', 146.83], poseidon:['mixolydian', 130.81], demete
 // lead: lyre (plucked), flute, aulos (reed); low: tune an octave down; third: a second voice a third below; perc: a light drum part for calm music
 const seaSwell = (at, dur, vol, f0, f1) => burst(dur, {at, ft:'lowpass', f:f0, fto:f1, q:.8, vol, a:dur * .45, dest:SND.mus, wet:.5});
 const FLAVOR = {
-  athena:{tempo:1, lead:'lyre', third:true, extra:(K, beat, e, at0, b) => {if (b % 8 === 7) for (const [k, d] of [[0, 4], [1.5, 2]]) flute(deg(K, d), at0 + k * beat, beat * 1.2, .035);}}, // the owl's two calls
   poseidon:{tempo:.95, lead:'lyre', extra:(K, beat, e, at0, b) => {if (b % 2 === 0) seaSwell(at0 + beat, beat * 3, .05, 220, 900); if (b % 8 === 6) horn(deg(K, -7), at0, beat * 3, .025, SND.mus);}},  // waves, and a conch
-  demeter:{tempo:1, lead:'flute', extra:(K, beat, e, at0) => {if (Math.random() < .5) tone(deg(K, 21 + (Math.random() * 3 | 0)), .07, {to:deg(K, 23), vol:.02, at:at0 + beat * (1 + Math.random() * 2), dest:SND.mus, wet:.3});}}, // birdsong over the fields
   ares:{tempo:1.08, lead:'lyre', perc:'march', extra:(K, beat, e, at0, b) => {if (b % 4 === 3) horn(deg(K, 0), at0 + beat * 2, beat * 1.6, .03, SND.mus);}},
   hermes:{tempo:1.15, lead:'lyre', extra:(K, beat, e, at0, b, chord) => {for (let k = 1; k < 8; k += 2) if (Math.random() < .45) pluck(deg(K, chord + [0, 2, 4, 7][Math.random() * 4 | 0] + 14), at0 + k * e, .045, SND.mus, .5);}}, // quick-fingered runs
   artemis:{tempo:1, lead:'flute', extra:(K, beat, e, at0, b) => {if (b % 8 === 3){horn(deg(K, 4), at0, beat * 1.2, .02, SND.mus); horn(deg(K, 4), at0 + beat * 2.5, beat * 1, .01, SND.mus);}}}, // a hunting horn and its echo
@@ -4869,10 +4873,10 @@ const FLAVOR = {
   kronos:{tempo:1, lead:'lyre'}
 };
 function keyNow(){
-  const k = KEYS[S && S.patron] || KEYS.athena;
+  const k = KEYS[S && S.patron] || KEYS.poseidon;
   let mode = k[0];
   if (S && S.patron === 'kronos') return {mode:MODES[['lydian', 'dorian', 'aeolian', 'phrygian'][Math.min(3, S.age || 0)]], tonic:k[1]};
-  if (S && season() === 3 && S.patron !== 'demeter' && mode !== 'phrygian' && mode !== 'hijaz') mode = 'aeolian'; // winter darkens the tune
+  if (S && season() === 3 && mode !== 'phrygian' && mode !== 'hijaz') mode = 'aeolian'; // winter darkens the tune
   return {mode:MODES[mode], tonic:k[1]};
 }
 function deg(K, d){const o = Math.floor(d / 7), s = ((d % 7) + 7) % 7; return K.tonic * Math.pow(2, o + K.mode[s] / 12);}
@@ -5323,9 +5327,7 @@ MATS.accent = mat(0xc4452b); MATS.door = mat(0x8a6a4a); MATS.shutter = mat(0x3d6
 
 // ---------- patron styles: the town takes on its god's palette and a few small touches ----------
 const STYLES = {
-  athena:  {roof:['#8f9caa', '#8593a2', '#99a6b3', '#7c8a99'], dark:'#5a6672', plaster:'#f6f4ee', accent:'#3b5f8f', door:'#6b5a46', shutter:'#4f6f52', look:'Slate-blue roofs, olive trees by the doors and an owl over the hearth'},
   poseidon:{roof:['#5a93ad', '#5287a0', '#64a0b8', '#4a7d95'], dark:'#33607a', plaster:'#ffffff', accent:'#1f63a0', door:'#2a6fa8', shutter:'#2a6fa8', look:'Whitewashed walls, sea-blue roofs and a trident over the hearth'},
-  demeter: {roof:['#cf9248', '#c38740', '#d69d55', '#b87d3a'], dark:'#80552a', plaster:'#f7ead0', accent:'#6f8a2a', door:'#8a6a4a', shutter:'#6f8a2a', look:'Golden roofs, cream walls and wheat sheaves at every door'},
   ares:    {roof:['#b04a33', '#a3412c', '#b9553c', '#953a27'], dark:'#5e2216', plaster:'#ebdfca', accent:'#8c1d1d', door:'#5a3a26', shutter:'#7a2a22', look:'Blood-red roofs, bronze shields on the walls and war banners'},
   hermes:  {roof:['#cf6a3e', '#c45f36', '#d4744a', '#b8562f'], dark:'#7e3520', plaster:'#f7f0dc', accent:'#6e3a8e', door:'#8a6a4a', shutter:'#6e3a8e', look:'Classic terracotta, purple trim and herm pillars at the doors'},
   artemis: {roof:['#7e9168', '#74875f', '#889b72', '#6a7d56'], dark:'#465838', plaster:'#eef0ea', accent:'#5f7f9a', door:'#6b5a46', shutter:'#3f6a4a', look:'Moss-green roofs, silver trim and antlers on the gables'},
@@ -5365,9 +5367,7 @@ function applyStyle(p){
 // a small sign of the patron beside a house door (s: the house group, w/d/h its size, k its seed)
 function patronDoor(s, w, d, h, k){
   const p = styleOf, x = -w * .2 - .1, z = d / 2 + .05;
-  if (p === 'athena' && k % 2 === 0){P(s, GEO.cyl8, '#b5643a', x, 0, z, .07, .06, .07); P(s, GEO.cyl6, 'wood#7a5236', x, .06, z, .015, .08, .015); P(s, GEO.blob, '#8a9a5a', x, .12, z, .13, .1, .13);}
-  else if (p === 'demeter' && k % 2 === 0) P(s, GEO.cone8, 'thatch', x, 0, z, .07, .13, .07);
-  else if (p === 'ares' && k % 2 === 0){P(s, GEO.disc, '#b08a3a', w * .42, .04 + h * .55, d / 2 + .012, .1, .012, .1, 0, Math.PI / 2); P(s, GEO.disc, '#8c1d1d', w * .42, .04 + h * .55, d / 2 + .02, .04, .005, .04, 0, Math.PI / 2);}
+  if (p === 'ares' && k % 2 === 0){P(s, GEO.disc, '#b08a3a', w * .42, .04 + h * .55, d / 2 + .012, .1, .012, .1, 0, Math.PI / 2); P(s, GEO.disc, '#8c1d1d', w * .42, .04 + h * .55, d / 2 + .02, .04, .005, .04, 0, Math.PI / 2);}
   else if (p === 'hermes' && k % 3 === 1){P(s, GEO.box, 'marble', x, 0, z, .05, .14, .05); P(s, GEO.sph, 'marble', x, .16, z, .05, .055, .05);}
   else if (p === 'artemis' && k % 2 === 0) for (const sx of [-1, 1]){P(s, GEO.box, '#eee4cc', sx * .035, .04 + h + .14, 0, .012, .1, .012, 0, 0, sx * -.5); P(s, GEO.box, '#eee4cc', sx * .06, .04 + h + .2, 0, .01, .05, .01, 0, 0, sx * .5);}
   else if (p === 'hades' && k % 2 === 0){P(s, GEO.cyl6, 'wood#4a3a2a', w / 2 + .09, 0, -d * .2, .02, .05, .02); P(s, GEO.cone8, '#2c3a30', w / 2 + .09, .03, -d * .2, .09, .38, .09);}
@@ -5386,11 +5386,24 @@ function patronDoor(s, w, d, h, k){
 // the patron's emblem stands before the oikos
 function patronEmblem(g, x, z){
   const p = styleOf;
+  if (p === 'hades'){
+    z += .14;
+    for (const sd of [-1, 1]){
+      P(g, GEO.box, '#2a262c', x + sd * .27, 0, z, .1, .62, .1); P(g, GEO.box, '#3c3742', x + sd * .27, .62, z, .14, .05, .14); P(g, GEO.cone8, '#18141a', x + sd * .27, .67, z, .05, .14, .05);
+      // a bronze door swung half open
+      P(g, GEO.box, '#7a5a2a', x + sd * .2, 0, z + .06, .015, .46, .15, sd * .9);
+      for (let k = 0; k < 7; k++) P(g, GEO.link, '#6a6470', x + sd * .2, .5 - k * .062, z - .03, .05, .075, .05, k % 2 ? Math.PI / 2 : 0);
+    }
+    P(g, GEO.box, '#332e36', x, .54, z, .68, .08, .1);
+    for (let k = -2; k <= 2; k++) P(g, GEO.cone8, '#18141a', x + k * .12, .62, z, .035, .11, .035);
+    const glow = P(g, GEO.box, ghostMat, x, 0, z - .02, .3, .46, .01); glow.userData.keep = 1;
+    for (let k = -4; k <= 4; k++){const sag = .08 * (1 - (k / 4) ** 2); P(g, GEO.link, '#6a6470', x + k * .065, .5 - sag, z + .06, .045, .06, .045, k % 2 ? 0 : Math.PI / 2, Math.PI / 2);}
+    mark(g, x, .3, z - .02, 'spark');
+    return;
+  }
   P(g, GEO.box, 'marble', x, 0, z, .12, .12, .12);
   const y = .12;
-  if (p === 'athena'){P(g, GEO.sph, '#8a7a62', x, y, z, .1, .13, .09); P(g, GEO.sph, '#9a8a70', x, y + .12, z, .08, .07, .07); for (const s of [-1, 1]){P(g, GEO.cone6, '#8a7a62', x + s * .025, y + .16, z, .02, .04, .02); P(g, GEO.sph, '#e0b43a', x + s * .018, y + .14, z + .035, .025, .025, .01);}}
-  else if (p === 'poseidon'){P(g, GEO.cyl6, '#c99a2e', x, y, z, .018, .34, .018); P(g, GEO.box, '#c99a2e', x, y + .3, z, .12, .015, .015); for (const s of [-1, 0, 1]) P(g, GEO.cone6, '#c99a2e', x + s * .055, y + .3, z, .018, .08, .018);}
-  else if (p === 'demeter'){P(g, GEO.cone8, 'thatch', x, y, z, .14, .24, .14); P(g, GEO.box, '#8a6a3a', x, y + .07, z, .1, .015, .1);}
+  if (p === 'poseidon'){P(g, GEO.cyl6, '#c99a2e', x, y, z, .018, .34, .018); P(g, GEO.box, '#c99a2e', x, y + .3, z, .12, .015, .015); for (const s of [-1, 0, 1]) P(g, GEO.cone6, '#c99a2e', x + s * .055, y + .3, z, .018, .08, .018);}
   else if (p === 'ares'){P(g, GEO.disc, '#b08a3a', x, y + .12, z + .02, .2, .02, .2, 0, Math.PI / 2 - .2); P(g, GEO.disc, '#8c1d1d', x, y + .12, z + .035, .08, .01, .08, 0, Math.PI / 2 - .2); P(g, GEO.cyl6, 'wood', x + .06, y, z - .03, .012, .38, .012, 0, 0, -.15); P(g, GEO.cone6, '#b08a3a', x + .005, y + .37, z - .03, .022, .06, .022, 0, 0, -.15);}
   else if (p === 'hermes'){P(g, GEO.box, 'marble', x, y, z, .07, .18, .06); P(g, GEO.sph, 'marble', x, y + .21, z, .07, .08, .07); for (const s of [-1, 1]) P(g, GEO.box, '#e0b43a', x + s * .05, y + .24, z, .05, .015, .02, 0, 0, s * -.5);}
   else if (p === 'artemis'){P(g, GEO.cyl6, '#c9ccd2', x, y, z, .015, .22, .015); P(g, GEO.arc, '#d8dde4', x, y + .3, z, .1, .1, .1, 0, 0, Math.PI * .6);}
@@ -5423,6 +5436,7 @@ const GEO = {
   taper: flat(new THREE.CylinderGeometry(.36, .5, 1, 8).translate(0, .5, 0)),
   disc: flat(new THREE.CylinderGeometry(.5, .5, 1, 16).translate(0, .5, 0)),
   ring: flat(new THREE.TorusGeometry(.5, .05, 4, 20)),
+  link: flat(new THREE.TorusGeometry(.5, .2, 4, 10)),
   cone6: flat(new THREE.ConeGeometry(.5, 1, 6).translate(0, .5, 0)),
   cone8: flat(new THREE.ConeGeometry(.5, 1, 8).translate(0, .5, 0)),
   sph: ni(new THREE.IcosahedronGeometry(.5, 2)),
@@ -5538,7 +5552,7 @@ function mark(g, x, y, z, kind){const o = new THREE.Object3D(); o.position.set(x
 // ---------- instanced things ----------
 let terrain = null, water = null, floor = null, M = {};
 const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sph, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['flower', GEO.blob, 2.5, null, false],
-  ['rock', GEO.blob, 3], ['edge', GEO.box, 2, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3]];
+  ['rock', GEO.blob, 3], ['edge', GEO.box, 2, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3], ['link', GEO.link, .5]];
 const LIVE = [['leg', GEO.leg2, 800], ['torso', GEO.chiton, 400], ['arm', GEO.arm2, 800], ['belt', GEO.ring, 900], ['foot', GEO.boxC, 900], ['hand', GEO.sphC, 900], ['eye', GEO.sphC, 900], ['nose', GEO.boxC, 450], ['hairx', GEO.sph, 700], ['hat', GEO.cone8, 300], ['brim', GEO.disc, 300], ['drape', GEO.boxC, 400], ['beard', GEO.sphC, 300], ['head', GEO.sph, 400], ['hair', GEO.sph, 400], ['helm', GEO.sph, 200], ['crest', GEO.boxC, 200], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sph, 500], ['ahead', GEO.sph, 900], ['aleg', GEO.boxD, 2400], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
 let clouds = null, smoke = null, snow = null;
 const smokeP = [], snowP = [];
@@ -5746,7 +5760,7 @@ const GROUND = [
 ];
 const FOREST = [C('#7f9a4e'), C('#9a9a56'), C('#8f8a50'), C('#c3c9bd')];
 const ROCK = [C('#b0a184'), C('#b9a98a'), C('#ab9b80'), C('#cfcbc2')];
-const BLACK_SAND = C('#3a3634'), ICE_SAND = C('#d6dcd8');
+const BLACK_SAND = C('#3a3634'), ICE_SAND = C('#d6dcd8'), ASH_SAND = C('#8f8b86'), ROSE_SAND = C('#f2e2d2'), LUSH = [C('#86bd5c'), C('#8fb84e'), C('#a89a4c'), C('#c4c8b8')], HD_FOREST = C('#24302a'), ASPHODEL = [C('#8e9985'), C('#8a927e'), C('#8a8a7c'), C('#b3b6b0')];
 const SAND = C('#e3d4a2'), DEEP = C('#2b6f80'), FOG = C('#3d4853'), PAVE = C('#d8ceb6'), FARM = [C('#d9b54c'), C('#d9b54c'), C('#c9a245'), C('#b9ad8a')];
 const known = i => {const r = S.reg[i]; return r >= 0 && S.regions[r].explored;};
 // dirt roads from every finished building back to the oikos, and the yards around buildings
@@ -5871,6 +5885,8 @@ function tileCol(i, sn, out){
   if (S.isle === 'volcano' && R && R.type === 'fertile' && sn < 2) out.lerp(CC('#5f9a3a'), .25); // ash makes the richest soil
   if (S.isle === 'hyperborea' && sn !== 3){if (S.elev[i] >= 4 && S.ter[i] !== 1) out.copy(GROUND[3][S.elev[i]]); else out.lerp(NORTH, S.ter[i] === 1 ? .25 : .5);}
   if (R && R.type === 'fertile' && sn < 2) out.lerp(CC('#86c050'), .35);
+  if (S.patron === 'hades'){if (S.ter[i] === 1) out.lerp(HD_FOREST, .5); else out.lerp(ASPHODEL[sn], .55);}
+  else if (S.patron === 'aphrodite' && S.ter[i] !== 1) out.lerp(LUSH[sn], .3);
   const b = occ[i] >= 0 ? bById(occ[i]) : null;
   if (b) out.copy(b.type === 'farm' ? FARM[sn] : PAVE);
   else if (roads.has(i)){out.copy(ROAD[sn]); if (R && R.tier) out.lerp(CC(R.tier === 2 ? '#cfc9bb' : '#d9cfb6'), .7);} // towns and cities pave their streets
@@ -5921,7 +5937,7 @@ function paintTiles(){
       r += TC[i * 3]; g += TC[i * 3 + 1]; b += TC[i * 3 + 2]; n++;
       if (!known(i)) fog++;
     }
-    const sand = S.isle === 'volcano' ? BLACK_SAND : S.isle === 'hyperborea' ? ICE_SAND : SAND;
+    const sand = S.patron === 'hades' ? ASH_SAND : S.patron === 'aphrodite' ? ROSE_SAND : S.isle === 'volcano' ? BLACK_SAND : S.isle === 'hyperborea' ? ICE_SAND : SAND;
     if (n) vc.setRGB(r / n, g / n, b / n); else vc.copy(sand);
     // cliffs show bare rock, shores turn to sand, the sea floor darkens with depth
     const hx = hField[k + (vx < V - 1 ? 1 : -1)], hy = hField[k + (vy < V - 1 ? V : -V)];
@@ -6381,26 +6397,60 @@ function setupMeshes(){
 
 // ---------- trees, grass, rocks, fields and borders ----------
 const shadeC = (hex, f) => '#' + new THREE.Color(hex).multiplyScalar(f).getHexString();
+function hadesGate(add, tx, ty, alongX){
+  const X = wx(tx), Z = wx(ty), h = Math.max(sampleH(tx, ty), WATER_Y), w = .36;
+  const at = s2 => alongX ? [X, Z + s2] : [X + s2, Z];
+  for (const sd of [-1, 1]){
+    const [px, pz] = at(sd * w);
+    add('prop', px, h, pz, .1, .64, .1, 0, '#2c282e');
+    add('prop', px, h + .64, pz, .14, .05, .14, 0, '#3c3742');
+    add('cyp', px, h + .69, pz, .05, .13, .05, 0, '#1a1618');
+    // a chain hangs down the inside of each post
+    const [cx, cz] = at(sd * (w - .08));
+    for (let k = 0; k < 7; k++) add('link', cx, h + .5 - k * .062, cz, .05, .075, .05, (k % 2) * Math.PI / 2 + (alongX ? 0 : Math.PI / 2), '#6a6470');
+  }
+  add('prop', X, h + .56, Z, alongX ? .09 : w * 2 + .14, .07, alongX ? w * 2 + .14 : .09, 0, '#332e36');
+  for (let k = -2; k <= 2; k++){const [sx2, sz2] = at(k * .13); add('cyp', sx2, h + .63, sz2, .035, .1, .035, 0, '#1a1618');}
+  // and a sagging chain slung between the post tops
+  for (let k = -4; k <= 4; k++){const [lx, lz] = at(k * .075), sag = .07 * (1 - (k / 4) ** 2); add('link', lx, h + .5 - sag, lz, .045, .06, .045, (k % 2 ? Math.PI / 2 : 0) + (alongX ? Math.PI / 2 : 0), '#6a6470', 0, Math.PI / 2);}
+}
+// Hades' woods: tall cypresses of mourning, black poplars, and here and there a dead grey tree
+function hadesTree(add, i, X, Z, h, sz, t, sn){
+  const kind = hash(i, 14 + t), ry = hash(i, 16 + t) * 6.28, lean = (hash(i, 15 + t) - .5) * .2;
+  if (kind < .5){
+    add('trunk', X, h, Z, .07, .14 * sz, .07, 0, '#3a302a');
+    add('cyp', X, h + .08 * sz, Z, .28 * sz, 1.45 * sz, .28 * sz, ry, '#1d2b24', (hash(i, 17) - .5) * .05);
+    add('cyp', X, h + .55 * sz, Z, .22 * sz, 1 * sz, .22 * sz, ry + 1, '#243429', (hash(i, 18) - .5) * .05);
+  } else if (kind < .86){
+    add('trunk', X, h, Z, .07, .55 * sz, .07, ry, '#2e2824', 0, lean * .3, 0);
+    for (let c = 0; c < 4; c++) add('canopy', X + lean * .08 * c, h + (.32 + c * .21) * sz, Z, (.3 - c * .045) * sz, .3 * sz, (.3 - c * .045) * sz, ry + c, shadeC('#283028', c % 2 ? .82 : 1), (hash(i, 25 + c) - .5) * .06);
+  } else {
+    add('trunk', X, h, Z, .07, .45 * sz, .07, ry, '#77716b', 0, lean, -lean);
+    for (let c = 0; c < 3; c++){const a = ry + c * 2.1; add('trunk', X + Math.cos(a) * .05, h + .35 * sz, Z + Math.sin(a) * .05, .022, .3 * sz, .022, a, '#77716b', 0, Math.cos(a) * .8, Math.sin(a) * .8);}
+  }
+}
 function tree(add, i, X, Z, h, sz, t, sn){
+  if (S.patron === 'hades'){hadesTree(add, i, X, Z, h, sz, t, sn); return;}
   const kind = hash(i, 14 + t), lean = (hash(i, 15 + t) - .5) * .3, ry = hash(i, 16 + t) * 6.28;
   const winter = sn === 3;
-  if (kind < .3){
+  const APH = S.patron === 'aphrodite';
+  if (kind < (APH ? .16 : .3)){
     // cypress: a dark, narrow flame
     add('trunk', X, h, Z, .07, .14 * sz, .07, 0, '#5e4636');
     add('cyp', X, h + .08 * sz, Z, .3 * sz, 1.3 * sz, .3 * sz, ry, winter ? '#3d5c45' : '#2f5a3c', (hash(i, 17) - .5) * .05);
     add('cyp', X, h + .5 * sz, Z, .24 * sz, .9 * sz, .24 * sz, ry + 1, winter ? '#46664d' : '#3a6845', (hash(i, 18) - .5) * .05);
     if (winter) add('cyp', X, h + 1.02 * sz, Z, .16 * sz, .42 * sz, .16 * sz, ry, '#f4f7fa');
-  } else if (kind < .55 && S.elev[i] >= 2){
+  } else if (kind < .55 && S.elev[i] >= 2 && !APH){
     // stone pine: tall bare trunk, a flat parasol of needles
     add('trunk', X, h, Z, .08, .75 * sz, .08, ry, '#6b5040', 0, lean * .6, lean);
     add('pinetop', X + lean * .3, h + .72 * sz, Z + lean * .2, .85 * sz, .26 * sz, .85 * sz, ry, winter ? '#5d7a58' : '#4c7a43', (hash(i, 19) - .5) * .06);
     add('pinetop', X + lean * .3 + .12, h + .82 * sz, Z + lean * .2 - .08, .5 * sz, .2 * sz, .5 * sz, ry, winter ? '#6a8763' : '#5a8a4e');
     if (winter) add('pinetop', X + lean * .3, h + .8 * sz, Z + lean * .2, .7 * sz, .1 * sz, .7 * sz, ry, '#f4f7fa');
-  } else if (hash(i, 22 + t) < .38){
+  } else if (hash(i, 22 + t) < (APH ? .85 : .38)){
     // almond and plane trees: pink blossom in spring, green in summer, gold and red in autumn, bare in winter
     const almond = hash(i, 23 + t) < .55;
     add('trunk', X, h, Z, .08, .42 * sz, .08, ry, '#6b5040', 0, lean * .5, -lean * .5);
-    const pal = sn === 0 ? (almond ? ['#f8dce6', '#f2c4d4', '#fbeef2'] : ['#a8c86a', '#b8d47a', '#9ac060']) : sn === 1 ? ['#5f8a3e', '#6f9a46', '#577f38'] : sn === 2 ? ['#e0902a', '#c8562a', '#e8b83a', '#b4482a'] : null;
+    const pal = APH && sn < 2 ? (almond ? ['#f8dce6', '#f2c4d4', '#fbeef2', '#f6b8cc'] : ['#ffd0dc', '#f4a8be', '#fbe4ec']) : sn === 0 ? (almond ? ['#f8dce6', '#f2c4d4', '#fbeef2'] : ['#a8c86a', '#b8d47a', '#9ac060']) : sn === 1 ? ['#5f8a3e', '#6f9a46', '#577f38'] : sn === 2 ? ['#e0902a', '#c8562a', '#e8b83a', '#b4482a'] : null;
     if (sn === 2) for (let c = 0; c < 6; c++){const a = ry + c * 1.1, r = .12 + hash(i, 60 + c) * .22; add('flower', X + Math.cos(a) * r, h + .015, Z + Math.sin(a) * r, .06, .012, .045, a, ['#e0902a', '#c8562a', '#e8b83a', '#b4482a'][c % 4]);}
     if (!pal){for (let c = 0; c < 3; c++){const a = ry + c * 2.1; add('trunk', X + Math.cos(a) * .05, h + .35 * sz, Z + Math.sin(a) * .05, .025, .3 * sz, .025, a, '#6b5040', 0, Math.cos(a) * .7, Math.sin(a) * .7);}}
     else {
@@ -7149,6 +7199,16 @@ function renderLife(now){
   renderBars();
   for (const a of HERD) animal(a, now);
   seaRender(now); skyRender(now);
+  if (S.patron === 'aphrodite' && !isNight() && !calm) for (const b of S.blds){
+    if (b.prog < 1 || (b.type !== 'oikos' && b.type !== 'garden' && b.type !== 'fount') || !known(idx(b.x, b.y))) continue;
+    for (let k = 0; k < (b.type === 'oikos' ? 5 : 3); k++){
+      const a = lifeClock * (.7 + k * .13) + b.id + k * 1.3, r = .45 + k * .1, i2 = idx(b.x, b.y);
+      vP.set(wx(b.x) + Math.cos(a) * r, top(i2) + .9 + k * .1 + Math.sin(a * 3) * .05, wx(b.y) + Math.sin(a) * r);
+      qY.setFromAxisAngle(yAxis, -a); mBase.compose(vP, qY, vS);
+      const fl = Math.sin(lifeClock * 14 + k) * .5;
+      limb('abody', 0, 0, 0, 0, .035, .03, .07, '#fbfbf8'); limb('aleg', -.05, 0, 0, 0, .09, .008, .04, '#f6f6f2', fl); limb('aleg', .05, 0, 0, 0, .09, .008, .04, '#f6f6f2', -fl);
+    }
+  }
   // gulls wheel over the harbours
   const T = calm ? 0 : lifeClock;
   // white doves wheel about the temples by day
@@ -7306,6 +7366,7 @@ function rebuildStatic(){
   FOLK_WELL = [...deco.values()].some(k => k === 'well' || k === 'fountain') || S.blds.some(b => b.type === 'aqueduct' && b.prog >= 1);
   for (const b of S.blds) if (b.prog >= 1 && known(idx(b.x, b.y)) && !['farm', 'quarry', 'woodcutter', 'aqueduct'].includes(b.type)) LIGHTS.push([wx(b.x), top(idx(b.x, b.y)) + .02, wx(b.y), b.type === 'oikos' || b.type === 'agora' || b.type === 'wonder' ? 1.1 : .75, 0]);
   buildWorks();
+  if (S.patron === 'hestia' && !S.cold){const o = oikos(); if (o && known(idx(o.x, o.y))) LIGHTS.push([wx(o.x) + .38, top(idx(o.x, o.y)) + .4, wx(o.y) + .38, .7 + (S.flame ?? 60) / 45, 1]);}
   const n = {}, sn = season();
   for (const [k] of STATIC) n[k] = 0;
   // wild things (grass, flowers, stones, trees) are left out where the land has sunk under the sea at the island's edge
@@ -7352,7 +7413,11 @@ function rebuildStatic(){
     const x = i % N, y = i / N | 0, X = wx(x), Z = wx(y), h = top(i);
     const b = occ[i] >= 0 ? bById(occ[i]) : null;
     const road = !b && roads.has(i), dk = b ? null : deco.get(i);
-    if (!b && !road && !dk && S.ter[i] === 0 && !S.rock[i] && sn === 0 && hash(i, 91) < .5 && !TART)
+    if (S.patron === 'hades' && !b && !road && !dk && S.ter[i] === 0 && !S.rock[i] && sn !== 3 && hash(i, 91) < .72)
+      for (let k = 0; k < 6; k++){const fx = X + (hash(i, 92 + k) - .5) * .8, fz = Z + (hash(i, 97 + k) - .5) * .8, ht = .07 + hash(i, 110 + k) * .05; add('prop', fx, h, fz, .01, ht, .01, 0, '#7a876a'); add('flower', fx, h + ht, fz, .045, .04, .045, 0, hash(i, 102 + k) < .7 ? '#f2f0e8' : '#e8d4dc');}
+    if (S.patron === 'aphrodite' && !b && !road && !dk && S.ter[i] === 0 && !S.rock[i] && (sn !== 3 || titanOn('bloom')) && hash(i, 91) < (titanOn('bloom') ? 1 : .8))
+      for (let k = 0; k < (titanOn('bloom') ? 11 : 7); k++) add('flower', X + (hash(i, 92 + k) - .5) * .85, h + .02, Z + (hash(i, 97 + k) - .5) * .85, .05, .04, .05, 0, ['#ff5a8a', '#ffffff', '#e0204a', '#ffb0c8', '#c88ae8', '#f4d03a', '#ff8ab0'][(hash(i, 102 + k) * 7) | 0]);
+    if (S.patron !== 'hades' && S.patron !== 'aphrodite' && !b && !road && !dk && S.ter[i] === 0 && !S.rock[i] && sn === 0 && hash(i, 91) < .5 && !TART)
       for (let k = 0; k < 5; k++) add('flower', X + (hash(i, 92 + k) - .5) * .8, h + .02, Z + (hash(i, 97 + k) - .5) * .8, .045, .035, .045, 0, ['#f4d03a', '#ffffff', '#e05ac8', '#8ab0ff', '#f08a3a'][(hash(i, 102 + k) * 5) | 0]);
     // the shore: shells and driftwood on the sand; tide pools and boulders where it is rocky
     if (!b && !road && !dk && !TART){
@@ -7376,6 +7441,23 @@ function rebuildStatic(){
       }
     }
     // homes look lived in: washing, pots at the door, an oven or a roof terrace, hens or a goat, firewood for the cold
+    // Hestia: every home keeps a fire of its own in the yard, glowing by night and smoking by day
+    if (b && b.prog >= 1 && b.type === 'house' && S.patron === 'hestia' && !TART){
+      const fx = X + .4, fz = Z + .12;
+      add('prop', fx, h, fz, .13, .05, .13, 0, '#8a7a6a'); add('prop', fx, h + .05, fz, .09, .015, .09, 0, '#3a2e26');
+      if (!S.cold){add('hay', fx, h + .06, fz, .055, .1, .055, 0, '#ff8a2a'); add('hay', fx, h + .07, fz, .03, .07, .03, 0, '#ffd24a'); LIGHTS.push([fx, h + .2, fz, .5, 1]); SMOKE.push([fx, h + .2, fz, 'smoke']);}
+      for (let k = 0; k < 3; k++) add('log', fx - .1 + k * .03, h + .02, fz + .1, .025, .14, .025, 0, '#7a5a3a', 0, Math.PI / 2, 0);
+    }
+    if (b && b.prog >= 1 && S.patron === 'aphrodite' && !TART){
+      const rose = ['#ff5a8a', '#ffb0c8', '#e0204a', '#ff8ab0', '#fff0f4'], winter = sn === 3;
+      const bush = (x, z, sz2) => {add('canopy', x, h, z, .17 * sz2, .15 * sz2, .17 * sz2, 0, winter ? '#4a5a44' : '#3f6a36'); if (!winter) for (let k = 0; k < 5; k++) add('flower', x + Math.cos(k * 1.3) * .06 * sz2, h + .1 * sz2, z + Math.sin(k * 1.3) * .06 * sz2, .05, .05, .05, 0, rose[(k + (i % 5)) % 5]);};
+      const blossom = (x, z, sz2) => {add('trunk', x, h, z, .045, .3 * sz2, .045, 0, '#6b5040'); if (sn === 3) return; for (let c = 0; c < 4; c++){const a = c * 1.57 + i; add('canopy', x + Math.cos(a) * .08 * sz2, h + .3 * sz2, z + Math.sin(a) * .08 * sz2, .22 * sz2, .18 * sz2, .22 * sz2, a, sn === 2 ? ['#e0902a', '#e8b83a', '#c8562a', '#e0a040'][c] : ['#f8dce6', '#f2c4d4', '#fbeef2', '#f6b8cc'][c]);}};
+      const statue = (x, z) => {add('prop', x, h, z, .13, .1, .13, 0, '#efe9e0'); add('prop', x, h + .1, z, .06, .2, .05, 0, '#f6f2ea'); add('fruit', x, h + .32, z, .07, .07, .07, 0, '#f6f2ea'); add('prop', x + .04, h + .22, z, .02, .1, .02, 0, '#f6f2ea', 0, 0, -.6);};
+      if (b.type === 'house'){bush(X + .44, Z + .28, 1); bush(X - .2, Z + .46, .8); if (hash(i, 940) < .5) bush(X + .46, Z - .3, .7);}
+      else if (b.type === 'farm'){blossom(X - .42, Z - .42, 1); blossom(X + .42, Z + .42, .9);}
+      else if (b.type === 'quarry'){statue(X - .4, Z + .4); statue(X + .4, Z - .38);}
+      else if (b.type === 'oikos' || b.type === 'shrine' || b.type === 'theatre'){bush(X - .46, Z + .46, 1); bush(X + .46, Z + .46, 1);}
+    }
     if (b && b.type === 'house' && b.prog >= 1 && !TART){
       const cold = sn === 3, fall = sn === 2, r1 = hash(i, 920), r2 = hash(i, 922);
       if (hash(i, 881) < .5 && !cold){
@@ -7514,16 +7596,16 @@ function rebuildStatic(){
         tree(add, i, X + Math.cos(a + t * 2.1) * r, Z + Math.sin(a + t * 2.1) * r, h, .65 + hash(i, 12 + t) * .45, t, sn);
       }
       // undergrowth: shrubs, ferns, a mossy stone or a fallen trunk
-      const under = sn === 3 ? '#7f8a6e' : sn === 2 ? '#8a7a3a' : '#4f7a38';
-      for (let u = 0; u < 3; u++){const a = hash(i, 130 + u) * 6.28, r = .25 + hash(i, 133 + u) * .2; add('tuft', X + Math.cos(a) * r, h - .01, Z + Math.sin(a) * r, .17, .08 + hash(i, 136 + u) * .05, .15, a, u === 1 ? '#3e6a30' : under);}
-      if (hash(i, 139) < .45 && sn !== 3) add('canopy', X + (hash(i, 140) - .5) * .6, h + .04, Z + (hash(i, 141) - .5) * .6, .16, .12, .16, 0, sn === 2 ? '#9a6a2a' : '#3f6a34');
+      const HD = S.patron === 'hades', under = HD ? '#434c40' : sn === 3 ? '#7f8a6e' : sn === 2 ? '#8a7a3a' : '#4f7a38';
+      for (let u = 0; u < 3; u++){const a = hash(i, 130 + u) * 6.28, r = .25 + hash(i, 133 + u) * .2; add('tuft', X + Math.cos(a) * r, h - .01, Z + Math.sin(a) * r, .17, .08 + hash(i, 136 + u) * .05, .15, a, u === 1 ? (HD ? '#353e33' : '#3e6a30') : under);}
+      if (hash(i, 139) < .45 && sn !== 3) add('canopy', X + (hash(i, 140) - .5) * .6, h + .04, Z + (hash(i, 141) - .5) * .6, .16, .12, .16, 0, HD ? '#363f34' : sn === 2 ? '#9a6a2a' : '#3f6a34');
       if (hash(i, 142) < .18) add('log', X + (hash(i, 143) - .5) * .5, h + .04, Z + (hash(i, 144) - .5) * .5, .05, .42, .05, 0, '#6a5240', 0, Math.PI / 2, hash(i, 145) * 3);
       else if (hash(i, 142) < .32) add('rock', X + (hash(i, 146) - .5) * .5, h - .02, Z + (hash(i, 147) - .5) * .5, .16, .1, .14, hash(i, 148) * 3, sn === 3 ? '#cfd0c8' : '#7d8a6a');
     } else if (!b && S.ter[i] === 0 && !S.rock[i]){
       // grass tufts and wild flowers
-      const grass = sn === 3 ? '#b9bdab' : sn === 1 ? '#9a9a4c' : '#7aa346';
+      const grass = S.patron === 'hades' ? (sn === 3 ? '#b4b6ae' : '#80866f') : sn === 3 ? '#b9bdab' : sn === 1 ? '#9a9a4c' : '#7aa346';
       for (let t = 0; t < 2; t++){if (hash(i, 77 + t) < .35 || S.elev[i] >= 4) continue; add('tuft', X + (hash(i, 70 + t) - .5) * .8, h - .01, Z + (hash(i, 72 + t) - .5) * .8, .16, .07 + hash(i, 74 + t) * .04, .14, hash(i, 75) * 3, grass, (hash(i, 76 + t) - .5) * .08);}
-      if (sn < 2 && hash(i, 78) > .6) add('flower', X + (hash(i, 79) - .5) * .7, h + .04, Z + (hash(i, 80) - .5) * .7, .06, .06, .06, 0, ['#f4f1ea', '#e8c547', '#c4452b', '#b48ad8'][(hash(i, 81) * 4) | 0]);
+      if (sn < 2 && hash(i, 78) > .6) add('flower', X + (hash(i, 79) - .5) * .7, h + .04, Z + (hash(i, 80) - .5) * .7, .06, .06, .06, 0, S.patron === 'hades' ? '#ecebe4' : ['#f4f1ea', '#e8c547', '#c4452b', '#b48ad8'][(hash(i, 81) * 4) | 0]);
       if (S.elev[i] >= 3 && hash(i, 82) > (S.elev[i] >= 4 ? .2 : .5)) add('rock', X + (hash(i, 83) - .5) * .6, h - .03, Z + (hash(i, 84) - .5) * .6, .2, .14, .18, hash(i, 85) * 3, sn === 3 ? '#e0ddd5' : '#b5ab98');
     }
     if (S.rock[i] > 0 || (b && b.type === 'quarry')){
@@ -7536,6 +7618,24 @@ function rebuildStatic(){
         add('crop', X + r * .17, h, Z + .12, .1, sn === 3 ? .03 : .1 + (sn === 1 ? .04 : 0), .62, 0, sn === 3 ? '#9a8a64' : sn === 0 ? '#9ab04a' : '#d9b03c', (hash(i, 90 + r) - .5) * .05);
       }
     }
+  }
+  if (S.patron === 'hades') for (let i = 0; i < N * N; i++){
+    if (!roads.has(i) || !known(i)) continue;
+    const x = i % N, y = i / N | 0, r = S.reg[i];
+    for (const [dx, dy] of [[1, 0], [0, 1]]){
+      const a = x + dx, c = y + dy; if (!inb(a, c)) continue;
+      const j = idx(a, c), q = S.reg[j];
+      if (!roads.has(j) || q === r || r < 0 || q < 0 || !S.regions[r] || !S.regions[q] || !S.regions[r].owned || !S.regions[q].owned) continue;
+      hadesGate(add, x + dx * .5, y + dy * .5, !!dx);
+    }
+  }
+  for (const R of S.regions) if (R.paris && R.owned && known(R.c)){
+    let c = R.c; if (occ[c] >= 0) for (const j of regTiles[R.id]) if (occ[j] < 0 && S.ter[j] < 2 && !roads.has(j)){c = j; break;}
+    const X = wx(c % N), Z = wx(c / N | 0), h = top(c);
+    add('prop', X, h, Z, .26, .06, .26, 0, '#efe9e0'); add('prop', X, h + .06, Z, .14, .26, .14, 0, '#f6f2ea'); add('prop', X, h + .32, Z, .2, .04, .2, 0, '#efe9e0');
+    add('fruit', X, h + .36, Z, .16, .16, .16, 0, '#ffcc33'); add('prop', X + .02, h + .5, Z, .015, .05, .015, 0, '#6b5040'); add('flower', X + .05, h + .52, Z, .06, .015, .04, .5, '#5f9a3a');
+    for (let k = 0; k < 8; k++){const a = k * .785; add('flower', X + Math.cos(a) * .2, h + .02, Z + Math.sin(a) * .2, .07, .06, .07, 0, ['#ff5a8a', '#ffffff', '#e0204a', '#ffb0c8'][k % 4]);}
+    LIGHTS.push([X, h + .4, Z, .5, 0]);
   }
   // borders between lands
   for (let i = 0; i < N * N; i++){
@@ -7671,7 +7771,7 @@ function makeBuilding(b){
     // the hearth of Hestia burns in the yard
     P(g, GEO.cyl8, 'stone', .38, .06, .38, .16, .08, .16);
     P(g, GEO.cyl8, '#3a2e26', .38, .14, .38, .12, .02, .12);
-    const fl = P(g, GEO.cone8, styleOf === 'hades' ? ghostMat : styleOf === 'nyx' ? nyxFlameMat : flameMat, .38, .15, .38, .1, .18, .1); fl.userData.keep = 1; g.userData.flame = fl;
+    const fl = P(g, GEO.cone8, styleOf === 'hades' ? ghostMat : styleOf === 'nyx' ? nyxFlameMat : flameMat, .38, .15, .38, .1, .18, .1); fl.userData.keep = 1; g.userData.flame = fl; if (styleOf === 'hestia') fl.userData.great = 1;
     mark(g, .38, .35, .38); mark(g, .38, .3, .38, 'spark');
     amphorae(g, -.42, .34, 3);
     patronEmblem(g, 0, .4);
@@ -7788,6 +7888,20 @@ function makeBuilding(b){
     const fl = P(g, GEO.cone8, flameMat, 0, .22, 0, .2, .34, .2); fl.userData.keep = 1; g.userData.flame = fl;
     for (let k = 0; k < 4; k++){const a = k * Math.PI / 2 + .4; P(g, GEO.cyl6, 'wood#8a6a4a', Math.cos(a) * .32, .05, Math.sin(a) * .32, .05, .04, .16, a, Math.PI / 2);}
     mark(g, 0, .55, 0); mark(g, 0, .5, 0, 'spark');
+  } else if (t === 'necropolis'){
+    for (let k = 0; k < 2; k++) P(g, GEO.box, 'stone#5a5560', 0, k * .04, -.06, .74 - k * .08, .04, .58 - k * .08);
+    P(g, GEO.box, '#3e3a44', 0, .08, -.08, .44, .3, .32);
+    for (const x of [-.19, -.065, .065, .19]) P(g, GEO.cyl8, '#8a8494', x, .08, .12, .03, .3, .03);
+    P(g, GEO.box, '#4a4552', 0, .38, -.04, .52, .045, .42);
+    P(g, GEO.gable, '#2a2630', 0, .425, -.04, .55, .14, .45);
+    P(g, GEO.box, '#100c12', 0, .08, .085, .11, .2, .01);
+    for (const [x, z, hh2] of [[-.36, .2, .14], [-.28, .34, .11], [.3, .32, .13], [.38, .16, .1], [-.38, -.3, .12]]){P(g, GEO.box, 'stone#9a96a0', x, 0, z, .07, hh2, .025); P(g, GEO.sph, 'stone#9a96a0', x, hh2, z, .07, .035, .025);}
+    for (const sx of [-1, 1]){P(g, GEO.cyl8, '#2e2a33', sx * .3, 0, -.36, .07, .12, .07); const f = P(g, GEO.cone8, ghostMat, sx * .3, .12, -.36, .05, .13, .05); f.userData.keep = 1; mark(g, sx * .3, .25, -.36, 'spark');}
+    P(g, GEO.cone8, '#1d2b24', .38, 0, -.38, .09, .5, .09);
+    // chained posts round the edge
+    const posts = [[-.45, .45], [0, .47], [.45, .45]];
+    for (const [x, z] of posts){P(g, GEO.box, '#2c282e', x, 0, z, .05, .18, .05); P(g, GEO.cone8, '#1a1618', x, .18, z, .03, .06, .03);}
+    for (let k = 0; k < posts.length - 1; k++) for (let q = 1; q < 6; q++){const f = q / 6, x = posts[k][0] + (posts[k + 1][0] - posts[k][0]) * f, z = posts[k][1] + (posts[k + 1][1] - posts[k][1]) * f; P(g, GEO.link, '#6a6470', x, .1 - .04 * Math.sin(f * Math.PI), z, .035, .045, .035, q % 2 ? Math.PI / 2 : 0, Math.PI / 2);}
   } else if (t === 'hekataion'){
     // a three-faced pillar of Hecate, torches on either side, and the meeting of three paths
     for (let k = 0; k < 3; k++){const a = k * 2.09; P(g, GEO.box, 'stone#d8ccb0', Math.cos(a) * .25, 0, Math.sin(a) * .25, .12, .01, .5, -a + Math.PI / 2);}
@@ -7829,6 +7943,26 @@ function makeBuilding(b){
     for (let k = 0; k < 6; k++){const a = k / 6 * Math.PI * 2; column(g, Math.cos(a) * .24, .13, Math.sin(a) * .24, .3, .025);}
     P(g, GEO.cyl12, 'marble', 0, .43, 0, .32, .04, .32); P(g, GEO.dome, '#5bb8d8', 0, .47, 0, .3, .16, .3);
     P(g, GEO.cone6, '#d4a836', 0, .6, 0, .02, .14, .02);
+  } else if (t === 'statue'){
+    P(g, GEO.cyl12, '#4f7a3a', 0, 0, 0, .5, .05, .5);
+    for (let q = 0; q < 10; q++){const a = q * .628; P(g, GEO.sph, ['#ff5a8a', '#ffb0c8', '#e0204a', '#ffffff', '#ff8ab0'][q % 5], Math.cos(a) * .2, .07, Math.sin(a) * .2, .05, .05, .05);}
+    P(g, GEO.box, 'marble', 0, .05, 0, .16, .12, .16); P(g, GEO.box, 'marble', 0, .17, 0, .12, .03, .12);
+    P(g, GEO.taper, 'marble', 0, .2, 0, .07, .24, .06); P(g, GEO.sph, 'marble', 0, .47, 0, .045, .05, .045);
+    P(g, GEO.box, 'marble', .04, .36, 0, .02, .1, .02, 0, 0, -.7); P(g, GEO.sph, '#ffcc33', .1, .44, 0, .025, .025, .025);
+  } else if (t === 'arbour'){
+    P(g, GEO.box, 'stone#e8dcc0', 0, 0, 0, .5, .02, .3);
+    for (const sx of [-1, 1]) P(g, GEO.cyl6, 'wood#8a6a4a', sx * .2, 0, 0, .025, .32, .025);
+    P(g, GEO.arc, 'wood#8a6a4a', 0, .32, 0, .2, .12, .2, 0, 0);
+    for (let q = 0; q < 14; q++){const a = q / 13 * Math.PI, x = -Math.cos(a) * .2, y = q < 3 || q > 10 ? .05 + (q < 3 ? q : 13 - q) * .1 : .32 + Math.sin(a) * .12; P(g, GEO.sph, q % 3 ? '#3f6a36' : ['#ff5a8a', '#e0204a', '#ffb0c8'][q % 3 ? 0 : (q / 3 | 0) % 3], x, y, 0, .07, .07, .07);}
+    P(g, GEO.box, 'wood#a07a52', 0, .1, -.08, .26, .025, .08); P(g, GEO.box, 'wood#a07a52', 0, .1, -.12, .26, .1, .015);
+    for (const sx of [-1, 1]) P(g, GEO.cyl8, '#b5643a', sx * .32, 0, .12, .06, .08, .06);
+  } else if (t === 'fount'){
+    P(g, GEO.cyl12, 'stone#e8dcc0', 0, 0, 0, .62, .03, .62);
+    P(g, GEO.cyl12, 'marble', 0, .03, 0, .44, .08, .44); P(g, GEO.disc, '#5bb8d8', 0, .1, 0, .38, .006, .38);
+    P(g, GEO.cyl8, 'marble', 0, .1, 0, .06, .18, .06); P(g, GEO.cyl12, 'marble', 0, .28, 0, .2, .03, .2); P(g, GEO.disc, '#7ac8e8', 0, .31, 0, .16, .004, .16);
+    P(g, GEO.cyl8, 'marble', 0, .31, 0, .03, .08, .03); P(g, GEO.sph, 'marble', 0, .4, 0, .04, .04, .04);
+    mark(g, 0, .42, 0, 'steam'); mark(g, 0, .2, 0, 'spark');
+    for (let q = 0; q < 6; q++){const a = q * 1.047 + .3; P(g, GEO.sph, ['#ff5a8a', '#ffb0c8', '#ffffff'][q % 3], Math.cos(a) * .27, .04, Math.sin(a) * .27, .05, .05, .05);}
   } else if (t === 'garden'){
     // hedged beds of roses round a fountain, with the goddess standing in the middle
     P(g, GEO.box, 'stone#e8dcc0', 0, 0, 0, .94, .025, .94);
@@ -8511,7 +8645,7 @@ function renderUnits(now){
     const hop = u.kind === 'h', scout = u.kind === 's';
     let tunic = hop ? '#b8322a' : scout ? '#3c7a5a' : b ? (JOBCOL[b.type] || '#c9b48a') : '#cdbb94';
     if (u.sick) tunic = '#9bbf6a';
-    if (u.shade) tunic = '#a99fd0';
+    if (u.shade) tunic = hop ? '#8f9ab8' : '#b4bfd6';
     if (u.hh) tunic = '#a8321e';
     if (u.auto) tunic = '#b07a32';
     // athletes at work run laps of the stadium track
@@ -8519,19 +8653,21 @@ function renderUnits(now){
     let ux = u.x, uy = u.y, uf = u.face || 0;
     if (runner){const k = (b.size || 1) * .98, [mx, my] = midOf(b), [sx, sy, sf] = stadPos(now * .0011 + u.id * 1.9, u.id % 5, k); ux = mx + sx; uy = my + sy; uf = sf;}
     const ph = now * (runner ? .02 : .012) * (u.moving || runner ? 1 : 0) + u.id * 1.7;
-    const walk = (u.moving || runner) && !calm ? Math.sin(ph) : 0;
+    const walk = (u.moving || runner) && !calm && !u.shade ? Math.sin(ph) : 0;
     let bob = Math.abs(walk) * .015;
+    if (u.shade) bob = .08 + Math.sin(now * .003 + u.id) * .035;
     if (maenad(u)){bob = Math.abs(Math.sin(now * .011 + u.id * 1.3)) * .13; uf = now * .005 * (u.id % 2 ? 1 : -1) + u.id;}
     vP.set(wx(ux), (runner ? baseH(b) + .05 : topAt(u.x, u.y) - fallDrop(u.x, u.y)) + bob, wx(uy));
     if (!inView(vP)) continue;
     qY.setFromAxisAngle(yAxis, uf); if (u.moving || runner){qX.setFromAxisAngle(xAxis, runner ? .14 : .06); qY.multiply(qX);}
     mBase.compose(vP, qY, u.hh ? vBig : runner ? vRun : vS);
-    const skin = u.hh ? '#d0965a' : u.auto ? '#c8923e' : u.shade ? '#c8c4dc' : SKIN[u.id % 4];
-    who(u.id, hop ? {male:true, hat:null, beard:true, cloak:'#9a2a22', hem:'#3a3430', look:0} : {hat:scout ? 'petasos' : undefined, look:u.moving ? 0 : Math.sin(now * .0006 + u.id * 2.1) * .7});
+    const skin = u.hh ? '#d0965a' : u.auto ? '#c8923e' : u.shade ? '#dce2ee' : SKIN[u.id % 4];
+    who(u.id, hop ? {male:true, hat:null, beard:true, cloak:u.shade ? '#5d6680' : '#9a2a22', hem:'#3a3430', look:0} : {hat:scout ? 'petasos' : undefined, look:u.moving ? 0 : Math.sin(now * .0006 + u.id * 2.1) * .7});
     if (u.hero){renderHero(u, now, walk); continue;}
-    limb('leg', -.035, .17, 0, walk * .7, .05, .17, .06, hop ? '#c08a3a' : skin);
-    limb('leg', .035, .17, 0, -walk * .7, .05, .17, .06, hop ? '#c08a3a' : skin);
-    limb('torso', 0, .14, 0, 0, .17, .22, .13, hop ? (tech('bronze') ? '#c89a3a' : '#e8dcc0') : tunic, walk * .04);
+    limb('leg', -.035, .17, 0, walk * .7, .05, .17, .06, hop && !u.shade ? '#c08a3a' : skin);
+    limb('leg', .035, .17, 0, -walk * .7, .05, .17, .06, hop && !u.shade ? '#c08a3a' : skin);
+    limb('torso', 0, .14, 0, 0, .17, .22, .13, hop && !u.shade ? (tech('bronze') ? '#c89a3a' : '#e8dcc0') : tunic, walk * .04);
+    if (u.torch != null){limb('tool', .11, .32, .07, 0, .02, .26, .02, '#6b4a30'); limb('hand', .11, .58, .07, 0, .07, .11, .07, '#ff9a2a'); limb('hand', .11, .62, .07, 0, .04, .07, .04, '#ffd24a');}
     let ra = -walk * .55, la = walk * .55;
     const working = u.busy && !u.moving && !calm;
     if (working) ra = -1.3 + Math.sin(now * .009 + u.id) * .7;
@@ -9583,9 +9719,7 @@ function animateWorld(now, dt){
 const skyCv = $('sky'), skyG = skyCv.getContext('2d');
 const SKYGODS = {
   zeus:{col:'255,246,214', glow:'#fff3c4', head:'beard', hold:'bolt', arm:'up'},
-  athena:{col:'236,240,255', glow:'#dfe6ff', head:'helm', hold:'spear', arm:'up', shield:true},
   poseidon:{col:'190,240,255', glow:'#a8ecff', head:'beard', hold:'trident', arm:'up'},
-  demeter:{col:'255,236,190', glow:'#ffe2a0', head:'veil', hold:'sheaf', arm:'down'},
   ares:{col:'255,206,180', glow:'#ffb090', head:'helm', hold:'spear', arm:'up', shield:true},
   hermes:{col:'255,244,200', glow:'#ffeaa0', head:'winged', hold:'staff', arm:'down'},
   artemis:{col:'232,240,255', glow:'#dce8ff', head:'bun', hold:'bow', arm:'out', moon:true},
@@ -9983,6 +10117,8 @@ function daylight(){
   bc.copy(SK.bot[0]).lerp(SK.bot[1], day).lerp(SK.bot[2], dusk * .6).lerp(WSKY.bot, wint * day);
   const grey = Math.min(.75, WX.rain * .6 + WX.fog * .45);
   if (grey > .01){tc.lerp(C(TART ? '#1e0c0a' : '#8f9ba6'), grey); bc.lerp(C(TART ? '#4a2a24' : '#c9d0d4'), grey);}
+  if (S.patron === 'aphrodite' && !TART){tc.lerp(C('#e6a0c0'), dusk * .45 + .06); bc.lerp(C('#ffd0a8'), dusk * .5 + .08);}
+  else if (S.patron === 'hades'){tc.lerp(C('#5a566a'), .32); bc.lerp(C('#a6a2b2'), .35);}
   if (nyxOn()){tc.lerp(C('#070920'), NYXV.frac * .92); bc.lerp(C('#1e1c4a'), NYXV.frac * .85);}
   // as the pit deepens, ash darkens the sky; under Ash Night it is black
   const ashT = pitOn() && S.pit && S.pit.v === 2 ? (titanOn('ash') ? 1 : [0, .5, .82][pitStage()]) : 0;
@@ -9997,6 +10133,7 @@ function daylight(){
   hemi.intensity = (.5 + .08 * day) * (1 - .22 * WX.rain - .1 * WX.fog) * (TART ? .9 : 1);
   sun.intensity = .8 * smooth(.62, 1, day) * (season() === 3 ? .85 : 1) * (1 - .55 * WX.rain - .3 * WX.fog) * (1 + .08 * WX.heat);
   sun.color.copy((TART ? T_SUN : SUN_COL)[0]).lerp((TART ? T_SUN : SUN_COL)[1], dusk);
+  if (S.patron === 'aphrodite') sun.color.lerp(C('#ffb8a8'), dusk * .45); else if (S.patron === 'hades') sun.color.lerp(C('#c8cce8'), .35);
   if (titan()) sun.color.lerp(C(['#ffd27a', '#eef2ff', '#ffc89a', '#b8bcc4'][Math.min(3, S.age || 0)]), [.35, .2, .15, .35][Math.min(3, S.age || 0)]); // each age has its own light
   sun.position.set(-Math.cos(a) * N * .9, Math.max(.25, el) * N + 8, N * .35);
   moon.intensity = .5 * (1 - smooth(.62, 1, day));
@@ -10547,7 +10684,7 @@ function setBuild(t){
 $('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}: ${esc(B[t].desc || '')}"><kbd class="hk" aria-hidden="true"></kbd><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
 $('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
 function hotkeys(){const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden); vis.forEach((b, i) => {const k = b.querySelector('.hk'); if (k) k.textContent = i < 10 ? String((i + 1) % 10) : '';});}
-function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !TUT_TYPES.has(b.dataset.t) : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
+function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !TUT_TYPES.has(b.dataset.t) : d.not && S && d.not.includes(S.patron) ? true : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
 let lastRes = '';
 function updateTop(){
   const f = flows(), H = happySum(happiness()), pop = people().length, cp = cap();
@@ -10693,6 +10830,7 @@ function renderPanel0(){
     }
     const ts = regTiles[R.id], trees = ts.filter(i => S.ter[i] === 1).length, rocks = ts.filter(i => S.rock[i] > 0).length;
     const fl = [[RTYPE[R.type] || 'Meadow'], [`${usedSlots(R.id)}/${slotsOf(R)} buildings`]];
+    if (R.unlit) fl.push(['🕯 Waiting for the torch: work 30% slower', 'warn']);
     if (R.owned && !R.sea) fl.unshift([TIERS[R.tier || 0], R.tier ? 'good' : '']);
     if (nyxOn() && S.dark){const d = S.dark[R.id] || 0; fl.unshift([d >= .95 ? '🌑 Full night' : `🌘 ${Math.round(d * 100)}% night`, d >= .95 ? 'good' : d < .3 ? 'danger' : '']);}
     if (pitOn() && S.pit && pitEdge().has(R.id)) fl.push(['At the edge of the pit', 'danger']);
@@ -10720,7 +10858,7 @@ function renderPanel0(){
       const hs = S.units.filter(u => u.kind === 'h' && u.hp > 20).length;
       const power = mons.reduce((a, m) => a + MON[m.kind].hp * MON[m.kind].dmg, 0);
       const advice = power > hs * 70 * 7 * 2.2 ? 'Your hoplites look outmatched.' : power > hs * 70 * 7 ? 'A hard fight.' : 'Your hoplites should prevail.';
-      h += `<button class="act dark" id="attack" ${hs ? '' : 'disabled'}>Send ${hs} hoplite${hs === 1 ? '' : 's'}</button><p class="sub">${R.legend === 'hind' ? 'The Hind never fights back. It flees, but tires if chased by several hoplites at once.' : hs ? advice : 'Train hoplites at a barracks first.'}</p>`;
+      h += `<button class="act dark" id="attack" ${hs ? '' : 'disabled'}>Send ${hs} ${S.patron === 'hades' ? 'shade' : 'hoplite'}${hs === 1 ? '' : 's'}</button><p class="sub">${R.legend === 'hind' ? 'The Hind never fights back. It flees, but tires if chased by several hoplites at once.' : hs ? advice : 'Train hoplites at a barracks first.'}</p>`;
       if (R.legend && LEGENDS[R.legend].lull) h += `<button class="act" id="lull" ${S.res.favour >= LEGENDS[R.legend].lull ? '' : 'disabled'}>Lull Cerberus with honey cakes (${LEGENDS[R.legend].lull} favour)</button>`;
     }
     if (pitOn() && S.pit && pitEdge().has(R.id)){
@@ -10785,6 +10923,12 @@ function renderPanel0(){
     setPH(p, h); bindPanelHead(p); return;
   }
   if (titan()) h += `<p style="font-size:13px"><b>${ageOf().icon} ${esc(ageOf().name)}:</b> ${esc(ageOf().desc)} ${S.age >= 3 ? '' : `The next age begins in ${Math.ceil(S.ageAt - S.month)} months.`}</p>`;
+  if (S.patron === 'hades' && !sb()){
+    const ws = S.units.filter(u => u.shade && u.kind === 'v').length, gs = S.units.filter(u => u.shade && u.kind === 'h').length;
+    h += `<h3>The dead</h3><p style="font-size:13px">${ws} shade${ws === 1 ? '' : 's'} at work and ${gs} shade warrior${gs === 1 ? '' : 's'} on guard. ${S.blds.some(b => b.type === 'necropolis' && b.prog >= 1) ? 'Your necropolis keeps shades from fading.' : 'Without a necropolis, shades fade after a year.'}</p>
+      <p style="font-size:13px;margin-bottom:4px"><b>When one of your people dies:</b></p><div class="pick sbpace rite"><button data-rite="raise" aria-pressed="${S.rite !== 'bury'}">👻 Raise them</button><button data-rite="bury" aria-pressed="${S.rite === 'bury'}">⚱ Bury them</button></div>
+      <p class="sub">${S.rite === 'bury' ? 'A funeral lifts spirits for two months and sends a soul to Hades. Raise the Fallen can still bring them back within a year.' : 'They rise at once as shades, and work for you without food or a home.'}</p>`;
+  }
   if (S.patron === 'hermes' && !sb()){
     const M = mkt(), arrow = k => M[k] > 1.15 ? '▲' : M[k] < .85 ? '▼' : '·';
     h += `<h3>The market</h3><div class="mkt">${Object.keys(MKT_BASE).map(k => `<div class="mrow"><b>${esc(RES_NAME[k][0].toUpperCase() + RES_NAME[k].slice(1))} <i class="${M[k] > 1.15 ? 'up' : M[k] < .85 ? 'dn' : ''}">${arrow(k)}</i></b><button data-mk="${k}" data-sell="1">Sell 20 · +${Math.round(sellPrice(k) * 20)}</button><button data-mk="${k}" data-sell="0">Buy 20 · −${Math.round(buyPrice(k) * 20)}</button></div>`).join('')}</div>`;
@@ -10798,7 +10942,7 @@ function renderPanel0(){
   if (S.hero && HEROES[S.hero.id]){const H = HEROES[S.hero.id]; h += `<p style="font-size:13px"><b>${H.icon} ${esc(H.name)} is your guest</b> for ${Math.max(1, Math.ceil(S.hero.until - S.month))} more month${Math.ceil(S.hero.until - S.month) > 1 ? 's' : ''}. ${esc(H.gift)}</p>`;}
   if (nyxOn() && S.dark){const c = nyxCount(); h += '<h3>Path to victory</h3>' + goal('The Eternal Night', c.dark, c.total || 1, `${c.dark} / ${c.total} lands`);}
   else if (pitOn() && S.pit){const a = abyssCount(); h += '<h3>Path to victory</h3>' + goal('Swallow the island', a.done, a.total || 1, `${a.done} / ${a.total} lands`) + (S.pit.v === 2 && !sb() ? '<h3>The danger</h3>' + goal('The gods’ seal', Math.round(S.pit.seal), 100, `${Math.round(S.pit.seal)}%`) : '');}
-  else h += '<h3>Paths to victory</h3>' + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
+  else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
     + goal('Wonder', wonder ? wonder.prog : 0, 1, wonder ? `${Math.floor(wonder.prog * 100)}%` : 'not begun') + goal('Labours of Heracles', done, legends.length || 1, `${done} / ${legends.length}`);
   if (!isTitan()){const ng = nextGames(), L = S.olyLast; h += `<p class="sub">🏛 The next Olympic Games: summer of year ${1 + Math.floor(ng / 12)}${L ? `. Last time (year ${L.year}), ${L.res.filter(r => r[1]).length} wreath${L.res.filter(r => r[1]).length === 1 ? '' : 's'}` : ''}.${stadiumOf() ? '' : ' A stadium trains champions, and lets you host.'}</p>`;}
   const f = flows(), s = season(), m = S.month % 12, tips = [];
@@ -10822,6 +10966,7 @@ function renderPanel0(){
   setPH(p, h);
   if ($('fest')) $('fest').onclick = () => {festival(); renderPanel();};
   p.querySelectorAll('.mkt button').forEach(b => b.onclick = () => {trade(b.dataset.mk, 20, b.dataset.sell === '1'); renderPanel();});
+  p.querySelectorAll('[data-rite]').forEach(b => b.onclick = () => {S.rite = b.dataset.rite; sfx('click'); renderPanel();});
   bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
 }
@@ -10870,6 +11015,7 @@ function updateTags(){
   };
   if (S){
     for (const m of S.mons) if (MON[m.kind].titan && known(tileOf(m))) place('m' + m.id, `⛓ ${esc(MON[m.kind].name)}`, 'titan', wx(m.x), topAt(m.x, m.y) + 3.1, wx(m.y));
+    for (const m of S.mons) if (m.ally && known(tileOf(m))) place('m' + m.id, '🐕 Cerberus', 'hh', wx(m.x), topAt(m.x, m.y) + 1.5, wx(m.y));
     for (const u of S.units) if (u.hh && known(tileOf(u))) place('u' + u.id, esc(u.hh), 'hh', wx(u.x), topAt(u.x, u.y) + 2, wx(u.y));
     for (const b of S.blds) if ((b.type === 'quarry' || b.type === 'woodcutter') && known(idx(b.x, b.y)) && dryOf(b)) place('d' + b.id, b.type === 'quarry' ? '⛏ No stone left' : '🪓 No trees left', 'dry', wx(b.x), top(idx(b.x, b.y)) + .95, wx(b.y));
   }
@@ -11045,8 +11191,8 @@ function afterLoad(){
 }
 function encode(id, name){
   const o = oikos(), R = o ? S.regions[o.reg] : null;
-  const strip = S.units.map(u => ({id:u.id, kind:u.kind, x:+u.x.toFixed(2), y:+u.y.toFixed(2), hp:Math.round(u.hp), job:u.job, sick:u.sick, st:u.st === 'work' ? 'go' : u.st === 'heal' ? 'idle' : u.st, order:u.order ?? null, ...(u.hero ? {hero:u.hero} : {}), ...(u.shade ? {shade:u.shade} : {}), ...(u.hh ? {hh:u.hh} : {}), ...(u.xp ? {xp:Math.round(u.xp)} : {}), ...(u.auto ? {auto:1} : {}), ...(u.sk ? {sk:+u.sk.toFixed(2), skJob:u.skJob} : {})}));
-  const mons = S.mons.map(m => ({id:m.id, kind:m.kind, x:+m.x.toFixed(2), y:+m.y.toFixed(2), hx:m.hx, hy:m.hy, home:m.home, hp:Math.round(m.hp), st:m.st === 'raid' && !MON[m.kind].titan ? 'home' : m.st, t:0, ...(m.raid !== undefined ? {raid:m.raid} : {}), ...(m.esc ? {esc:1} : {})}));
+  const strip = S.units.map(u => ({id:u.id, kind:u.kind, x:+u.x.toFixed(2), y:+u.y.toFixed(2), hp:Math.round(u.hp), job:u.job, sick:u.sick, st:u.st === 'work' ? 'go' : u.st === 'heal' ? 'idle' : u.st, order:u.order ?? null, ...(u.hero ? {hero:u.hero} : {}), ...(u.shade ? {shade:u.shade} : {}), ...(u.necro ? {necro:u.necro} : {}), ...(u.torch != null ? {torch:u.torch} : {}), ...(u.hh ? {hh:u.hh} : {}), ...(u.xp ? {xp:Math.round(u.xp)} : {}), ...(u.auto ? {auto:1} : {}), ...(u.sk ? {sk:+u.sk.toFixed(2), skJob:u.skJob} : {})}));
+  const mons = S.mons.map(m => ({id:m.id, kind:m.kind, x:+m.x.toFixed(2), y:+m.y.toFixed(2), hx:m.hx, hy:m.hy, home:m.home, hp:Math.round(m.hp), st:m.st === 'raid' && !MON[m.kind].titan ? 'home' : m.st, t:0, ...(m.raid !== undefined ? {raid:m.raid} : {}), ...(m.esc ? {esc:1} : {}), ...(m.ally ? {ally:1, tame:true, until:m.until} : {})}));
   const body = Object.assign({}, S, {units:strip, mons, ter:S.ter.join(''), elev:undefined, reg:S.reg.map(r => (r + 1).toString(36).padStart(2, '0')).join(''), rock:S.rock.map(Math.round)});
   return {v:4, id, name, savedAt:Date.now(), N:S.N, year:year(), pop:people().length, lands:owned().length, home:R ? R.name : '', patron:S.patron, data:JSON.stringify(body)};
 }
@@ -11054,6 +11200,7 @@ function decode(o){
   if (!o || o.v !== 4 || !o.data) throw new Error('This save is from an older version of Mythopolis');
   if (o.patron && !PATRONS[o.patron]) throw new Error('This run’s patron is no longer in the game');
   const d = JSON.parse(o.data);
+  if (!PATRONS[d.patron]) throw new Error('This run’s patron is no longer in the game');
   const n = +d.N;
   if (![32, 48, 64].includes(n)) throw new Error('This save looks damaged');
   const t = genTerrain(+d.seed, n, d.isle);
@@ -11163,7 +11310,11 @@ function frameStep(now){
     if (t < 1){const c1 = 1.70158, c3 = c1 + 1, k = Math.max(.01, 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2); g.scale.set(bs[0] * k, bs[1] * k, bs[2] * k);} else if (g.scale.x !== bs[0]){g.scale.set(...bs); BATCH.dirty.add(g.userData.reg);}
     if (g.userData.born && t >= 1.35 && !g.userData.joined){g.userData.joined = 1; BATCH.dirty.add(g.userData.reg);}
     const fl = g.userData.flame;
-    if (fl && !calm){if (fl.userData.sy === undefined) fl.userData.sy = fl.scale.y; fl.scale.y = fl.userData.sy * (1 + .18 * Math.sin(now * .011 + id) + .08 * Math.sin(now * .029 + id));}
+    if (fl && fl.userData.great){
+      if (fl.userData.sy === undefined){fl.userData.sy = fl.scale.y; fl.userData.sx = fl.scale.x; fl.userData.sz = fl.scale.z;}
+      const k = .45 + (S.flame ?? 60) / 65, w = calm ? 1 : 1 + .18 * Math.sin(now * .011 + id) + .08 * Math.sin(now * .029 + id);
+      fl.visible = !S.cold; fl.scale.set(fl.userData.sx * k, fl.userData.sy * k * w, fl.userData.sz * k);
+    } else if (fl && !calm){if (fl.userData.sy === undefined) fl.userData.sy = fl.scale.y; fl.scale.y = fl.userData.sy * (1 + .18 * Math.sin(now * .011 + id) + .08 * Math.sin(now * .029 + id));}
   }
   animateWorld(now, dt);
   updateMonsterGroups(now);
