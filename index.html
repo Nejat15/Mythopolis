@@ -755,7 +755,7 @@ const ISLES = {
     svg:'<svg viewBox="0 0 40 28"><path d="M4 18c6-9 26-12 32-4-4 8-26 10-32 4z" fill="#8dbf55" stroke="#6a8f3a"/><path d="M20 4c0 6-2 9-6 14M20 4c0 6 3 9 8 13M20 4v14" stroke="#43bde4" stroke-width="1.5" fill="none"/></svg>'}
 };
 const SIZES = [{n:32, name:'Small', sub:'~14 lands · 3 labours'}, {n:48, name:'Medium', sub:'~30 lands · 4 labours'}, {n:64, name:'Large', sub:'~55 lands · 6 labours'}];
-const WIN = {fame:800, wisdom:700, beauty:90};
+const WIN = {fame:1000, wisdom:875, beauty:90};
 const ICON = {
   food:'<svg viewBox="0 0 20 20"><path d="M10 18V5" stroke="#8a6a1e" stroke-width="1.4"/><g fill="#e0b43a"><ellipse cx="7.5" cy="7" rx="2" ry="3.2" transform="rotate(-25 7.5 7)"/><ellipse cx="12.5" cy="7" rx="2" ry="3.2" transform="rotate(25 12.5 7)"/><ellipse cx="7.5" cy="12" rx="2" ry="3.2" transform="rotate(-25 7.5 12)"/><ellipse cx="12.5" cy="12" rx="2" ry="3.2" transform="rotate(25 12.5 12)"/><ellipse cx="10" cy="3" rx="1.8" ry="2.8"/></g></svg>',
   wood:'<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="7" rx="3.5" fill="#9a6b45"/><ellipse cx="16" cy="10.5" rx="2.5" ry="3.5" fill="#d8b27a" stroke="#9a6b45"/></svg>',
@@ -4471,7 +4471,7 @@ EVENTS.push({id:'xenia', title:'Strangers at the Hearth', icon:'🏺', when:() =
   opts:[{label:'Take them in', sub:'−30 food · +15 favour, +10 fame, and one of them may stay', ok:() => S.res.food >= 30, act:() => {S.res.food -= 30; gain({favour:15}); gainFame(10, true); const o = oikos(); if (o && people().length < cap()){addUnit('v', o.x + .4, o.y + .6); autoJobs(); return 'They eat at your hearth and give thanks to Hestia. One of them stays.';} return 'They eat at your hearth and give thanks to Hestia.';}},
     {label:'Turn them away', sub:'Hestia is angered: flame −20, spirits −1 for two months', act:() => {S.flame = Math.max(0, (S.flame ?? 60) - 20); boon(-1, 2, 'a guest turned away'); dirty.borders = true; return 'The strangers walk on into the dark. The flame gutters.';}}]});
 // how to play each patron: shown the first time you play them, and from the overview at any time
-const STD_GOAL = 'Win by fame (800), wisdom, a wonder, or Heracles’ labours.';
+const STD_GOAL = 'Win by fame (1,000), wisdom, a wonder, or Heracles’ labours.';
 const GUIDES = {
   hestia:{goal:STD_GOAL, steps:[
     ['🔥', 'Feed the flame', 'The hearth burns wood every month, and every house keeps a fire that feeds it. The brighter it burns, the further its warmth reaches.'],
