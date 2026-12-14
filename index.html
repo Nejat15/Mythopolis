@@ -593,7 +593,7 @@ body.sandbox .bt em{visibility:hidden}
 #menu.nogame{background:radial-gradient(ellipse at 50% 30%,#1f5574,#0a1824)}
 .pick.gods button.locked{filter:grayscale(.9) brightness(.8);opacity:.7}
 .pick.gods button.locked b::after{content:' 🔒'}
-#pdetail .lockmsg{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#f3ead6;border:1px solid #d8c9a4;font-size:13px;font-weight:700;color:var(--ink)}
+#pdetail .lockmsg{margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:#f3ead6;border:1px solid #d8c9a4;font-size:13px;font-weight:700;color:var(--ink)}
 #menu .mmgo:disabled,#menu .mmgo:disabled:hover{background:#a8a296!important;color:#f4f0e8!important;cursor:not-allowed;box-shadow:none}
 #menu .mmtut{display:block;width:min(320px,100%);margin:0 auto 18px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
 #menu .mmgo{margin-top:16px;min-height:56px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.04em;border-radius:14px;background:linear-gradient(135deg,#14293a,#24506a);box-shadow:0 8px 20px rgba(20,41,58,.3)}
@@ -1171,6 +1171,8 @@ function hearthTick(){
     // every house keeps a fire of its own, and every one of them feeds the great flame
     if (S.flame > 0) S.flame = Math.min(100, S.flame + Math.min(8, S.blds.filter(b => b.type === 'house' && b.prog >= 1).length * .6));
   }
+  // a land still waiting for its torch, with no one carrying it, gets a new torch-bearer
+  for (const R of S.regions) if (R.owned && R.unlit && !S.units.some(u => u.torch === R.id)){const o = oikos(); if (o){const u = addUnit('v', o.x + .3, o.y + .5); u.torch = R.id; u.job = -1; u.st = 'torch'; note(`A new torch-bearer sets out for ${R.name}`, 'myth');}}
   // strangers see the light of the hearth and come to it
   if (!S.event && S.month >= (S.guestAt ?? 5)){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'xenia', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
   if (S.flame <= 0 && !S.cold){S.cold = 1; note('The sacred flame has gone out! Rekindle it before your people lose heart', 'bad'); sfx('horn');}
@@ -3767,7 +3769,7 @@ function update(dtMs){
   scyllaGuard(dt);
   // the month turns
   if (Math.floor(S.month) !== before) monthly();
-  if (!S.lost && !people().length && S.month > .5 && !sb() && !pitOn()) lose();
+  if (!S.lost && !people().length && !(S.patron === 'hades' && shadesOf().length) && S.month > .5 && !sb() && !pitOn()) lose();
 }
 function killUnit(u, cause){
   S.units = S.units.filter(x => x !== u);
@@ -3889,7 +3891,7 @@ function updateUnits(dt){
     if (u.torch != null){
       const R = S.regions[u.torch];
       if (!R || !R.owned){S.units = S.units.filter(x => x !== u); continue;}
-      if (!u.dest) goTo(u, R.c % N, R.c / N | 0);
+      if (!u.dest){goTo(u, R.c % N, R.c / N | 0); if (!(u.path && u.path.length) && Math.hypot(R.c % N - u.x, (R.c / N | 0) - u.y) > 1.5){R.unlit = false; S.units = S.units.filter(x => x !== u); dirty.stat = dirty.panel = true; note(`The fire is carried to ${R.name} by boat: it is lit from the sacred flame`, 'myth', R.c); continue;}}
       if (step(u, sp * .9, dt)){R.unlit = false; S.units = S.units.filter(x => x !== u); celebrate(R.c); dirty.stat = dirty.borders = dirty.panel = true; note(`The torch reaches ${R.name}: it is lit from the sacred flame`, 'myth', R.c);}
       continue;
     }
@@ -4196,7 +4198,7 @@ function winBy(kind){
     chains:['The Chains Hold', 'For three long years every Titan has lain in chains in the deep. The Olympians sleep easy, and they know whom to thank.'],
     abyss:['The Abyss Is Fed', 'The last of the island, the mortals’ citadel with it, has gone down into Tartarus, and the sea has closed over the place where it stood.']}[kind];
   const opened = recordWin();
-  showEnd(T[0], T[1] + (opened ? ` That is your ${UNLOCK_AT === 3 ? 'third' : UNLOCK_AT + 'th'} victory: Scylla, Charybdis, Nyx and Tartarus will now answer your call.` : ''), true);
+  showEnd(T[0], T[1] + (opened.length ? ` ${andList(opened)} will now answer your call.` : ''), true);
 }
 function lose(){
   S.lost = true;
@@ -10936,17 +10938,25 @@ $('menuBtn').onclick = () => openMenu();
 $('patrons').innerHTML = Object.entries(PATRONS).map(([k, P]) => `<button data-p="${k}" aria-pressed="${k === patronPick}" class="${P.titan || P.sea ? 'titan' : ''}${P.sea ? ' sea' : ''}" title="${P.name}, ${P.titan || P.sea ? P.role : 'god of ' + P.role.toLowerCase()}">${P.svg}<span><b>${P.name}</b>${P.titan || P.sea ? `<small>${P.sea ? (P.titan ? 'Sea titan' : 'Sea power') : 'Titan'}</small>` : ''}</span></button>`).join('');
 const OLD_GODS = ['hestia', 'hecate'];
 const pKind = (k, P) => P.sea ? 'sea' : P.titan ? 'titan' : OLD_GODS.includes(k) ? 'old' : 'olympian';
-const LOCKED = ['scylla', 'charybdis', 'nyx', 'tartarus'], UNLOCK_AT = 3;
+// the locked gods: the sea powers open after any three victories, Nyx after a win with each of them, Tartarus after a win with all three
+const UNLOCK_AT = 3, NEEDS = {scylla:null, charybdis:null, nyx:['scylla', 'charybdis'], tartarus:['scylla', 'charybdis', 'nyx']};
 let WINS = (() => {try {return +localStorage.getItem('mythopolis.wins') || 0;} catch (e){return 0;}})();
-const isLocked = k => LOCKED.includes(k) && WINS < UNLOCK_AT;
+let WONWITH = (() => {try {const a = JSON.parse(localStorage.getItem('mythopolis.wonWith') || '[]'); return Array.isArray(a) ? a : [];} catch (e){return [];}})();
+const isLocked = k => k in NEEDS && (NEEDS[k] ? !NEEDS[k].every(g => WONWITH.includes(g)) : WINS < UNLOCK_AT);
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function lockText(k){
+  const P = PATRONS[k];
+  if (!NEEDS[k]) return `Win ${UNLOCK_AT} games, with any god, to unlock ${P.name}. Victories so far: ${Math.min(WINS, UNLOCK_AT)} of ${UNLOCK_AT}.`;
+  return `Win once with each of ${andList(NEEDS[k].map(g => PATRONS[g].name))} to unlock ${P.name}. ` + NEEDS[k].map(g => `${PATRONS[g].name} ${WONWITH.includes(g) ? '✓' : '✗'}`).join(' · ');
+}
 function showPatron(){
   const P = PATRONS[patronPick], G = GUIDES[patronPick], kind = pKind(patronPick, P);
   const tag = {sea:P.titan ? 'Titan of the sea' : 'Power of the sea', titan:'Titan', old:'Elder god', olympian:'Olympian'}[kind];
   $('pdetail').innerHTML = `<div class="pdh">${P.svg}<div><b>${esc(P.name)}</b><i>${esc(P.role)}</i><span class="pdtag ${kind === 'sea' ? 'sea' : kind === 'titan' ? 'titan' : ''}">${tag}</span></div></div>`
+    + (isLocked(patronPick) ? `<p class="lockmsg">🔒 ${esc(lockText(patronPick))}</p>` : '')
     + (G ? `<ul class="pdplay" aria-label="How they play">${G.steps.map(([i, h]) => `<li>${i} ${esc(h)}</li>`).join('')}</ul>` : '')
-    + `<small class="plus">${esc(P.plus)}</small><small class="minus">${esc(P.minus)}</small>${STYLES[patronPick] ? `<small class="look">${esc(STYLES[patronPick].look)}</small>` : ''}`
-    + (isLocked(patronPick) ? `<p class="lockmsg">🔒 Win ${UNLOCK_AT} games, with any god, to unlock ${esc(P.name)}. Victories so far: ${Math.min(WINS, UNLOCK_AT)} of ${UNLOCK_AT}.</p>` : '');
-  const st = $('start'); if (st){st.disabled = isLocked(patronPick); st.title = st.disabled ? `Locked until you have won ${UNLOCK_AT} games` : '';}
+    + `<small class="plus">${esc(P.plus)}</small><small class="minus">${esc(P.minus)}</small>${STYLES[patronPick] ? `<small class="look">${esc(STYLES[patronPick].look)}</small>` : ''}`;
+  const st = $('start'); if (st){st.disabled = isLocked(patronPick); st.title = st.disabled ? lockText(patronPick) : '';}
 }
 let pFilter = 'all';
 $('pfilter').addEventListener('click', e => {
@@ -11155,20 +11165,27 @@ async function delSave(id){
   if (store.kind === 'db'){try {await store.col.doc(id).delete();} catch (e){note('Couldn’t delete that save', 'ui');}}
   localDel(id);
 }
-function keepWins(){try {localStorage.setItem('mythopolis.wins', String(WINS));} catch (e){} if (store.kind === 'db') store.col.doc('progress').set({id:'progress', v:'p', wins:WINS}).catch(() => {});}
+function keepWins(){try {localStorage.setItem('mythopolis.wins', String(WINS)); localStorage.setItem('mythopolis.wonWith', JSON.stringify(WONWITH));} catch (e){} if (store.kind === 'db') store.col.doc('progress').set({id:'progress', v:'p', wins:WINS, wonWith:WONWITH}).catch(() => {});}
 async function loadWins(){
-  if (store.kind === 'db'){try {const p = (await listSaves()).find(o => o && o.id === 'progress'); const w = p ? +p.wins || 0 : 0; if (w > WINS){WINS = w; keepWins();} else if (WINS > w) keepWins();} catch (e){}}
+  if (store.kind === 'db'){try {
+    const p = (await listSaves()).find(o => o && o.id === 'progress');
+    const w = p ? +p.wins || 0 : 0, ww = p && Array.isArray(p.wonWith) ? p.wonWith : [];
+    const merged = [...new Set([...WONWITH, ...ww])].filter(k => PATRONS[k]);
+    const changed = w !== WINS || merged.length !== ww.length;
+    WINS = Math.max(WINS, w); WONWITH = merged;
+    if (changed) keepWins();
+  } catch (e){}}
   drawLocks();
 }
-// a victory counts once, whichever god and whichever way it was won
+// a victory counts once, and remembers which god it was won with; it returns the gods it has just opened
 function recordWin(){
-  if (!S || sb() || S.winCounted) return false;
-  S.winCounted = 1; const was = WINS < UNLOCK_AT; WINS++; keepWins(); drawLocks();
-  return was && WINS >= UNLOCK_AT;
+  if (!S || sb() || S.winCounted) return [];
+  const before = Object.keys(NEEDS).filter(isLocked);
+  S.winCounted = 1; WINS++; if (!WONWITH.includes(S.patron)) WONWITH.push(S.patron); keepWins(); drawLocks();
+  return before.filter(k => !isLocked(k)).map(k => PATRONS[k].name);
 }
 function drawLocks(){
-  $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked until you have won ${UNLOCK_AT} games` : ''));});
-  if (isLocked(patronPick)){patronPick = 'poseidon'; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.p === patronPick));}
+  $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked. ${lockText(b.dataset.p)}` : ''));});
   showPatron();
 }
 const fmtDate = t => {const d = new Date(t); return d.toLocaleDateString(undefined, {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});};
