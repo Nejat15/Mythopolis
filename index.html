@@ -588,7 +588,7 @@ body.sandbox .bt em{visibility:hidden}
 #menu .pick.modes button{flex-direction:column;gap:2px}
 #saveform[hidden],#resume[hidden]{display:none}
 #menu.nogame{background:radial-gradient(ellipse at 50% 30%,#1f5574,#0a1824)}
-#menu .mmtut{margin-top:10px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
+#menu .mmtut{display:block;width:min(320px,100%);margin:0 auto 18px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
 #menu .mmgo{margin-top:16px;min-height:56px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.04em;border-radius:14px;background:linear-gradient(135deg,#14293a,#24506a);box-shadow:0 8px 20px rgba(20,41,58,.3)}
 #menu .mmgo::after{content:"  ⛵"}
 #menu .mmgo{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 14px #fbf8f0,0 8px 20px rgba(20,41,58,.3)}
@@ -680,7 +680,6 @@ body.sandbox .bt em{visibility:hidden}
           <div class="mmstep"><span>3</span><h3>Way to play</h3></div>
           <div class="pick modes" id="modes"><button data-m="story" aria-pressed="true"><b>Story</b><small>Settle, survive the winters and the beasts, and win the age</small></button><button data-m="sandbox" aria-pressed="false"><b>Sandbox</b><small>Place a few seeds and watch the island build itself. No beasts, no costs, no losing</small></button></div>
           <button class="big alt mmgo" id="start">Set sail</button>
-          <button class="big mmtut" id="tutorial" type="button">📜 New here? Play the tutorial</button>
         </div>
       </div>
     </section>
@@ -690,6 +689,7 @@ body.sandbox .bt em{visibility:hidden}
       <div id="saves"></div>
     </section>
     <section class="mmpane" id="pane-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+      <button class="big mmtut" id="tutorial" type="button">Tutorial</button>
       <ul class="how">
       <li>Build farms, fisheries and woodcutters. Villagers take the open jobs on their own; use + and − to fine-tune.</li>
       <li>Winter slows the harvest and burns wood. Run short and your people work slowly, but nobody starves.</li>
