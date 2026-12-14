@@ -275,6 +275,9 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 #omen[hidden]{display:none}
 #tut{position:fixed;left:10px;top:calc(var(--hudT,74px) + 8px);z-index:7;width:min(330px,calc(100vw - 20px));padding:14px 16px 12px;border-radius:16px;background:var(--card);border:2px solid var(--gold);box-shadow:0 10px 28px rgba(0,0,0,.28);color:var(--ink)}
 #tut[hidden]{display:none}
+#panel.tuthide{display:none}
+body.tutMode #build{right:auto!important}
+body.tutMode #techBtn,body.tutMode #chronBtn,body.tutMode #photoBtn,body.tutMode #moreMenu [data-m=photoBtn],body.tutMode #moreMenu [data-m=chronBtn],body.tutMode #power,body.tutMode #titan,body.tutMode #omen{display:none!important}
 #tut .tstep{font:800 11px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 #tut h3{margin:3px 0 6px;font:700 18px Cinzel,Georgia,serif}
 #tut p{margin:0 0 10px;font-size:14px;line-height:1.4}
@@ -2325,6 +2328,7 @@ const TUT_STEPS = [
   {k:'claim', title:'Claim new land', text:'Each land only has room for so much. Click the glowing land next to yours, then press its Settle button.', aim:'Press the glowing Settle button to claim it.'},
   {k:'done', title:'That’s the basics', text:'Your villagers will build what you place and work it on their own. Keep them housed and fed, watch the seasons and the beasts, and claim new land as you grow. The rest is yours to discover.'}
 ];
+const TUT_TYPES = new Set(['house', 'farm', 'woodcutter']);
 let tutG = null, tutTouch = matchMedia('(pointer:coarse)').matches;
 addEventListener('pointerdown', e => {tutTouch = e.pointerType !== 'mouse';}, true);
 function startTutorial(){
@@ -2334,8 +2338,14 @@ function startTutorial(){
   tutBegin();
 }
 function tutCount(t){return S.blds.filter(b => b.type === t).length;}
+function tutMode(on){
+  if (document.body.classList.contains('tutMode') === on) return;
+  document.body.classList.toggle('tutMode', on);
+  refreshBuildBar(); hotkeys(); dirty.panel = true;
+}
 function tutBegin(){
   const T = S.tut, st = TUT_STEPS[T.step]; if (!st) return;
+  tutMode(true);
   T.base = st.type ? tutCount(st.type) : owned().length;
   T.spot = null; T.land = null;
   const o = oikos(); if (o && st.k === 'hello') focusTile(idx(o.x, o.y));
@@ -2386,8 +2396,51 @@ function tutDraw(){
 // on a phone the hint line sits just under the card, not beneath it
 function tutMeasure(){const el = $('tut'); if (!el.hidden) document.documentElement.style.setProperty('--tutB', el.getBoundingClientRect().bottom + 'px');}
 addEventListener('resize', () => setTimeout(tutMeasure, 50));
+// the land to claim gets its whole border lit: a bright gold band, and a soft halo that shows through trees and hills
+let tutB = null;
+function tutBorder(land, zs, pulse){
+  if (!tutB || tutB.parent !== scene){
+    tutB = new THREE.Group(); tutB.renderOrder = 5; scene.add(tutB);
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const core = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({color:0xffd447, transparent:true}), 600);
+    const halo = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({color:0xffc23a, transparent:true, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending}), 600);
+    core.frustumCulled = halo.frustumCulled = false; halo.renderOrder = 6;
+    tutB.add(core, halo); tutB.userData = {core, halo, land:null, zs:0, segs:[]};
+  }
+  const U = tutB.userData;
+  if (land === null || land === undefined){tutB.visible = false; return;}
+  tutB.visible = true;
+  if (U.land !== land){
+    // every tile edge between this land and anything else
+    U.land = land; U.zs = 0; U.segs = [];
+    for (const i of regTiles[land] || []){
+      const x = i % N, y = i / N | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){
+        const a = x + dx, b = y + dy;
+        if (inb(a, b) && S.reg[idx(a, b)] === land) continue;
+        const mx = x + dx * .5, mz = y + dy * .5;
+        U.segs.push([mx, Math.max(sampleH(Math.max(0, Math.min(N - 1, mx)), Math.max(0, Math.min(N - 1, mz))), WATER_Y) + .05, mz, dx !== 0]);
+      }
+    }
+  }
+  if (Math.abs(U.zs - zs) > .04){
+    U.zs = zs;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    U.segs.slice(0, 600).forEach(([mx, h, mz, alongZ], k) => {
+      v.set(wx(mx), h, wx(mz));
+      sc.set(alongZ ? .11 * zs : 1.06, .05, alongZ ? 1.06 : .11 * zs); m4.compose(v, q, sc); U.core.setMatrixAt(k, m4);
+      v.y = h + .02; sc.set(alongZ ? .34 * zs : 1.1, .04, alongZ ? 1.1 : .34 * zs); m4.compose(v, q, sc); U.halo.setMatrixAt(k, m4);
+    });
+    U.core.count = U.halo.count = Math.min(600, U.segs.length);
+    U.core.instanceMatrix.needsUpdate = U.halo.instanceMatrix.needsUpdate = true;
+  }
+  U.core.material.opacity = .8 + .2 * pulse;
+  U.halo.material.opacity = .22 + .38 * pulse;
+}
 function tutEnd(){
   if (S) S.tut = null;
+  if (tutB) tutB.visible = false;
+  tutMode(false);
   document.body.classList.remove('tutOn');
   document.querySelectorAll('.tut').forEach(e => e.classList.remove('tut'));
   if (tutG) tutG.visible = false;
@@ -2396,7 +2449,8 @@ function tutEnd(){
 // each frame: is the step done, where the marker goes, and which button glows
 function tutTick(now){
   const T = S && S.tut;
-  if (!T || menuOpen){if (tutG) tutG.visible = false; if (!T && !$('tut').hidden){$('tut').hidden = true; document.body.classList.remove('tutOn');} return;}
+  tutMode(!!T);
+  if (!T || menuOpen){if (tutG) tutG.visible = false; if (tutB) tutB.visible = false; if (!T && !$('tut').hidden){$('tut').hidden = true; document.body.classList.remove('tutOn');} return;}
   const st = TUT_STEPS[T.step]; if (!st){tutEnd(); return;}
   // finished?
   if (st.type && tutCount(st.type) > T.base){sfx('build'); if (sel && sel.t === 'bld'){sel = null; dirty.panel = dirty.borders = true;} T.step++; tutBegin(); return;}
@@ -2431,6 +2485,7 @@ function tutTick(now){
     tutG.userData.ring.scale.setScalar(1.1 + .35 * p2); tutG.userData.ring.material.opacity = .95 - .45 * p2;
     tutG.userData.arrow.position.y = .75 + .18 * p2;
   }
+  tutBorder(st.k === 'claim' && at ? T.land : null, Math.max(1, Math.min(3, 1.3 / zoom)), (Math.sin(now * .006) + 1) / 2);
   tutDraw();
 }
 // fissures flare up on the lands at the edge: tap one in time and it cracks the land for free
@@ -3914,6 +3969,13 @@ function monthly(){
     checkWins(); dirty.stat = dirty.panel = true;
     return;
   }
+  if (S.tut){
+    // the tutorial: seasons turn, nothing else happens
+    if (m % 3 === 0) applyStyle(S.patron);
+    if (m === 0) note(`Spring returns. Year ${y} begins`, 'myth');
+    dirty.tiles = dirty.stat = true;
+    return;
+  }
   if (S.festival > 0){S.festival--; if (!S.festival) dirty.stat = true;}
   if (tech('corinth')) gainFame(2);
   {const cities = S.regions.filter(R => R.owned && R.tier === 2).length; if (cities) gainFame(2 * cities, true);}
@@ -4189,7 +4251,7 @@ function updateMonsters(dt){
     m.moving = false;
     if (pitOn()){pitBeast(m, dt); continue;}
     if (M.beacon || titanOn('hypnos')) continue; // beacons stand still, under Hypnos every beast sleeps, and in the abyss every beast waits to be swallowed
-    const calmed = m.tame || (titanOn('dread') && !M.titan);
+    const calmed = m.tame || (titanOn('dread') && !M.titan) || !!S.tut;
     if (M.titan && m.st !== 'raid'){const o = oikos(); m.st = 'raid'; m.raid = o ? o.reg : m.home;}
     if (M.flees){
       const hunter = nearest(m, S.units.filter(u => Math.hypot(u.x - m.x, u.y - m.y) < 2.6));
@@ -10439,6 +10501,7 @@ addEventListener('keydown', e => {
     menuOpen ? closeMenu() : openMenu(); return;
   }
   if (menuOpen || endOpen || evOpen || guideOpen || techOpenUI) return;
+  if (S && S.tut && (k === 'r' || k === 'p' || k === 't')) return;
   if (k === 'r'){openTech(); return;}
   if (k === 'p' && !photoOn){openPhoto(); return;}
   if (k === 'q') yawTo -= Math.PI / 2;
@@ -10655,7 +10718,7 @@ function setBuild(t){
 $('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}: ${esc(B[t].desc || '')}"><kbd class="hk" aria-hidden="true"></kbd><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
 $('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
 function hotkeys(){const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden); vis.forEach((b, i) => {const k = b.querySelector('.hk'); if (k) k.textContent = i < 10 ? String((i + 1) % 10) : '';});}
-function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
+function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !TUT_TYPES.has(b.dataset.t) : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
 let lastRes = '';
 function updateTop(){
   const f = flows(), H = happySum(happiness()), pop = people().length, cp = cap();
@@ -10736,6 +10799,8 @@ function bindPanelHead(p){
 }
 function renderPanel0(){
   const p = $('panel'); if (sel) p.classList.remove('folded');
+  p.classList.toggle('tuthide', !!(S && S.tut && !sel));
+  if (S && S.tut && !sel) return;
   p.classList.toggle('min', !sel && (innerWidth <= 700 || innerHeight <= 520));
   if (sel && sel.t === 'bld' && pitOn() && S.pit && S.pit.v === 2){const b = bById(sel.id); if (b){pitLandPanel(S.regions[b.reg], p); return;}}
   if (sel && sel.t === 'bld'){
@@ -10755,7 +10820,7 @@ function renderPanel0(){
     if (b.type === 'farm' && R.type === 'fertile') fl.push(['Fertile land', 'good']);
     if (b.type === 'shrine' && R.spring >= 0) fl.push(['Sacred spring ×2', 'good']);
     h += facts(fl);
-    if (d.workers){
+    if (d.workers && !S.tut){
       const mw = maxW(b);
       h += `<h3>${esc(d.job)}s</h3><div class="workers"><button id="wMinus" aria-label="Remove a worker" ${ws.length ? '' : 'disabled'}>−</button><div class="dots" style="--c:${d.col || '#d9a52b'}">${Array.from({length:mw}, (_, k) => `<i class="${k < ws.length ? 'on' : ''}"></i>`).join('')}</div><button id="wPlus" aria-label="Add a worker" ${ws.length < mw ? '' : 'disabled'}>+</button></div>`;
       const idle = S.units.filter(u => u.kind === 'v' && !u.job).length;
@@ -10765,12 +10830,12 @@ function renderPanel0(){
       const hs = S.units.filter(u => u.kind === 'h');
       h += `<p class="sub">${hs.length} hoplite${hs.length === 1 ? '' : 's'}. Select a land with beasts to send them in. They defend your lands on their own.</p>`;
     }
-    if (UP[b.type] && (b.lvl || 0) < 2 && b.prog >= 1){
+    if (UP[b.type] && (b.lvl || 0) < 2 && b.prog >= 1 && !S.tut){
       const c = upCost(b), nm = UP[b.type][b.lvl || 0];
       h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+50% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
     }
     if (b.dmg) h += `<button class="act" id="repair" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair (20 wood)</button>`;
-    if (b.type !== 'oikos') h += `<button class="act ghost" id="demolish">Demolish (refund half)</button>`;
+    if (b.type !== 'oikos' && !S.tut) h += `<button class="act ghost" id="demolish">Demolish (refund half)</button>`;
     setPH(p, h);
     if ($('wPlus')) $('wPlus').onclick = () => {assign(b); renderPanel();};
     if ($('wMinus')) $('wMinus').onclick = () => {release(b); renderPanel();};
@@ -10838,7 +10903,7 @@ function renderPanel0(){
       h += `<button class="act" id="colonize" ${c.ok ? '' : 'disabled'}>${sb() ? 'Claim this land' : `Settle for ${cost} food`}</button>${c.ok ? '' : `<p class="why">${esc(c.msg)}</p>`}`;
     } else {
       const t = R.tier || 0;
-      if (t < 2 && !R.sea){
+      if (t < 2 && !R.sea && !S.tut){
         const c = tierCost(R), u = canUpgradeLand(R), cs = Object.entries(c).map(([k, v]) => `${v} ${RES_NAME[k]}`).join(', ');
         h += `<h3>Grow into a ${TIERS[t + 1].toLowerCase()}</h3><p class="sub">${t === 0 ? 'Townhouses, colonnades and fountains replace the cottages. Two more building spaces, and work here goes 10% faster.' : 'Tall houses, temples, a stoa and city walls. Two more building spaces, work here goes 25% faster, and the city adds fame every month.'} ${esc(RTYPE[R.type] || 'Meadow')} lands pay mostly in ${esc(Object.keys(c).map(k => RES_NAME[k])[0])}.</p>`;
         h += `<button class="act" id="growLand" ${u.ok ? '' : 'disabled'}>Grow ${esc(R.name)} · ${esc(cs)}</button>${u.ok ? '' : `<p class="why">${esc(u.msg)}</p>`}`;
