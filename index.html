@@ -273,6 +273,23 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 #mini{width:168px;height:168px;border-radius:9px;cursor:pointer;background:#1e6f9e;touch-action:none}
 #omen{position:fixed;top:var(--hudT,78px);left:10px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:22px;font-weight:800;font-size:14px;cursor:pointer;border-color:var(--gold);background:#fffaf0;animation:glow 2.2s ease-in-out infinite;max-width:calc(100vw - 360px)}
 #omen[hidden]{display:none}
+#tut{position:fixed;left:10px;top:calc(var(--hudT,74px) + 8px);z-index:7;width:min(330px,calc(100vw - 20px));padding:14px 16px 12px;border-radius:16px;background:var(--card);border:2px solid var(--gold);box-shadow:0 10px 28px rgba(0,0,0,.28);color:var(--ink)}
+#tut[hidden]{display:none}
+#tut .tstep{font:800 11px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+#tut h3{margin:3px 0 6px;font:700 18px Cinzel,Georgia,serif}
+#tut p{margin:0 0 10px;font-size:14px;line-height:1.4}
+#tut .trow{display:flex;gap:8px;justify-content:space-between;align-items:center}
+#tut .tskip{background:none;border:0;color:var(--soft);font:700 13px inherit;cursor:pointer;padding:6px 2px;text-decoration:underline}
+#tut .tnext{background:var(--gold);border:0;border-radius:10px;padding:8px 16px;font:800 14px inherit;cursor:pointer;color:#2a2012}
+#tut .tdots{display:flex;gap:4px}#tut .tdots i{width:7px;height:7px;border-radius:50%;background:#ddd0b2}#tut .tdots i.on{background:var(--gold)}
+@keyframes tutGlow{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 10px 2px rgba(232,180,60,.55)}50%{box-shadow:0 0 0 3px var(--gold),0 0 22px 8px rgba(232,180,60,.85)}}
+.bt.tut,#colonize.tut{animation:tutGlow 1.2s ease-in-out infinite;position:relative;z-index:2}
+@media (max-width:700px){
+  #tut{top:calc(var(--hudT,96px) + 4px);width:calc(100vw - 136px);padding:10px 12px 8px;border-radius:13px}
+  #tut h3{font-size:16px;margin:2px 0 4px}#tut p{font-size:13px;margin-bottom:6px}
+  body.tutOn #hint{top:calc(var(--tutB,200px) + 6px)}
+  body.tutOn #titan{visibility:hidden}
+}
 #pitGauge{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;width:min(340px,70vw);padding:8px 14px 10px;border-radius:14px;background:rgba(26,8,6,.88);border:1px solid rgba(255,110,70,.3);color:#f3dccf;font:700 13px/1.2 inherit;text-align:center;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #pitGauge[hidden]{display:none}
 #pitGauge b{display:block;margin-bottom:6px;font-weight:800}
@@ -415,6 +432,7 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 <nav id="build" class="card" role="toolbar" aria-label="Buildings"></nav>
 <div id="log"></div>
 <div id="marks"></div>
+<div id="tut" hidden role="dialog" aria-live="polite"></div>
 <div id="pitGauge" hidden aria-live="polite"><b>Breathing in…</b><span><i></i></span></div>
 <button id="omen" class="card" hidden></button>
 <div id="sbBar" class="card" hidden><span>Place your <b>hearth</b> and a few <b>seeds</b> from the tray</span><button class="act" id="sbGo">Let it grow ▶</button></div>
@@ -568,6 +586,9 @@ body.sandbox .bt em{visibility:hidden}
 #menu .pick.sizes button{padding:7px 6px}
 #menu .pick.modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
 #menu .pick.modes button{flex-direction:column;gap:2px}
+#saveform[hidden],#resume[hidden]{display:none}
+#menu.nogame{background:radial-gradient(ellipse at 50% 30%,#1f5574,#0a1824)}
+#menu .mmtut{margin-top:10px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
 #menu .mmgo{margin-top:16px;min-height:56px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.04em;border-radius:14px;background:linear-gradient(135deg,#14293a,#24506a);box-shadow:0 8px 20px rgba(20,41,58,.3)}
 #menu .mmgo::after{content:"  ⛵"}
 #menu .mmgo{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 14px #fbf8f0,0 8px 20px rgba(20,41,58,.3)}
@@ -659,6 +680,7 @@ body.sandbox .bt em{visibility:hidden}
           <div class="mmstep"><span>3</span><h3>Way to play</h3></div>
           <div class="pick modes" id="modes"><button data-m="story" aria-pressed="true"><b>Story</b><small>Settle, survive the winters and the beasts, and win the age</small></button><button data-m="sandbox" aria-pressed="false"><b>Sandbox</b><small>Place a few seeds and watch the island build itself. No beasts, no costs, no losing</small></button></div>
           <button class="big alt mmgo" id="start">Set sail</button>
+          <button class="big mmtut" id="tutorial" type="button">📜 New here? Play the tutorial</button>
         </div>
       </div>
     </section>
@@ -2293,6 +2315,123 @@ function pitFrame(now, dt){
     if (water) water.position.y = WATER_Y + e * .15;
     if (now - FINALE.t0 > 7000 && !S.won) winBy('abyss');
   }
+}
+// ---------- the tutorial: a short guided start, chosen from the menu, that ends once the basics are learnt ----------
+const TUT_STEPS = [
+  {k:'hello', title:'Welcome to Mythopolis', text:'This is your citadel, where your people keep their hearth. Your villagers find work on their own: your part is to decide what gets built, and where. Let’s start a small town.'},
+  {k:'house', type:'house', title:'Build a house', text:'Houses give your people room to grow. Click the glowing House button below, then click the marked spot on the map.', aim:'Now click the glowing marker on the map to place your house.'},
+  {k:'farm', type:'farm', title:'Plant a farm', text:'Everyone needs feeding, and farms grow the food. Click the glowing Farm button, then the marked spot.', aim:'Click the glowing marker to place your farm.'},
+  {k:'woodcutter', type:'woodcutter', title:'Cut some timber', text:'Almost everything is built from wood. A woodcutter works the forest beside it. Click the glowing Woodcutter button, then the marked spot by the trees.', aim:'Click the glowing marker by the trees to place your woodcutter.'},
+  {k:'claim', title:'Claim new land', text:'Each land only has room for so much. Click the glowing land next to yours, then press its Settle button.', aim:'Press the glowing Settle button to claim it.'},
+  {k:'done', title:'That’s the basics', text:'Your villagers will build what you place and work it on their own. Keep them housed and fed, watch the seasons and the beasts, and claim new land as you grow. The rest is yours to discover.'}
+];
+let tutG = null, tutTouch = matchMedia('(pointer:coarse)').matches;
+addEventListener('pointerdown', e => {tutTouch = e.pointerType !== 'mouse';}, true);
+function startTutorial(){
+  newGame(Math.random() * 1e9 | 0, 48, 'demeter', 'classic', 'story');
+  closeMenu();
+  S.tut = {step:0};
+  tutBegin();
+}
+function tutCount(t){return S.blds.filter(b => b.type === t).length;}
+function tutBegin(){
+  const T = S.tut, st = TUT_STEPS[T.step]; if (!st) return;
+  T.base = st.type ? tutCount(st.type) : owned().length;
+  T.spot = null; T.land = null;
+  const o = oikos(); if (o && st.k === 'hello') focusTile(idx(o.x, o.y));
+  tutDraw();
+}
+// the best place for a building: the nearest open spot to the citadel where it can go
+function tutSpot(t){
+  const o = oikos(); if (!o) return null;
+  let best = null, bd = 1e9;
+  for (const R of owned()) for (const i of regTiles[R.id] || []){
+    const x = i % N, y = i / N | 0, d = Math.hypot(x - o.x, y - o.y);
+    if (d >= bd) continue;
+    const c = canBuild(t, x, y); if (c && c.ok){bd = d; best = {x, y};}
+  }
+  return best;
+}
+function tutLand(){
+  const o = oikos(); if (!o) return null;
+  let best = null, bd = 1e9;
+  for (const R of S.regions){
+    if (R.owned || R.sea || R.pit || !R.explored || !regTiles[R.id] || !regTiles[R.id].length) continue;
+    const c = canColonize(R); if (!c.ok && !/food/i.test(c.msg || '')) continue;
+    const d = Math.hypot(R.c % N - o.x, (R.c / N | 0) - o.y); if (d < bd){bd = d; best = R.id;}
+  }
+  return best;
+}
+function tutDraw(){
+  const el = $('tut'), T = S && S.tut;
+  if (!T){el.hidden = true; return;}
+  const st = TUT_STEPS[T.step], aiming = st.type && buildMode === st.type, claimSel = st.k === 'claim' && sel && sel.t === 'region' && sel.id === T.land;
+  let text = aiming || claimSel ? st.aim : st.text;
+  if (st.k === 'claim' && T.land === null) text = 'Your scout is still exploring the lands nearby. Once it finds one you can settle, it will glow here.';
+  // on a touch screen it is a tap, and a building takes two: one to see where it goes, one to build
+  if (tutTouch){
+    text = text.replace(/\bClick/g, 'Tap').replace(/\bclick/g, 'tap');
+    if (aiming) text += ' Tap once to see it there, then tap again to build.';
+  }
+  const key = T.step + '|' + text;
+  if (el.dataset.k === key){el.hidden = false; return;}
+  el.dataset.k = key; el.hidden = false; document.body.classList.add('tutOn');
+  const last = T.step === TUT_STEPS.length - 1, info = !st.type && st.k !== 'claim';
+  el.innerHTML = `<div class="tstep">Tutorial · step ${T.step + 1} of ${TUT_STEPS.length}</div><h3>${esc(st.title)}</h3><p>${esc(text)}</p>
+    <div class="trow">${last ? '<span></span>' : '<button class="tskip" type="button">Skip tutorial</button>'}<span class="tdots">${TUT_STEPS.map((_, k) => `<i class="${k <= T.step ? 'on' : ''}"></i>`).join('')}</span>${info ? `<button class="tnext" type="button">${last ? 'Start playing' : 'Next'}</button>` : '<span></span>'}</div>`;
+  const sk = el.querySelector('.tskip'); if (sk) sk.onclick = () => {tutEnd(); sfx('click');};
+  tutMeasure();
+  const nx = el.querySelector('.tnext'); if (nx) nx.onclick = () => {sfx('click'); if (last) tutEnd(); else {T.step++; tutBegin();}};
+}
+// on a phone the hint line sits just under the card, not beneath it
+function tutMeasure(){const el = $('tut'); if (!el.hidden) document.documentElement.style.setProperty('--tutB', el.getBoundingClientRect().bottom + 'px');}
+addEventListener('resize', () => setTimeout(tutMeasure, 50));
+function tutEnd(){
+  if (S) S.tut = null;
+  document.body.classList.remove('tutOn');
+  document.querySelectorAll('.tut').forEach(e => e.classList.remove('tut'));
+  if (tutG) tutG.visible = false;
+  $('tut').hidden = true;
+}
+// each frame: is the step done, where the marker goes, and which button glows
+function tutTick(now){
+  const T = S && S.tut;
+  if (!T || menuOpen){if (tutG) tutG.visible = false; if (!T && !$('tut').hidden){$('tut').hidden = true; document.body.classList.remove('tutOn');} return;}
+  const st = TUT_STEPS[T.step]; if (!st){tutEnd(); return;}
+  // finished?
+  if (st.type && tutCount(st.type) > T.base){sfx('build'); if (sel && sel.t === 'bld'){sel = null; dirty.panel = dirty.borders = true;} T.step++; tutBegin(); return;}
+  if (st.k === 'claim' && owned().length > T.base){sfx('build'); T.step++; tutBegin(); return;}
+  // where to point
+  let at = null;
+  if (st.type){
+    if (!T.spot || !(canBuild(st.type, T.spot.x, T.spot.y) || {}).ok) T.spot = tutSpot(st.type);
+    if (T.spot) at = T.spot;
+  }
+  if (st.k === 'claim'){
+    if (T.land === null || T.land === undefined || S.regions[T.land].owned) T.land = tutLand();
+    if (T.land !== null){const c = S.regions[T.land].c; at = {x:c % N, y:c / N | 0};}
+  }
+  // the glow on the right button
+  document.querySelectorAll('.bt.tut').forEach(b => {if (b.dataset.t !== st.type) b.classList.remove('tut');});
+  if (st.type){const b = document.querySelector(`#build .bt[data-t="${st.type}"]`); if (b) b.classList.toggle('tut', buildMode !== st.type);}
+  const col = $('colonize'); if (col) col.classList.toggle('tut', st.k === 'claim' && sel && sel.t === 'region' && sel.id === T.land);
+  // the marker: a ring on the ground and an arrow bobbing over it, bigger when the view is further out
+  if (!tutG || tutG.parent !== scene){
+    tutG = new THREE.Group(); scene.add(tutG);
+    const ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({color:0xffc94a, transparent:true, depthWrite:false})); ring.rotation.x = Math.PI / 2; tutG.add(ring); tutG.userData.ring = ring;
+    const arrow = new THREE.Mesh(GEO.cone6, new THREE.MeshBasicMaterial({color:0xffc94a})); arrow.rotation.x = Math.PI; arrow.scale.set(.16, .34, .16); tutG.add(arrow); tutG.userData.arrow = arrow;
+  }
+  tutG.visible = !!at;
+  if (at){
+    const zs = Math.max(1, Math.min(3, 1.3 / zoom)), p2 = (Math.sin(now * .006) + 1) / 2;
+    tutG.position.set(wx(at.x), topAt(at.x, at.y) + .03, wx(at.y)); tutG.scale.setScalar(zs);
+    // a new spot that is out of sight: bring it into view, once, so the player isn't left hunting for it
+    const seen = at.x + ',' + at.y;
+    if (T.seen !== seen){T.seen = seen; const v = tutG.position.clone().project(camera); if (Math.abs(v.x) > .8 || Math.abs(v.y) > .7) focusTile(idx(at.x, at.y));}
+    tutG.userData.ring.scale.setScalar(1.1 + .35 * p2); tutG.userData.ring.material.opacity = .95 - .45 * p2;
+    tutG.userData.arrow.position.y = .75 + .18 * p2;
+  }
+  tutDraw();
 }
 // fissures flare up on the lands at the edge: tap one in time and it cracks the land for free
 const FISS = [];
@@ -10296,6 +10435,7 @@ addEventListener('keydown', e => {
     if (!$('chron').hidden){closeChronicle(); return;}
     if (buildMode){setBuild(null); return;}
     if (sel && !menuOpen){sel = null; dirty.panel = dirty.borders = true; return;}
+    if (!S) return;
     menuOpen ? closeMenu() : openMenu(); return;
   }
   if (menuOpen || endOpen || evOpen || guideOpen || techOpenUI) return;
@@ -10883,6 +11023,9 @@ $('sizes').innerHTML = SIZES.map(z => `<button data-n="${z.n}" aria-pressed="${z
 $('sizes').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; sizePick = +b.dataset.n; $('sizes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
 function openMenu(){
   menuOpen = true; $('menu').classList.add('open'); applyPrefs();
+  // before the first game there is nothing behind the menu to resume or save
+  $('menu').classList.toggle('nogame', !S); $('resume').hidden = !S; $('saveform').hidden = !S;
+  if (!S){refreshSaves(); menuTab('new'); return;}
   const o = oikos(), R = o ? S.regions[o.reg] : null;
   $('resume').textContent = S.lost ? 'Your people are gone' : `Resume: ${R ? R.name : 'your island'}, year ${year()}`;
   $('resume').disabled = !!S.lost;
@@ -10896,6 +11039,7 @@ $('resume').onclick = closeMenu;
 $('guideGo').onclick = () => {sfx('click'); closeGuide();};
 $('sbGo').onclick = () => {sbBegin(); $('sbBar').hidden = true; renderPanel();};
 $('modes').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; modePick = b.dataset.m; $('modes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('start').textContent = modePick === 'sandbox' ? 'Found your island' : 'Set sail';});
+$('tutorial').onclick = () => {startTutorial(); sfx('click');};
 $('start').onclick = () => {newGame(Math.random() * 1e9 | 0, sizePick, patronPick, islePick, modePick); closeMenu(); if (modePick !== 'sandbox' && !guideSeen(patronPick)) openGuide(patronPick); note(modePick === 'sandbox' ? `An empty island waits under ${PATRONS[patronPick].name}. Place your hearth and a few seeds, then let it grow` : `Your ships reach an unknown island. ${PATRONS[patronPick].name} watches over you`, 'myth');};
 $('daycycle').onchange = e => {S.dayCycle = e.target.checked;};
 function showEnd(title, text, win){
@@ -11067,7 +11211,7 @@ async function refreshSaves(){
   const list = (await listSaves()).filter(o => o && o.id && o.v === 4).sort((a, b) => (b.id === 'autosave') - (a.id === 'autosave') || b.savedAt - a.savedAt);
   store.cache = new Map(list.map(o => [o.id, o]));
   $('saves').innerHTML = list.length ? list.map(o => `<div class="sv"><div><b>${esc(o.name || 'Untitled run')}</b><small>${esc(PATRONS[o.patron] ? PATRONS[o.patron].name : '')} · Year ${+o.year || 1} · ${+o.pop || 0} people · ${+o.lands || 1} lands · ${esc(fmtDate(+o.savedAt))}</small></div><button class="load" data-load="${esc(o.id)}">Load</button><button data-del="${esc(o.id)}">Delete</button></div>`).join('')
-    : '<p class="empty">No saved runs yet. Name this run above and press Save. The game also autosaves every minute.</p>';
+    : S ? '<p class="empty">No saved runs yet. Name this run above and press Save. The game also autosaves every minute.</p>' : '<p class="empty">No saved runs yet. Once you set sail, the game autosaves every minute.</p>';
 }
 $('saves').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -11111,6 +11255,7 @@ function frameStep(now){
   placeCamera();
   pitFrame(now, dt);
   viewUpdate(); TINY = zoom < .72;
+  tutTick(now);
   // the ground repaint and the scenery rebuild are heavy, so when both are due they go on separate frames
   if (dirty.tiles || dirty.stat || dirty.borders) computeLayout();
   if (dirty.tiles){paintTiles(); dirty.tiles = false; miniDirty = true;}
@@ -11139,6 +11284,7 @@ function frameStep(now){
 }
 // one bad moment must never freeze the game: whatever goes wrong in a frame is caught, and the next frame still comes
 function frame(now){
+  if (!S){requestAnimationFrame(frame); return;}
   try {frameStep(now);}
   catch (err){
     console.error(err);
@@ -11149,14 +11295,13 @@ function frame(now){
 function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
-  if (!loaded) newGame(20261209, 48, 'demeter');
-  resize(); updateTop(); renderPanel();
-  window.__hf = {get S(){return S;}, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, seaChain, shoreSeas, checkWins, SHAPES, warmOf:warm, meetOf, harmony, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  resize(); if (S){updateTop(); renderPanel();}
+  window.__hf = {get S(){return S;}, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, seaChain, shoreSeas, checkWins, SHAPES, warmOf:warm, meetOf, harmony, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, automata, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
 }
-window.claude?.hot?.snapshot?.(() => ({save: encode('hot', 'hot')}));
+window.claude?.hot?.snapshot?.(() => S ? {save: encode('hot', 'hot')} : {});
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
