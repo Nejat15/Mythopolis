@@ -2627,6 +2627,7 @@ const B = {
   theatre:{name:'Theatre', cost:{wood:80, stone:40}, workers:2, out:'fame', rate:3, job:'Actor', col:'#c4452b', desc:'Actors stage tragedies and comedies: +3 happiness, and 3 fame a month each. Takes a 2×2 block of open ground.'},
   library:{name:'Library', cost:{wood:70, stone:50, coins:30}, workers:2, out:'favour', rate:3, job:'Scholar', col:'#5d7fa3', desc:'Scholars copy scrolls: 3 favour a month each, and all of it counts double toward the Wisdom victory.'},
   winery:{name:'Winery', cost:{wood:60}, workers:2, out:'coins', rate:5, job:'Vintner', col:'#7d2e5a', desc:'Vintners press grapes into wine: 5 drachmae a month each, half again at the autumn harvest. Needs a farm in the same land.'},
+  shipyard:{name:'Shipyard', cost:{wood:120, stone:60, coins:40}, workers:0, col:'#7a5a3e', desc:'Builds triremes (80 wood, 30 drachmae each, up to three) to fight sea monsters, crewed by your hoplites. Must touch the sea, in a grown harbour (stage 3).'},
   lighthouse:{name:'Lighthouse', cost:{wood:40, stone:60}, workers:1, job:'Keeper', col:'#e0b43a', desc:'While a keeper tends the flame, every fishery catches 30% more and storms never keep the boats ashore. Must touch the sea.'},
   aqueduct:{name:'Aqueduct', cost:{wood:40, stone:80}, workers:0, desc:'Fresh water for one land: room for 3 more buildings, it flourishes twice as fast, and +1 happiness. One per land.'},
   stadium:{name:'Stadium', cost:{wood:80, stone:60}, workers:2, out:'fame', rate:2, job:'Athlete', col:'#c98a3a', desc:'Athletes run laps and train for the Olympic Games: 2 fame a month each. With a stadium your champions do better, and your island can host the Games. One per island. Takes a 2×2 block of open ground.'},
@@ -2650,6 +2651,7 @@ const BICON = {
   theatre:'<path d="M3 24a12 12 0 0 1 24 0z" fill="#d8ccb0"/><path d="M7 24a8 8 0 0 1 16 0M11 24a4 4 0 0 1 8 0" stroke="#b8aa8a" fill="none"/><path d="M8 25h14v3H8z" fill="#c4452b"/><circle cx="12" cy="10" r="3.4" fill="#f4efe4"/><circle cx="18" cy="9" r="3.4" fill="#e0b43a"/>',
   library:'<path d="M4 25h22v3H4z" fill="#d8ccb0"/><path d="M7 13v12M12 13v12M18 13v12M23 13v12" stroke="#f1ebdd" stroke-width="2.4"/><path d="M4 13l11-7 11 7z" fill="#5d7fa3"/><rect x="11" y="16" width="8" height="5" rx="2" fill="#e8dcb0" stroke="#8a6a1e"/>',
   winery:'<ellipse cx="10" cy="21" rx="6" ry="5" fill="#8a5a36" stroke="#5a3a22"/><path d="M5 21h10M10 16v10" stroke="#5a3a22"/><path d="M20 10h6v16h-6z" fill="#7d2e5a"/><circle cx="21" cy="7" r="2" fill="#6a3a6e"/><circle cx="25" cy="7" r="2" fill="#6a3a6e"/><circle cx="23" cy="4" r="2" fill="#6a3a6e"/>',
+  shipyard:'<path d="M2 25h26v3H2z" fill="#3fb0dc"/><path d="M4 13l11-6 11 6z" fill="#b5643a"/><path d="M6 13v10M24 13v10" stroke="#6b5040" stroke-width="1.6"/><path d="M8 20q7 4 14 0l-1 3H9z" fill="#8a5a36"/>',
   lighthouse:'<path d="M2 24h26v4H2z" fill="#3fb0dc"/><path d="M11 24l2-16h4l2 16z" fill="#d8ccb0"/><path d="M12 8h6v-3h-6z" fill="#b8aa8a"/><path d="M15 1c2 2 2 4 0 5-2-1-2-3 0-5z" fill="#ff8a2a"/>',
   aqueduct:'<path d="M2 8h26v4H2z" fill="#d8ccb0"/><path d="M2 8h26" stroke="#3fb0dc" stroke-width="2"/><path d="M4 12h4v15H4zM13 12h4v15h-4zM22 12h4v15h-4z" fill="#c9bb9a"/><path d="M8 18a2.5 2.5 0 0 1 5 0M17 18a2.5 2.5 0 0 1 5 0" fill="none" stroke="#c9bb9a" stroke-width="2"/>',
   oikos:'<path d="M4 25h22v3H4z" fill="#d8ccb0"/><path d="M7 14h16v11H7z" fill="#f4efe4"/><path d="M5 14l10-8 10 8z" fill="#c8643c"/><path d="M15 17c3 2 2 5 0 6-2-1-3-4 0-6z" fill="#ff8a2a"/>',
@@ -3374,6 +3376,7 @@ function canBuild(type, x, y){
   if (usedSlots(r) >= slotsOf(R) && type !== 'aqueduct') return {ok:false, msg:`${R.name} has no room left (${slotsOf(R)} buildings). An aqueduct adds room`};
   if (type === 'aqueduct' && S.blds.some(b => b.type === 'aqueduct' && b.reg === r)) return {ok:false, msg:`${R.name} already has an aqueduct`};
   const openSea = j => S.ter[j] === 2 && !(S.reg[j] >= 0 && S.regions[S.reg[j]] && S.regions[S.reg[j]].pit);
+  if (type === 'shipyard' && (!D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy))) || harbourStage(r) < 3)) return {ok:false, msg:'A shipyard must touch the sea, in a grown harbour (stage 3)'};
   if (type === 'lighthouse' && !D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy)))) return {ok:false, msg:'A lighthouse must touch the sea'};
   if (type === 'hekataion' && meetOf(i) < 2) return {ok:false, msg:'A crossroads shrine must stand where your land meets another'};
   if (type === 'winery' && !S.blds.some(b => b.type === 'farm' && b.reg === r)) return {ok:false, msg:'A winery needs a farm in the same land'};
@@ -3674,7 +3677,7 @@ function rateFor(b, u){
   const d = B[b.type];
   if (!d.out || b.prog < 1) return 0;
   const R = S.regions[b.reg], s = season();
-  let m = (b.dmg ? .5 : 1) * godMult(b) * roadMult(b) * (b.type === 'agora' && isleOn('scheria') ? 1.2 : 1);
+  let m = (b.dmg ? .5 : 1) * godMult(b) * roadMult(b) * (b.type === 'agora' && isleOn('scheria') ? 1.2 : 1) * (quarantined(b) ? .5 : 1) * (nightMarket(b) ? 1.1 : 1);
   if (u && u.shade) m *= .7; // the dead work slower than the living
   if (b.lvl) m *= 1 + b.lvl * .5;
   if (FISHY.has(b.type) && nearRun(b)) m *= 1.3;
@@ -3696,6 +3699,7 @@ function rateFor(b, u){
     if (S.patron === 'charybdis') m *= tideMult();
     const lit = lighthouseLevel();
     if (S.patron === 'poseidon') m *= 1.5; else if (S.mods.storm && !lit && !isleOn('aiolia')) m = 0;
+    if (smNear(b.x, b.y, 6)) m = 0; // a sea monster offshore: the boats stay in
     if (lit) m *= 1.15 + .15 * lit;
     if (powerOn('poseidon')) m *= 2;
     if (tunaNear(b)) m *= 1.3; // the tuna run
@@ -3874,7 +3878,7 @@ function heroMult(){
 
 // ================= pathfinding =================
 let bfsPrev = new Int32Array(0), bfsMark = new Int32Array(0), bfsStamp = 1;
-const walk = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || seaOwned(i) || LANE_T.has(i);
+const walk = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || ((seaOwned(i) || LANE_T.has(i)) && !SM_BLOCK.has(i));
 // paths go round buildings and the things in their yards where they can, and only cut through when there is no other way
 function findPath(from, to){
   return bfsPath(from, to, j => occ[j] < 0 && !deco.has(j)) || bfsPath(from, to, j => occ[j] < 0) || bfsPath(from, to, null);
@@ -3987,7 +3991,7 @@ function update(dtMs){
   stepShips(dt);
   if ((update.boatT = (update.boatT || 0) - dt) <= 0){update.boatT = 2; fishingBoats();}
   if ((update.roadT = (update.roadT || 0) - dt) <= 0){update.roadT = 1; roadTraffic();}
-  islesTick(dt);
+  islesTick(dt); smTick(dt);
   if (pitOn()){
     // in the abyss nobody eats, works or is born: the pit's hunger is all that matters
     S.starve = S.freeze = 0; S.lastHappy = 0;
@@ -4124,6 +4128,7 @@ function monthly(){
       const vs = S.units.filter(u => u.kind !== 's');
       vs.forEach(u => {if (Math.random() < (u.tr === 'frail' ? .4 : .2) * (isleOn('aiaia') ? .6 : 1)) u.sick = 1;});
       note('Plague! Apollo’s arrows fall upon your people', 'bad');
+      plagueStart();
     }
     if (Math.random() < (content ? .01 : .025) * (S.patron === 'poseidon' ? 2 : 1)){
       const bs = S.blds.filter(b => b.type !== 'oikos' && b.prog >= 1 && !b.dmg);
@@ -4136,7 +4141,7 @@ function monthly(){
   }
   // raids from nests near your lands, from the second year on
   if (S.month >= 14 && !sb() && Math.random() < .15) raid();
-  p3Monthly(); p4Monthly(); signMonthly(); islesMonthly();
+  p3Monthly(); p4Monthly(); signMonthly(); islesMonthly(); smMonthly(); plagueMonthly();
   autoJobs();
   checkWins();
   dirty.panel = true;
@@ -4170,6 +4175,7 @@ function updateUnits(dt){
   for (const u of [...S.units]){
     const sp = UNIT[u.kind].sp * swift;
     u.moving = false;
+    if (u.aboard){if (S.sm && S.sm.gal.some(g => g.id === u.aboard)) continue; u.aboard = 0;}
     if (u.pitHero){pitHeroStep(u, sp, dt); continue;}
     if (u.torch != null){
       const R = S.regions[u.torch];
@@ -4234,6 +4240,7 @@ function updateUnits(dt){
       continue;
     }
     if (u.kind === 'h'){
+      if (u.smShore && smShoreStep(u, sp, dt)) continue; // spears from the shore at a sea monster
       const bar = u.job ? bById(u.job) : null;
       let foe = null;
       if (u.order !== null && u.order !== undefined){
@@ -4642,6 +4649,7 @@ function usePower(R){
     if (S.patron === 'hermes') S.res.coins += 100;
     if (S.patron === 'zeus'){
       for (const m of S.mons.filter(m => {const r = S.reg[tileOf(m)]; return r >= 0 && S.regions[r].owned;})){m.hp -= 200; strike(tileOf(m), 0xfff3c4);}
+      if (smAlive()){S.sm.m.hp -= 300; strike(Math.round(S.sm.m.y) * N + Math.round(S.sm.m.x), 0xfff3c4);}
       gainFame(40); S.weather = 'rain';
     }
     if (S.patron === 'apollo') for (const u of S.units){u.hp = UNIT[u.kind].hp; u.sick = 0;}
@@ -4729,6 +4737,9 @@ const EVENTS = [
     opts:[{label:'Hire him to build', sub:'−50 drachmae', ok:() => S.res.coins >= 50, act:() => {gain({coins:-50}); S.fastBuild = 12; return 'Cranes and pulleys everywhere! Construction is twice as fast for a year';}},
       {label:'Buy his plans', sub:'−30 drachmae', ok:() => S.res.coins >= 30, act:() => {gain({coins:-30}); S.freeUp = 1; return 'His plans make your next building upgrade free';}},
       {label:'Not today', sub:'no cost', act:() => 'Daedalus flies off to his next commission'}]},
+  {id:'quarantine', title:'Plague in the Town', icon:'⚕', text:'Sickness has broken out. The elders ask whether to close off the land where it began, with ropes across the roads and guards at the crossings.', when:() => false,
+    opts:[{label:'Close off the land', sub:'it works at half pace for two months, but the sickness spreads 70% less', act:() => {if (S.plague) S.plague.q = true; dirty.stat = true; return 'Ropes go up across the roads. The land waits out the sickness alone';}},
+      {label:'Keep it open', sub:'no slowdown, but the sickness spreads further', act:() => 'The roads stay open, and the town carries on'}]},
   {id:'nymph', title:'A Nymph at the Spring', icon:'💧', text:'A naiad appears at your sacred spring and asks for an offering of honey.', when:() => S.regions.some(R => R.owned && R.spring >= 0),
     opts:[{label:'Offer honey cakes', sub:'−20 food', ok:() => S.res.food >= 20, act:() => {gain({food:-20, favour:40}); boon(1, 3, 'nymph'); return 'The waters sparkle. +40 favour, +1 happiness for 3 months';}},
       {label:'Let her be', sub:'no cost', act:() => 'She slips back beneath the water'}]},
@@ -8931,7 +8942,7 @@ function canExpedition(I){
   if (!sb()){const c = isleCost(); for (const k in c) if (S.res[k] < c[k]) return `Needs ${c.wood} wood, ${c.stone} stone, ${c.coins} drachmae and ${c.favour} favour`;}
   return null;
 }
-const isleRisk = () => Math.max(.04, .22 - (S.blds.some(b => b.type === 'lighthouse' && b.prog >= 1) ? .08 : 0) - (S.patron === 'poseidon' || (S.p4 && (S.p4.gw.poseidon || 0) >= 75) ? .08 : 0) - (isleOn('aiolia') ? .06 : 0));
+const isleRisk = () => (smAlive() ? .15 : 0) + Math.max(.04, .22 - (S.blds.some(b => b.type === 'lighthouse' && b.prog >= 1) ? .08 : 0) - (S.patron === 'poseidon' || (S.p4 && (S.p4.gw.poseidon || 0) >= 75) ? .08 : 0) - (isleOn('aiolia') ? .06 : 0));
 function expedition(k){
   const I = isleOf(k); if (!I) return;
   const why = canExpedition(I); if (why) return note(why, 'ui');
@@ -9056,6 +9067,425 @@ function isleLandPanel(R){
   return `<h2>${D.icon} ${esc(D.name)}</h2><div class="meander"></div><p>One of the far isles of myth, home of ${esc(D.who)}. Mist hides it, and only an expedition by sea can reach it.</p><p class="sub">${esc(D.buff)}${D.power ? `. Power: ${esc(D.power.name)}: ${esc(D.power.desc)}` : ''}.</p>`
     + (I.st === 'mist' ? `<button class="act" data-exped="${I.k}" ${why ? 'disabled' : ''}>Send an expedition</button>${why ? `<p class="why">${esc(why)}</p>` : ''}` : I.st === 'voyage' ? '<p class="sub">Your ship is on its way.</p>' : '');
 }
+// ================= sea monsters: the Kraken and the Ketos =================
+const SEAMON = {
+  kraken:{name:'the Kraken', n:'Kraken', hp:1600, dmg:26, sp:.12, col:'#7a3a3a', col2:'#a85a4a', trophy:'the Kraken’s beak'},
+  ketos:{name:'the Ketos', n:'Ketos', hp:1100, dmg:20, sp:.45, col:'#2f6a6a', col2:'#4f8a7a', trophy:'the serpent’s skull'}
+};
+const smOn = () => S && !S.tut && !sb() && !pitOn() && !TART && S.patron !== 'scylla' && S.patron !== 'charybdis';
+function SM(){if (!S.sm) S.sm = {next:24 + Math.floor(Math.random() * 12), m:null, warn:null, gal:[], troph:[], nid:1}; return S.sm;}
+const smAlive = () => !!(S.sm && S.sm.m && S.sm.m.hp > 0);
+let SM_BLOCK = new Set(), SMV = {trail:[]};
+const smNear = (x, y, r) => smAlive() && Math.hypot(S.sm.m.x - x, S.sm.m.y - y) < r;
+// where a monster may rise: on a sea lane to an isle, or in the waters off a harbour
+function smSpot(){
+  const out = [];
+  const harb = S.blds.filter(b => b.prog >= 1 && (b.type === 'fishery' || b.type === 'lighthouse' || b.type === 'shipyard'));
+  for (let i = 0; i < N * N; i++){
+    if (S.ter[i] !== 2 || isPit(S.reg[i]) || ISLE_T.has(i) || MOLE_T.has(i) || !SEA_D || SEA_D[i] < 2 || SEA_D[i] > 5) continue;
+    const x = i % N, y = i / N | 0;
+    if (x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
+    if (LANE_T.has(i) || harb.some(b => Math.hypot(b.x - x, b.y - y) < 5)) out.push(i);
+  }
+  return out.length ? out[Math.random() * out.length | 0] : -1;
+}
+function smMonthly(){
+  if (!smOn()) return;
+  const P = SM(), m = Math.floor(S.month);
+  for (const b of S.blds) if (b.type === 'shipyard' && b.tri && m >= b.tri){b.tri = 0; P.gal.push({id:P.nid++, hp:220, yard:b.id, st:'dock'}); note('A new trireme slides down the slipway, oars ready', 'myth', idx(b.x, b.y)); dirty.panel = true;}
+  if (P.warn && m >= P.warn.at){
+    const W = P.warn; P.warn = null;
+    P.m = {kind:W.kind, x:W.x, y:W.y, hx:W.x, hy:W.y, hp:SEAMON[W.kind].hp, tx:W.x, ty:W.y, t:0};
+    note(`🐙 ${SEAMON[W.kind].n === 'Kraken' ? 'The Kraken' : 'The Ketos'} rises from the deep! Fishing nearby stops, ships are in danger, and the sea ways round it are cut`, 'bad', Math.round(W.y) * N + Math.round(W.x));
+    sfx('bad'); dirty.panel = true;
+    return;
+  }
+  if (P.m){
+    // a pleased Poseidon calls his beast back
+    if (S.p4 && (S.p4.gw.poseidon || 0) >= 75 && S.patron !== 'poseidon' && Math.random() < .35){smLeave('Poseidon is pleased with you, and calls his beast back into the deep'); return;}
+    return;
+  }
+  const harb = S.blds.some(b => b.prog >= 1 && (b.type === 'fishery' || b.type === 'lighthouse')) || LANE_T.size;
+  if (!P.warn && m >= P.next && harb){
+    const i = smSpot(); if (i < 0){P.next = m + 3; return;}
+    const kind = Math.random() < .5 ? 'kraken' : 'ketos';
+    P.warn = {kind, x:i % N, y:i / N | 0, at:m + 1};
+    P.next = m + (12 + Math.floor(Math.random() * 12)) * (S.patron === 'poseidon' ? 2 : 1);
+    note('🌊 Something vast stirs beneath the water: a dark shape circles off your shore. Prepare your harbour', 'bad', i);
+  }
+}
+function smLeave(why){
+  const P = SM(); if (!P.m) return;
+  note(`🌊 ${why}`, 'myth'); P.m = null; P.warn = null;
+  for (const g of P.gal) if (g.st !== 'dock') g.st = 'home';
+  for (const u of S.units) u.smShore = 0;
+  SM_BLOCK = new Set(); dirty.panel = true;
+}
+function smSlain(){
+  const P = SM(), M = P.m, K = SEAMON[M.kind];
+  P.troph.push(M.kind); P.m = null; P.next = Math.floor(S.month) + 36;
+  gainFame(120); S.res.favour += 60;
+  note(`🏆 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'} is slain! +120 fame, +60 favour. ${K.trophy[0].toUpperCase() + K.trophy.slice(1)} is set up at your harbour, and the sea is quiet for years`, 'myth', Math.round(M.y) * N + Math.round(M.x));
+  celebrate(Math.round(M.y) * N + Math.round(M.x), 'kill'); sfx('complete');
+  for (const g of P.gal) if (g.st !== 'dock') g.st = 'home';
+  for (const u of S.units) u.smShore = 0;
+  SM_BLOCK = new Set(); dirty.panel = dirty.stat = true;
+}
+// a shore within reach: the nearest land tile of yours within two tiles of the beast
+function smShoreTile(){
+  if (!smAlive()) return -1;
+  const M = S.sm.m; let best = -1, bd = 2.3;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){
+    const x = Math.round(M.x) + dx, y = Math.round(M.y) + dy; if (!inb(x, y)) continue; const i = idx(x, y);
+    if (S.ter[i] >= 2 || S.reg[i] < 0 || !S.regions[S.reg[i]].owned || occ[i] >= 0) continue;
+    const d = Math.hypot(x - M.x, y - M.y); if (d < bd){bd = d; best = i;}
+  }
+  return best;
+}
+// a hoplite or hero sent to the shore: run there, then hurl spears
+function smShoreStep(u, sp, dt){
+  const t = smShoreTile();
+  if (t < 0){u.smShore = 0; return false;}
+  const M = S.sm.m, d = Math.hypot(M.x - u.x, M.y - u.y);
+  if (d > 2.6){if (!u.dest || u.st !== 'march'){goTo(u, t % N + (Math.random() - .5) * .5, (t / N | 0) + (Math.random() - .5) * .5);} u.st = 'march'; u.fight = false; step(u, sp, dt); return true;}
+  u.path = null; u.dest = null; u.st = 'fight'; u.fight = true; u.face = Math.atan2(M.x - u.x, M.y - u.y);
+  u.thrust = (u.thrust || 0) + dt;
+  M.hp -= 5 * dt * (u.hero ? 3 * (HEROES[u.hero].str || 1) : 1) * (u.tr === 'brave' ? 1.2 : 1) * (godOn('ares') ? 1.25 : 1);
+  return true;
+}
+// galleys: out from the shipyard, round the beast, ramming; home again when it is over
+const galShip = g => SHIPS.find(s => s.kind === 'galley' && s.gid === g.id);
+function galleyBerth(g){const b = bById(g.yard); if (!b) return -1; return berthOf(b);}
+function sendGalleys(){
+  if (!smAlive()) return;
+  const P = SM(), docked = P.gal.filter(g => g.st === 'dock' && g.hp > 60);
+  if (!docked.length) return note('No triremes are ready at the shipyard', 'ui');
+  const crew = S.units.filter(u => u.kind === 'h' && !u.hh && !u.aboard && !u.shade && u.hp > maxHp(u) * .5 && !u.pitHero);
+  for (const g of docked){
+    g.st = 'out'; g.crew = [];
+    for (let k = 0; k < 2 && crew.length; k++){const u = crew.shift(); u.aboard = g.id; u.path = null; u.dest = null; u.smShore = 0; g.crew.push(u.id);}
+  }
+  note(`⚓ ${docked.length} trireme${docked.length > 1 ? 's row' : ' rows'} out to fight`, 'myth'); dirty.panel = true;
+}
+function sendShore(){
+  if (smShoreTile() < 0) return note('The beast is too far from your shore for spears', 'ui');
+  const hs = S.units.filter(u => u.kind === 'h' && !u.aboard && !u.pitHero && u.hp > 20);
+  for (const u of hs){u.smShore = 1; u.order = null;}
+  note(`🗡 ${hs.length} ${hs.length === 1 ? 'warrior runs' : 'warriors run'} down to the shore with spears`, 'myth'); dirty.panel = true;
+}
+function prayPoseidon(){
+  if (!smAlive() && !(S.sm && S.sm.warn)) return;
+  if (S.res.favour < 50) return note('A prayer to Poseidon costs 50 favour', 'ui');
+  S.res.favour -= 50;
+  if (S.sm.warn && !S.sm.m){S.sm.warn = null; note('🔱 Poseidon hears your prayer: the dark shape turns away into the deep', 'myth'); dirty.panel = true; return;}
+  smLeave('Poseidon hears your prayer, and calls his beast back into the deep. There is no trophy, but the sea is clear');
+}
+function smTick(dt){
+  if (!smOn()){return;}
+  const P = SM();
+  // the galleys, docked or at sea
+  for (let k = P.gal.length - 1; k >= 0; k--){
+    const g = P.gal[k];
+    let s = galShip(g);
+    if (!s){const br = galleyBerth(g); if (br < 0){P.gal.splice(k, 1); continue;} s = {kind:'galley', gid:g.id, x:br % N, y:br / N | 0, face:0, id:7000 + g.id, path:null, k:0, t:0, wait:0, sail:PATRONS[S.patron] ? PATRONS[S.patron].col : '#e8e0d0'}; SHIPS.push(s);}
+    if (s.sinking !== undefined) continue;
+    const crewU = (g.crew || []).map(id => S.units.find(u => u.id === id)).filter(Boolean);
+    for (const u of crewU){u.x = s.x; u.y = s.y;}
+    if (g.st === 'out' && !smAlive()) g.st = 'home';
+    const go = (tx, ty, spd) => {
+      // follow a sea path to the goal, recomputed now and then
+      s.rp = (s.rp || 0) - dt;
+      if (!s.path || s.rp <= 0){s.rp = 2.5; const from = Math.round(s.y) * N + Math.round(s.x); s.path = seaPath(S.ter[from] === 2 ? from : (galleyBerth(g) >= 0 ? galleyBerth(g) : from), j => Math.hypot(j % N - tx, (j / N | 0) - ty) < 1.2, 3000); s.k = 0;}
+      if (!s.path || s.k >= s.path.length){const d = Math.hypot(tx - s.x, ty - s.y); if (d > .05){s.x += (tx - s.x) / d * Math.min(d, spd * dt); s.y += (ty - s.y) / d * Math.min(d, spd * dt); s.face = Math.atan2(tx - s.x, ty - s.y);} return d < .2;}
+      const j = s.path[s.k], jx = j % N, jy = j / N | 0, d = Math.hypot(jx - s.x, jy - s.y);
+      if (d < .15) s.k++; else {s.x += (jx - s.x) / d * Math.min(d, spd * dt); s.y += (jy - s.y) / d * Math.min(d, spd * dt); const f = Math.atan2(jx - s.x, jy - s.y); let df = f - s.face; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; s.face += df * Math.min(1, dt * 4);}
+      return false;
+    };
+    if (g.st === 'dock'){
+      const br = galleyBerth(g); if (br >= 0){s.x = br % N + ((g.id % 3) - 1) * .3; s.y = br / N | 0;} g.hp = Math.min(220, g.hp + 4 * dt); g.ht = 0;
+    } else if (g.st === 'home'){
+      const br = galleyBerth(g);
+      g.ht = (g.ht || 0) + dt;
+      if (br < 0 || g.ht > 40 || go(br % N, br / N | 0, 1.1)){ // home, or towed in at last
+        g.st = 'dock'; s.path = null;
+        const b = bById(g.yard);
+        for (const u of crewU){u.aboard = 0; const d = b ? dryNear(b.x + .5, b.y + .5) : null; if (d){u.x = d[0]; u.y = d[1];} u.st = 'idle';}
+        g.crew = [];
+      }
+    } else if (g.st === 'out'){
+      const M = P.m, a = g.id * 2.1 + (s.ring || 0), rx = M.x + Math.sin(a) * 1.05, ry = M.y + Math.cos(a) * 1.05;
+      const dm = Math.hypot(M.x - s.x, M.y - s.y);
+      if (dm > 1.5) go(rx, ry, 1.2);
+      else {
+        // round and round the beast, ramming and spearing
+        s.ring = (s.ring || 0) + dt * .5;
+        const d = Math.hypot(rx - s.x, ry - s.y); if (d > .02){s.x += (rx - s.x) / d * Math.min(d, 1.2 * dt); s.y += (ry - s.y) / d * Math.min(d, 1.2 * dt);}
+        s.face = Math.atan2(M.x - s.x, M.y - s.y) + Math.PI / 2;
+        M.hp -= (16 + 12 * crewU.length) * dt;
+        s.fighting = 1;
+      }
+    }
+  }
+  if (!smAlive()){if (P.m && P.m.hp <= 0) smSlain(); return;}
+  const M = P.m, K = SEAMON[M.kind];
+  M.t += dt;
+  // the beast moves: the Kraken drifts round its lair, the Ketos roams the sea ways
+  const dT = Math.hypot(M.tx - M.x, M.ty - M.y);
+  if (dT < .1 || (M.rt = (M.rt || 0) - dt) <= 0){
+    M.rt = M.kind === 'kraken' ? 8 : 10;
+    for (let k = 0; k < 20; k++){
+      const r = M.kind === 'kraken' ? 1.5 : 6, x = M.hx + (Math.random() - .5) * 2 * r, y = M.hy + (Math.random() - .5) * 2 * r, tx = Math.round(x), ty = Math.round(y);
+      if (inb(tx, ty) && SEA_D && SEA_D[idx(tx, ty)] >= 2 && seaClear(x, y, .8) && seaRun(M.x, M.y, x, y, .6)){M.tx = x; M.ty = y; break;}
+    }
+  } else {const s = Math.min(dT, K.sp * dt); M.x += (M.tx - M.x) / dT * s; M.y += (M.ty - M.y) / dT * s; M.face = Math.atan2(M.tx - M.x, M.ty - M.y);}
+  // it seizes any ship that comes too close
+  for (const s of SHIPS){
+    if (s.sinking !== undefined || s.kind === 'galley' || Math.hypot(s.x - M.x, s.y - M.y) > 1.1) continue;
+    s.sinking = 0; s.cx = s.x; s.cy = s.y;
+    if (s.kind === 'exp' && S.isles && S.isles.exp){const I = isleOf(S.isles.exp.k); if (I) I.st = 'mist'; S.isles.exp = null; note(`🐙 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'} drags the expedition ship under`, 'bad');}
+    else if (s.kind === 'merchant') note(`🐙 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'} drags a merchant ship under`, 'bad');
+  }
+  // it strikes back: at a galley beside it, or at the spearmen on the shore
+  M.st = (M.st || 0) - dt;
+  const gals = P.gal.filter(g => g.st === 'out' && galShip(g) && Math.hypot(galShip(g).x - M.x, galShip(g).y - M.y) < 1.6);
+  if (gals.length){
+    const g = gals[Math.floor(M.t / 4) % gals.length]; g.hp -= K.dmg * dt; M.att = 1;
+    if (g.hp <= 0){
+      const s = galShip(g); if (s){s.sinking = 0; s.cx = s.x; s.cy = s.y;}
+      for (const id of g.crew || []){const u = S.units.find(v => v.id === id); if (u) killUnit(u, 'sea');}
+      P.gal.splice(P.gal.indexOf(g), 1);
+      note(`🌊 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'} smashes a trireme, and its crew is lost`, 'bad');
+    }
+  } else {
+    const shore = S.units.filter(u => u.smShore && u.st === 'fight' && Math.hypot(u.x - M.x, u.y - M.y) < 2.4);
+    if (shore.length){const u = shore[Math.floor(M.t / 3) % shore.length]; u.hp -= K.dmg * .35 * dt; M.att = 1; if (u.hp <= 0) killUnit(u, 'sea');}
+    else {M.att = 0; M.hp = Math.min(K.hp, M.hp + 2 * dt);}
+  }
+  // the waters round it cannot be crossed
+  const b2 = new Set();
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){const x = Math.round(M.x) + dx, y = Math.round(M.y) + dy; if (inb(x, y) && Math.hypot(x - M.x, y - M.y) < 2.6) b2.add(idx(x, y));}
+  SM_BLOCK = b2;
+  if (M.hp <= 0) smSlain();
+}
+// a merchantman bound for a harbour the beast guards is lost on the way in
+const smSinks = s => smAlive() && Math.hypot(s.x - S.sm.m.x, s.y - S.sm.m.y) < 6 && Math.random() < .5;
+function smHTML(){
+  if (!smOn() || !S.sm || !(S.sm.m || S.sm.warn)) return '';
+  const P = S.sm;
+  if (!P.m) return `<h3>🌊 A shape beneath the water</h3><p class="sub">Something vast circles off your shore and will rise next month. Build triremes at a shipyard, keep hoplites ready, or pray to Poseidon.</p><button class="act" data-sm="pray" ${S.res.favour >= 50 ? '' : 'disabled'}>Pray to Poseidon (50 favour)</button>`;
+  const M = P.m, K = SEAMON[M.kind], f = Math.max(0, M.hp / K.hp);
+  const ready = P.gal.filter(g => g.st === 'dock' && g.hp > 60).length, out = P.gal.filter(g => g.st === 'out').length;
+  const hs = S.units.filter(u => u.kind === 'h' && !u.aboard && !u.pitHero && u.hp > 20).length, shoreOK = smShoreTile() >= 0;
+  return `<h3>🐙 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'}</h3><div style="height:8px;border-radius:4px;background:#e6dccb;overflow:hidden;margin:4px 0"><div style="height:100%;width:${(f * 100).toFixed(0)}%;background:${f > .5 ? '#b8322a' : '#e0902a'}"></div></div>
+    <p class="sub">${Math.ceil(M.hp)} / ${K.hp}. It stops the fishing near it, sinks ships that come close and cuts the sea ways round it.${out ? ` ${out} trireme${out > 1 ? 's are' : ' is'} fighting it.` : ''}</p>
+    <button class="act dark" data-sm="gal" ${ready ? '' : 'disabled'}>Send triremes (${ready} ready)</button>${P.gal.length || S.blds.some(b => b.type === 'shipyard') ? '' : '<p class="why">Build a shipyard at a grown harbour to make triremes</p>'}
+    <button class="act dark" data-sm="shore" ${hs && shoreOK ? '' : 'disabled'}>Spears from the shore (${hs})</button>${shoreOK ? '' : '<p class="why">It is too far from your shore for spears</p>'}
+    <button class="act" data-sm="pray" ${S.res.favour >= 50 ? '' : 'disabled'}>Pray to Poseidon (50 favour): it leaves, but no trophy</button>`;
+}
+// the beasts, drawn
+function smRender(now){
+  if (!S || !S.sm || !smOn()) return;
+  const P = S.sm, T = calm ? 0 : lifeClock;
+  if (P.warn && !P.m){
+    vP.set(wx(P.warn.x), WATER_Y + .004, wx(P.warn.y)); if (inView(vP)){qY.identity(); const r = 1.3 + Math.sin(T * .8) * .15; vS.set(1, 1, 1); mBase.compose(vP, qY, vS); limb('shield', 0, 0, 0, 0, r, .002, r * .7, '#0a2a3a');}
+  }
+  if (!P.m) return;
+  const M = P.m, K = SEAMON[M.kind], X = wx(M.x), Z = wx(M.y), att = M.att ? 1 : 0;
+  vP.set(X, WATER_Y, Z); if (!inView(vP)) return;
+  if (M.kind === 'kraken'){
+    qY.setFromAxisAngle(yAxis, M.face || 0); mBase.compose(vP, qY, vS);
+    limb('abody', 0, -.05 + Math.sin(T * .7) * .03, 0, 0, .9, .55, .8, K.col);
+    for (const sx of [-1, 1]){limb('ahead', sx * .2, .12, .33, 0, .13, .13, .1, '#f0d040'); limb('ahead', sx * .2, .12, .38, 0, .06, .06, .04, '#101010');}
+    for (let t = 0; t < 8; t++){
+      const a0 = t / 8 * Math.PI * 2 + .2, reach = 1 + att * .35 * Math.max(0, Math.sin(T * 2.2 + t));
+      for (let s2 = 0; s2 < 15; s2++){
+        const q = s2 / 14, r = (.45 + q * 1.0) * reach, wave = Math.sin(T * 1.6 + t * 1.3 - q * 3) * .25 * q;
+        const h = Math.sin(q * Math.PI) * (.55 + .25 * Math.sin(T * 1.1 + t)) - .05;
+        const a = a0 + wave;
+        vP.set(X + Math.sin(a) * r, WATER_Y + h, Z + Math.cos(a) * r); qY.identity(); mBase.compose(vP, qY, vS);
+        const w = .2 * (1 - q * .72);
+        limb('abody', 0, 0, 0, 0, w, w, w, s2 % 3 ? K.col : K.col2);
+      }
+    }
+  } else {
+    // the Ketos: a head with gaping jaws and a fin, and coils rolling behind along its wake
+    const tr = SMV.trail; if (!tr.length || Math.hypot(tr[0][0] - M.x, tr[0][1] - M.y) > .12){tr.unshift([M.x, M.y]); if (tr.length > 40) tr.pop();}
+    const face = M.face || 0;
+    vP.set(X, WATER_Y + .25 + Math.sin(T * 1.5) * .05, Z); qY.setFromAxisAngle(yAxis, face); mBase.compose(vP, qY, vS);
+    limb('abody', 0, 0, 0, 0, .32, .3, .55, K.col);
+    limb('ahead', 0, -.04 - att * .06, .3, .3 + att * .4, .24, .1, .35, K.col2);
+    for (const sx of [-1, 1]){limb('ahead', sx * .12, .1, .15, 0, .07, .07, .05, '#f0d040'); limb('aleg', sx * .14, .12, -.05, 0, .25, .02, .12, K.col2, sx * .9);}
+    limb('aleg', 0, .32, -.1, -.3, .02, .28, .22, K.col2);
+    for (let c = 1; c <= 6; c++){
+      const p = tr.length > c * 4 ? tr[c * 4] : [M.x - Math.sin(face) * c * .4, M.y - Math.cos(face) * c * .4]; // behind the head, along its wake
+      const hump = .2 - c * .018 + Math.sin(T * 2 - c * .9) * .04;
+      vP.set(wx(p[0]), WATER_Y - .02, wx(p[1])); qY.setFromAxisAngle(yAxis, face); mBase.compose(vP, qY, vS);
+      limb('abody', 0, 0, 0, 0, .3 - c * .025, hump * 2, .36, c % 2 ? K.col : K.col2);
+      if (c % 2) limb('aleg', 0, hump * 1.8, 0, 0, .02, .14, .1, K.col2);
+    }
+  }
+  // its strength, above it
+  const f = Math.max(0, M.hp / K.hp);
+  vP.set(X, WATER_Y + 1.6, Z); qY.setFromAxisAngle(yAxis, yaw); mBase.compose(vP, qY, vS);
+  limb('tool', 0, 0, 0, 0, 1.2, .07, .02, '#2a2420'); limb('tool', -(1 - f) * .58, 0, .012, 0, 1.16 * f, .05, .02, f > .5 ? '#c4452b' : '#e0902a');
+  // the crews at the oars of the galleys
+  for (const g of P.gal){const s = galShip(g); if (!s || !s.g || g.st === 'dock' || s.sinking !== undefined) continue;
+    for (let k = 0; k < Math.min(2, (g.crew || []).length); k++) fig(s.g.position.x + Math.sin(s.face) * (k ? .2 : -.15), s.g.position.y + .08, s.g.position.z + Math.cos(s.face) * (k ? .2 : -.15), s.face + (s.fighting ? Math.PI / 2 : 0), 6000 + g.id * 3 + k, {aR:s.fighting ? -2.4 + Math.sin(T * 6 + k) * .4 : -.3, aL:-.5, sc:.62, cloth:'#b8322a'});}
+}
+// trophies at the harbour: the beak and the skull
+function smTrophies(add){
+  if (!S.sm || !S.sm.troph.length) return;
+  const b = S.blds.find(q => q.type === 'shipyard' && q.prog >= 1) || S.blds.find(q => (q.type === 'fishery' || q.type === 'lighthouse') && q.prog >= 1); if (!b) return;
+  let n = 0;
+  for (let r = 1; r <= 2 && n < S.sm.troph.length; r++) for (let dy = -r; dy <= r && n < S.sm.troph.length; dy++) for (let dx = -r; dx <= r && n < S.sm.troph.length; dx++){
+    const x = b.x + dx, y = b.y + dy; if (!inb(x, y)) continue; const i = idx(x, y);
+    if (S.ter[i] !== 0 || occ[i] >= 0 || roads.has(i) || deco.has(i) || i === P4T.great) continue;
+    const kind = S.sm.troph[n++], X = wx(x), Z = wx(y), h = top(i), keep = SNAPH; SNAPH = h;
+    add('prop', X, h - .02, Z, .34, .14, .34, 0, '#e8e2d4'); add('prop', X, h + .12, Z, .26, .05, .26, 0, '#f4efe4');
+    if (kind === 'kraken'){add('hay', X, h + .17, Z, .14, .34, .14, 0, '#2a2026'); add('hay', X + .04, h + .17, Z + .03, .09, .2, .09, .5, '#3a2a30');}
+    else {add('sheep', X, h + .26, Z, .22, .14, .3, .4, '#f2ece0'); add('sheep', X, h + .22, Z + .14, .14, .07, .16, .4, '#e8e0d0'); for (const s of [-1, 1]) add('sheep', X + s * .07, h + .3, Z + .05, .05, .05, .05, 0, '#2a2420');}
+    LIGHTS.push([X, h + .02, Z, .4, 0]);
+    SNAPH = keep;
+  }
+}
+// ================= healing you can see, and plague with a quarantine choice =================
+const healB = () => S.blds.find(b => b.type === 'asclepion' && b.prog >= 1 && workersOf(b).length);
+const patientsAt = b => b ? S.units.filter(u => u.st === 'heal' && !u.moving && !u.aboard && Math.hypot(u.x - b.x, u.y - (b.y + .5)) < 1.3) : [];
+function plagueStart(){
+  if (!S || S.tut || sb() || pitOn()) return;
+  const cnt = {}; for (const u of S.units) if (u.sick){const r = S.reg[tileOf(u)]; if (r >= 0 && S.regions[r].owned) cnt[r] = (cnt[r] || 0) + 1;}
+  const reg = +(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] ?? (oikos() ? oikos().reg : -1));
+  if (reg < 0) return;
+  S.plague = {reg, until:Math.floor(S.month) + 2, q:false};
+  if (!S.event){S.event = {id:'quarantine', until:S.month + 1}; note(`Plague broke out in ${S.regions[reg].name}: close it off, or keep it open? A choice awaits`, 'bad', S.regions[reg].c); showOmen();}
+}
+function plagueMonthly(){
+  const P = S.plague; if (!P) return;
+  if (Math.floor(S.month) >= P.until){S.plague = null; note('The plague has passed', 'myth'); dirty.stat = true; return;}
+  // the sickness spreads among the healthy: far less behind a quarantine, less with an Asclepion and Circe's herbs
+  const k = .1 * (P.q ? .3 : 1) * (healB() ? .8 : 1) * (isleOn('aiaia') ? .6 : 1) * (tech('medicine') ? .6 : 1);
+  let n = 0; for (const u of S.units) if (u.kind !== 's' && !u.hero && !u.hh && !u.sick && !u.shade && Math.random() < k * (u.tr === 'frail' ? 2 : 1)){u.sick = 1; n++;}
+  if (n) note(`The plague spreads: ${n} more fall sick`, 'bad');
+}
+const quarantined = b => !!(S.plague && S.plague.q && S.plague.until > S.month && b.reg === S.plague.reg);
+// the patients lie on cots before the Asclepion, and a healer goes from one to the next
+function healRender(now){
+  const hb = healB(); if (!hb) return;
+  const ps = patientsAt(hb); if (!ps.length) return;
+  const T = calm ? 0 : lifeClock;
+  for (const u of ps){
+    const X = wx(u.x), Z = wx(u.y), h = topAt(u.x, u.y);
+    vP.set(X, h, Z); if (!inView(vP)) continue; qY.identity(); mBase.compose(vP, qY, vS);
+    limb('hull', 0, .05, 0, 0, .2, .03, .46, '#e8dcc0'); for (const [x2, z2] of [[-.08, -.2], [.08, -.2], [-.08, .2], [.08, .2]]) limb('tool', x2, .02, z2, 0, .02, .05, .02, '#7a5a3a');
+    fig(X, h + .07, Z, 0, u.id, {pose:'lie', sc:.82, cloth:'#d8e0c8', aR:.15, aL:-.15});
+  }
+  // the healer, in white with a staff, kneels by each in turn
+  const per = 4, k = Math.floor(T / per) % ps.length, k2 = (k + ps.length - 1) % ps.length, q = Math.min(1, (T % per) / 1.2);
+  const a = ps[k2], b = ps[k], hx = a.x + (b.x - a.x) * q + .3, hy = a.y + (b.y - a.y) * q + .15;
+  const walk = q < 1 && !calm;
+  fig(wx(hx), topAt(hx, hy), wx(hy), Math.atan2(b.x - hx, b.y - hy), 4400 + hb.id, {legs:walk ? Math.sin(T * 6) * .4 : 0, lean:walk ? 0 : .55, aR:walk ? -.3 : -1.2 + Math.sin(T * 2) * .2, aL:-.6, cloth:'#f6f4ee'});
+  const [hx2, hy2, hz2] = hand(-.6, -1); limb('tool', hx2, hy2 + .12, hz2, 0, .015, .5, .015, '#8a6a1e');
+}
+// the Asclepion's sacred snakes, more of them as it grows
+function asclepionSnakes(g, b){
+  if (b.type !== 'asclepion' || b.prog < 1) return;
+  for (let k = 0; k < 1 + (b.lvl || 0); k++){
+    const x = .22 - k * .22, z = .44;
+    for (let r = 0; r < 3; r++) P(g, GEO.ring, '#3f7a3a', x, .02 + r * .022, z, .11 - r * .025, .11 - r * .025, .16 - r * .03, 0, Math.PI / 2);
+    P(g, GEO.sph, '#4f8a42', x + .02, .1, z + .02, .035, .03, .045);
+  }
+}
+
+// ================= night markets, and the Festival of Lamps =================
+const nightMarket = b => b.type === 'agora' && b.prog >= 1 && !S.tut && !pitOn() && (season() === 1 || season() === 2) && b.reg >= 0 && distStage(b.reg) >= 2;
+const lampsOn = () => !!(S && S.lamps > S.month && !pitOn());
+function lampFestival(){
+  if (lampsOn() || S.festival > 0) return;
+  if (!sb() && (S.res.food < 60 || S.res.coins < 20)) return note('The Festival of Lamps needs 60 food and 20 drachmae', 'ui');
+  if (!sb()){S.res.food -= 60; S.res.coins -= 20;}
+  S.lamps = S.month + 1; gainFame(10); boon(2, 1, 'Festival of Lamps');
+  const o = oikos(); if (o) celebrate(idx(o.x, o.y), 'lamps');
+  note('🏮 The Festival of Lamps! Lanterns hang over every street, lamps float on the harbour, and at night the young run the torch race. +10 fame, +2 happiness for a month', 'myth');
+  dirty.stat = dirty.panel = true; sfx('complete');
+}
+// lanterns strung over a street: a pair of poles, a cord, and paper lamps of many colours
+function lanternString(add, X, Z, h, i, k0){
+  const keep = SNAPH; SNAPH = h;
+  const d = hash(i, k0) > .5 ? 1 : -1, cols = ['#e8402a', '#f0a02a', '#f4d03a', '#e86a8a', '#ffffff'];
+  for (const e of [-1, 1]) add('prop', X + e * .38, h, Z + e * .38 * d, .025, .6, .025, 0, '#6a4a30');
+  add('prop', X, h + .55, Z, .01, .01, 1.08, d > 0 ? -Math.PI / 4 : Math.PI / 4, '#e8dcc0');
+  for (let k = 0; k < 4; k++){const u = -.27 + k * .18; add('sheep', X + u, h + .5 - Math.cos(u * 3) * .03, Z + u * d, .06, .075, .06, 0, cols[(k + i) % cols.length]);}
+  LIGHTS.push([X, h + .48, Z, .45, 0]);
+  SNAPH = keep;
+}
+function lampTiles(add){
+  // the night markets round the grown agoras in summer and autumn
+  for (const b of S.blds){
+    if (!nightMarket(b) || !known(idx(b.x, b.y))) continue;
+    let n = 0;
+    for (const [dx, dy] of D8){const x = b.x + dx, y = b.y + dy; if (!inb(x, y) || n >= 3) continue; const i = idx(x, y); if (occ[i] >= 0 || S.ter[i] >= 2 || !(roads.has(i) || !deco.has(i))) continue; lanternString(add, wx(x), wx(y), top(i), i, 1801); n++;}
+  }
+  // the Festival of Lamps: lanterns over the streets
+  if (lampsOn()) for (const i of roads) if (hash(i, 1803) < .4 && known(i)) lanternString(add, wx(i % N), wx(i / N | 0), top(i), i, 1805);
+}
+function lampLife(dt, night){
+  if (!S || pitOn() || TART) return;
+  const count = k => P3F.filter(f => f.kind === k).length;
+  if (!night) return;
+  // strollers at the night market
+  const ms = S.blds.filter(b => nightMarket(b) && Math.abs(b.x - (target.x + N / 2)) < 14 && Math.abs(b.y - (target.z + N / 2)) < 14);
+  if (ms.length && count('stroll') < 6 && Math.random() < dt * 2){
+    const b = ms[Math.random() * ms.length | 0], a = Math.random() * 6.28;
+    P3F.push({kind:'stroll', cx:b.x, cy:b.y + .5, a, r:.9 + Math.random() * .6, x:b.x, y:b.y, t:0, life:30 + Math.random() * 20, id:5100 + (Math.random() * 900 | 0), dir:Math.random() < .5 ? 1 : -1, carry:Math.random() < .5});
+  }
+  // the torch race of the Festival of Lamps
+  if (lampsOn() && !count('relay')){
+    const o = S.blds.find(b => b.type === 'agora' && b.prog >= 1) || oikos();
+    if (o){
+      const starts = []; for (let dy = -3; dy <= 4; dy++) for (let dx = -3; dx <= 4; dx++){const x = o.x + dx, y = o.y + dy; if (inb(x, y) && streetOK(idx(x, y))) starts.push(idx(x, y));}
+      let path = [];
+      for (let tr = 0; tr < 16 && starts.length; tr++){const st = starts[Math.random() * starts.length | 0], p2 = [st], seen = new Set([st]); while (p2.length < 18){const j = streetNext(p2[p2.length - 1], j2 => seen.has(j2)); if (j < 0) break; p2.push(j); seen.add(j);} if (p2.length > path.length) path = p2;}
+      if (path.length >= 6) P3F.push({kind:'relay', path, t:0, life:1e9});
+    }
+  }
+}
+function lampRender(now){
+  if (!S || pitOn() || TART) return;
+  const T = calm ? 0 : lifeClock, night = NIGHT > .3;
+  for (const f of P3F){
+    if (f.kind === 'stroll'){
+      const a = f.a + f.dir * f.t * .12, x = f.cx + Math.cos(a) * f.r, y = f.cy + Math.sin(a) * f.r * .8;
+      const t = Math.round(x) + Math.round(y) * N; if (!inb(Math.round(x), Math.round(y)) || S.ter[t] >= 2 || occ[t] >= 0) continue;
+      const fade = Math.max(.01, Math.min(1, f.t / 1.2, (f.life - f.t) / 1.2)), w = calm ? 0 : Math.sin(T * 5 + f.id);
+      fig(wx(x), topAt(x, y), wx(y), a + f.dir * Math.PI / 2, f.id, {legs:w * .4, aR:f.carry ? -.9 : w * .3, aL:-w * .3, sc:.86 * fade});
+      if (f.carry){const [hx, hy, hz] = hand(-.9, 1); limb('carry', hx, hy - .05, hz, 0, .06, .08, .06, '#c8a86a');}
+    } else if (f.kind === 'relay' && night && lampsOn()){
+      const L = f.path.length - 1, at = s => {s = Math.max(0, Math.min(L, s)); const a = Math.floor(s), b = Math.min(L, a + 1), q = s - a; return [(f.path[a] % N) * (1 - q) + (f.path[b] % N) * q, ((f.path[a] / N) | 0) * (1 - q) + ((f.path[b] / N) | 0) * q];};
+      for (let q = 0; q < 3; q++){
+        const sp = 1.1 + q * .12, cyc = (T * sp + q * 1.7) % (L * 2), u = cyc < L ? cyc : L * 2 - cyc, dir = cyc < L ? 1 : -1;
+        const [x, y] = at(u), [x2, y2] = at(u + dir * .1), X = wx(x + (q - 1) * .15), Z = wx(y + (q - 1) * .12), h = topAt(x, y), face = Math.atan2(x2 - x, y2 - y), st = calm ? 0 : Math.sin(T * 12 + q * 2);
+        fig(X, h + Math.abs(st) * .02, Z, face, 7700 + q * 11, {legs:st * .8, aR:-2.7, aL:-st * .8, lean:.2, sc:.8, cloth:['#f4efe4', '#3a7ab8', '#c8402a'][q]});
+        const [hx, hy, hz] = hand(-2.7, 1); limb('tool', hx, hy + .05, hz, 0, .014, .13, .014, '#6a4a30');
+        const fl = calm ? 1 : .8 + .2 * Math.sin(now * .03 + q * 3); limb('tool', hx, hy + .15, hz, 0, .035 * fl, .06 * fl, .035 * fl, '#ffb43a');
+        DYNL.push([X + Math.cos(face) * .07, h + .74, Z - Math.sin(face) * .07, .55, h + .01, 1]);
+      }
+    }
+  }
+  // lamps floating on the harbour water during the festival
+  if (lampsOn() && night){
+    let n = 0;
+    for (const b of S.blds){
+      if (b.type !== 'fishery' || b.prog < 1 || n >= 3) continue; n++;
+      for (let k = 0; k < 10; k++){
+        const a = k * .63 + b.id, r = 1 + (k % 4) * .35 + Math.sin(T * .1 + k) * .15, x = b.x + Math.cos(a + T * .02) * r, y = b.y + Math.sin(a + T * .02) * r;
+        const tx = Math.round(x), ty = Math.round(y); if (!inb(tx, ty) || S.ter[idx(tx, ty)] !== 2) continue;
+        vP.set(wx(x), WATER_Y + .01 + (calm ? 0 : Math.sin(T * 1.3 + k) * .01), wx(y)); if (!inView(vP)) continue; qY.identity(); mBase.compose(vP, qY, vS);
+        limb('tool', 0, .015, 0, 0, .05, .03, .05, '#f0d8a8'); limb('tool', 0, .045, 0, 0, .02, .03, .02, '#ffcf6a');
+        if (k % 3 === 0) DYNL.push([wx(x), WATER_Y + .06, wx(y), .35, WATER_Y + .012, 0]);
+      }
+    }
+  }
+}
 function renderLife(now){
   renderBars();
   for (const a of HERD) animal(a, now);
@@ -9117,7 +9547,7 @@ function renderLife(now){
     limb('hair', 0, .455, -.012, 0, .14, .1, .14, HAIR[(f.id >> 2) % 4]);
   }
   drawScenes(now);
-  p3Render(now); p4Render(now);
+  p3Render(now); p4Render(now); smRender(now); healRender(now); lampRender(now);
 }
 
 // where a road meets a river it builds its own bridge: timber at first, stone arches once the land flourishes or masons know ashlar
@@ -9470,7 +9900,7 @@ function rebuildStatic(){
     }
     setInst(M[name], n[name]++, ...a);
   };
-  p4Pre(add);
+  p4Pre(add); smTrophies(add); lampTiles(add);
   if (S.isle === 'hyperborea' && SEA_D) for (let i = 0; i < N * N; i++){
     if (S.ter[i] !== 2 || SEA_D[i] < 1 || SEA_D[i] > 4 || hash(i, 33) > (sn === 3 ? .3 : .12)) continue;
     const s2 = .35 + hash(i, 34) * .45;
@@ -10123,6 +10553,17 @@ function makeBuilding0(b){
     }
     amphorae(g, -.3, .28, 4);
     P(g, GEO.box, 'wood#8a6a4a', -.2, .05, .03, .1, .16, .01);
+  } else if (t === 'shipyard'){
+    // a long open shed on posts over a stone slipway, and a hull on the stocks inside
+    const s = sub(g, 0, 0, 0, seaSide(b));
+    P(s, GEO.box, 'stone#c8bea8', 0, -.06, .08, .5, .08, 1.02);
+    for (const x of [-.3, .3]) for (const z of [-.36, 0, .36]) P(s, GEO.cyl6, 'wood', x, 0, z, .045, .46, .045);
+    P(s, GEO.gable, 'roof', 0, .46, 0, .82, .2, .92);
+    for (const z of [-.25, 0, .25]) P(s, GEO.box, 'wood#5a4030', 0, 0, z, .24, .06, .05);
+    P(s, GEO.hull, 'wood#8a5a36', 0, .2, 0, .24, .22, .74);
+    for (let k = 0; k < 5; k++) P(s, GEO.box, 'wood#6a4630', 0, .2, -.28 + k * .14, .26, .012, .02);
+    P(s, GEO.cone6, '#8a7a5a', 0, .12, .44, .05, .16, .05, 0, Math.PI / 2);
+    amphorae(g, -.42, -.42, 2);
   } else if (t === 'asclepion'){
     temple(g, .52, .58, 3, 4, .36, '#3fa98a', 'roof', 2);
     P(g, GEO.box, 'marble', .38, 0, .36, .16, .04, .16);
@@ -10327,7 +10768,7 @@ function makeBuilding0(b){
     scaffold(g, b.prog, siteH);
   }
   if (!site && ERA === 2) acroteria(g);
-  if (!site) gableSigns(g, b);
+  if (!site){gableSigns(g, b); asclepionSnakes(g, b);}
   if (!site && ((b.wear || 0) >= .35 || b.fix > 0)) wearParts(g, b);
   if (b.dmg){
     P(g, GEO.box, '#5a524a', .2, .02, .32, .14, .06, .12, .5);
@@ -10983,7 +11424,9 @@ function renderUnits(now){
   for (const [n] of LIVE) cnt[n] = 0;
   if (PROCS.length) drawProcs(now);
   drawPilgrims(now);
+  const PT = new Set(patientsAt(healB())); // patients are drawn lying on their cots
   for (const u of S.units){
+    if (u.aboard || PT.has(u)) continue;
     const t = tileOf(u);
     if (S.reg[t] >= 0 && !known(t)) continue;
     const b = u.job ? bById(u.job) : null;
@@ -11501,7 +11944,8 @@ function seaLife(dt){
     // summer brings the jellyfish into the shallows
     if (season() === 1 && Math.random() < .3 && SEALIFE.filter(s => s.kind === 'jelly').length < 3){const p = seaSpot(1, 4, false, SEA_R.jelly); if (p) SEALIFE.push({kind:'jelly', x:p[0], y:p[1], a:Math.random() * 6.28, t:0, life:40, seed:Math.random() * 9, n:4 + (Math.random() * 5 | 0)});}
   }
-  skyLife(dt); p3Life(dt); p4Life(dt);
+  skyLife(dt); p3Life(dt); p4Life(dt); lampLife(dt, isNight());
+  if (!lampsOn()) for (let k = P3F.length - 1; k >= 0; k--) if (P3F[k].kind === 'relay') P3F.splice(k, 1);
   // boats leave a widening V of foam behind them
   for (const sh of SHIPS){
     if (!sh.g || sh.wait > 0 || sh.hold || sh.sinking !== undefined) continue;
@@ -12514,7 +12958,7 @@ function shipTick(){
 function fishingBoats(){
   // a boat for every fishery with fishers: out at dawn and home at dusk; from the bigger harbours a lantern boat goes out by night
   const cyc = S.dayCycle !== false && !nyxOn(), want = new Map();
-  for (const b of S.blds) if (b.type === 'fishery' && b.prog >= 1 && S.units.some(u => u.job === b.id && (cyc || u.st === 'work'))){
+  for (const b of S.blds) if (b.type === 'fishery' && b.prog >= 1 && !smNear(b.x, b.y, 6) && S.units.some(u => u.job === b.id && (cyc || u.st === 'work'))){
     want.set(b.id + ':d', b);
     if (cyc && (b.id % 2 === 0 || harbourStage(b.reg) >= 2)) want.set(b.id + ':n', b);
   }
@@ -12547,6 +12991,7 @@ function stepShips(dt){
     if (s.wait > 0){s.wait -= dt; continue;}
     if (s.hold){if (boatHold(s)) continue; s.hold = 0;}
     if (s.sinking !== undefined){s.sinking += dt; if (s.sinking > 5){removeShip(s); SHIPS.splice(k, 1);} continue;}
+    if (s.kind === 'galley') continue; // the galleys row themselves
     const sp = s.kind === 'boat' ? .7 : s.pass ? .9 : 1.1;
     s.t += dt * sp;
     while (s.t >= 1 && s.k < s.path.length - 1){s.t -= 1; s.k++;}
@@ -12560,6 +13005,7 @@ function stepShips(dt){
       }
       if (s.kind === 'exp'){s.wait = 1e9; continue;} // at anchor off the isle
       if (s.kind === 'merchant'){
+        if (s.state === 'in' && smSinks(s)){s.sinking = 0; s.cx = s.x; s.cy = s.y; note('🐙 A merchant ship is dragged under on its way into harbour', 'bad'); continue;}
         if (s.state === 'in'){s.state = 'out'; s.wait = 9; s.path = s.path.slice().reverse(); s.k = 0; s.t = 0; payTrade(s);}
         else {removeShip(s); SHIPS.splice(k, 1);}
       } else {s.state = s.state === 'out' ? 'in' : 'out'; s.wait = s.state === 'in' ? 7 : 4; if (s.key && S.dayCycle !== false && !nyxOn()){s.hold = 1; s.wait = 1;} s.path = s.path.slice().reverse(); s.k = 0; s.t = 0;}
@@ -12575,6 +13021,17 @@ function stepShips(dt){
 }
 function makeShip(s){
   const g = new THREE.Group();
+  if (s.kind === 'galley'){
+    // a trireme: long and low, a bronze ram, three banks of oars, an eye on the bow
+    P(g, GEO.hull, 'wood#5a3a26', 0, .06, 0, .3, .2, 1.3);
+    P(g, GEO.box, 'wood#7a5236', 0, .06, 0, .26, .03, 1.15);
+    P(g, GEO.cone6, '#b08a3a', 0, .02, .72, .05, .2, .05, 0, Math.PI / 2);
+    for (const sx of [-1, 1]){for (let k = 0; k < 7; k++) P(g, GEO.box, 'wood', sx * .2, .04, -.42 + k * .14, .3, .01, .015, 0, 0, sx * .5); P(g, GEO.sph, '#f4efe4', sx * .13, .1, .6, .045, .035, .02); P(g, GEO.sph, '#1b1b1b', sx * .135, .1, .61, .022, .022, .015);}
+    P(g, GEO.cyl6, 'wood', 0, .08, .05, .025, .7, .025);
+    P(g, GEO.box, s.sail, 0, .3, .07, .5, .38, .012);
+    P(g, GEO.box, 'wood#5a3a26', 0, .06, -.62, .1, .22, .08, 0, -.4);
+    const out = mergeGroup(g); scene.add(out); return out;
+  }
   if (s.kind === 'merchant' || s.kind === 'exp'){
     P(g, GEO.hull, 'wood#7a4a2a', 0, .02, 0, .42, .3, 1.25);
     P(g, GEO.box, 'wood#9a6a42', 0, .14, 0, .34, .03, 1.0);
@@ -12839,7 +13296,7 @@ function renderCit(){
   const pas = (u.pa || []).map(personById).filter(Boolean);
   const kids = [...S.units.filter(v => v.nm && (v.pa || []).includes(u.id)), ...Object.entries(S.dead || {}).filter(([, v]) => (v.pa || []).includes(u.id)).map(([k, v]) => ({...v, id:+k, dead:true}))];
   let t = `<div class="phead"><h2>${esc(u.nm)}</h2><button class="pclose" id="citX" aria-label="Close">✕</button></div>`;
-  t += `<p class="sub">${ageTxt(u)} · ${esc(roleOf(u))}</p><p><span class="tr">${esc(T.n)}</span> ${esc(T.d)}</p>`;
+  t += `<p class="sub">${ageTxt(u)} · ${esc(roleOf(u))}</p>${u.sick && !u.dead ? `<p class="sub" style="color:#6a8a3a">Unwell, and resting ${healB() ? 'at the Asclepion' : 'at the oikos'}</p>` : ''}<p><span class="tr">${esc(T.n)}</span> ${esc(T.d)}</p>`;
   if (h) t += `<p><b>Home:</b> ${esc(B[h.type].name)} in ${esc(S.regions[h.reg].name)}</p>`;
   if (pas.length) t += `<p><b>${u.fem ? 'Daughter' : 'Son'} of</b> ${pas.map(v => cl(v.id, v.nm, v.dead)).join(' and ')}</p>`;
   if (kids.length) t += `<p><b>Children:</b> ${kids.map(v => cl(v.id, v.nm, v.dead)).join(', ')}</p>`;
@@ -13257,7 +13714,7 @@ function setBuild(t){
 $('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}: ${esc(B[t].desc || '')}"><kbd class="hk" aria-hidden="true"></kbd><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
 $('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
 function hotkeys(){const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden); vis.forEach((b, i) => {const k = b.querySelector('.hk'); if (k) k.textContent = i < 10 ? String((i + 1) % 10) : '';});}
-function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !TUT_TYPES.has(b.dataset.t) : d.not && S && d.not.includes(S.patron) ? true : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
+function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !TUT_TYPES.has(b.dataset.t) : d.not && S && d.not.includes(S.patron) ? true : b.dataset.t === 'shipyard' ? !(S && smOn() && (S.blds.some(q => q.type === 'shipyard') || (S.sm && (S.sm.m || S.sm.warn || S.sm.troph.length)) || S.regions.some(R => R.owned && R.coastal && harbourStage(R.id) >= 3))) : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
 let lastRes = '';
 function updateTop(){
   const f = flows(), H = happySum(happiness()), pop = people().length, cp = cap();
@@ -13376,6 +13833,8 @@ function renderPanel0(){
       const c = upCost(b), nm = UP[b.type][b.lvl || 0];
       h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+50% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
     }
+    if (b.type === 'shipyard' && b.prog >= 1){const gs = (S.sm ? S.sm.gal : []).filter(g => g.yard === b.id), ok = !b.tri && gs.length < 3 && (sb() || (S.res.wood >= 80 && S.res.coins >= 30));
+      h += `<h3>Triremes</h3><p class="sub">${gs.length ? gs.map(g => `⚓ ${g.st === 'dock' ? 'in harbour' : g.st === 'out' ? 'at sea, fighting' : 'rowing home'} (${Math.round(g.hp / 2.2)}%)`).join(' · ') : 'None yet.'}${b.tri ? ' One is on the slipway, ready next month.' : ''} Each carries two of your hoplites when it sails against a sea monster.</p><button class="act" id="tri" ${ok ? '' : 'disabled'}>Build a trireme (80 wood, 30 drachmae)</button>`;}
     if (b.type === 'shrine' && b.prog >= 1 && !S.tut) h += `<h3>${b.ded ? 'Rededicate (30 favour)' : 'Dedicate this shrine'}</h3><div class="pick sbpace ded">${Object.entries(DEDIC).filter(([k]) => k !== b.ded).map(([k, D]) => `<button data-ded="${k}" title="${esc(D.d)}${godRel(k, GOD_RIVAL).length ? '. ' + godRel(k, GOD_RIVAL).map(godName).join(' and ') + ' will be jealous' : ''}">${D.icon} ${esc(D.n)}</button>`).join('')}</div><p class="sub" style="font-size:12px">Gods have feelings for each other. ♥ ${GOD_LOVE.map(p => p.map(godName).join('–')).join(', ')} · ⚔ ${GOD_RIVAL.map(p => p.map(godName).join('–')).join(', ')}</p>`;
     if (b.dmg) h += `<button class="act" id="repair" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair (20 wood)</button>`;
     if (WEARS(b) && !b.dmg && !(b.fix > 0) && (b.wear || 0) >= .1 && !S.tut){const c = fixCost(b); h += `<button class="act" id="mend" ${costOk(c) ? '' : 'disabled'}>Mend the wear now (${c.wood} wood, ${c.stone} stone)</button>`;}
@@ -13388,6 +13847,7 @@ function renderPanel0(){
     if ($('mend')) $('mend').onclick = () => {startFix(b); renderPanel();};
     if ($('fixPri')) $('fixPri').onclick = () => {b.fixPri = !b.fixPri; if (b.fixPri) b.fixSkip = false; sfx('click'); renderPanel();};
     if ($('fixSkip')) $('fixSkip').onclick = () => {b.fixSkip = !b.fixSkip; if (b.fixSkip) b.fixPri = false; sfx('click'); renderPanel();};
+    if ($('tri')) $('tri').onclick = () => {const gs = (S.sm ? S.sm.gal : []).filter(g => g.yard === b.id); if (b.tri || gs.length >= 3) return; if (!sb()){if (S.res.wood < 80 || S.res.coins < 30) return; S.res.wood -= 80; S.res.coins -= 30;} SM(); b.tri = Math.floor(S.month) + 1; sfx('complete'); renderPanel();};
     p.querySelectorAll('[data-ded]').forEach(x => x.onclick = () => {dedicate(b, x.dataset.ded); renderPanel();});
     if ($('upgrade')) $('upgrade').onclick = () => {upgrade(b); renderPanel();};
     if ($('demolish')) $('demolish').onclick = e => {if (e.target.dataset.arm){demolish(b); renderPanel();} else {e.target.dataset.arm = 1; e.target.textContent = 'Click again to demolish';}};
@@ -13531,7 +13991,7 @@ function renderPanel0(){
   else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
     + goal('Wonder', wonder ? wonder.prog : 0, 1, wonder ? `${Math.floor(wonder.prog * 100)}%` : 'not begun') + goal('Labours of Heracles', done, legends.length || 1, `${done} / ${legends.length}`);
   if (!isTitan()){const ng = nextGames(), L = S.olyLast; h += `<p class="sub">🏛 The next Olympic Games: summer of year ${1 + Math.floor(ng / 12)}${L ? `. Last time (year ${L.year}), ${L.res.filter(r => r[1]).length} wreath${L.res.filter(r => r[1]).length === 1 ? '' : 's'}` : ''}.${stadiumOf() ? '' : ' A stadium trains champions, and lets you host.'}</p>`;}
-  h += godsMoodHTML() + islesHTML();
+  h += smHTML() + godsMoodHTML() + islesHTML();
   const f = flows(), s = season(), m = S.month % 12, tips = [];
   if (!S.blds.some(b => b.type === 'woodcutter')) tips.push('Build a woodcutter. Wood builds everything and warms you in winter.');
   if (!S.blds.some(b => b.type === 'farm' || b.type === 'fishery')) tips.push(S.auto !== false ? 'Build a farm or fishery. Idle villagers will take the work.' : 'Build a farm or fishery, then add workers with the + button.');
@@ -13549,6 +14009,7 @@ function renderPanel0(){
   if (!pitOn()) h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="autoJobs" ${S.auto !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e;margin:0"> Villagers take open jobs on their own</label>`;
   if (!pitOn()) h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="autoFix" ${S.autoFix !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e"> Builders mend worn buildings on their own</label>`;
   if (!pitOn() && S.autoFix !== false) h += `<div style="display:flex;align-items:center;gap:8px;margin:6px 0 0 28px;font-size:13px">Keep in reserve <button class="clink" id="resMinus" aria-label="Less in reserve" style="text-decoration:none;font-weight:800;font-size:18px">−</button><b>${fixReserve()}</b><button class="clink" id="resPlus" aria-label="More in reserve" style="text-decoration:none;font-weight:800;font-size:18px">+</button> wood and stone</div>`;
+  if (!pitOn()) h += `<button class="act" id="lampFest" ${!lampsOn() && !S.festival && (sb() || (S.res.food >= 60 && S.res.coins >= 20)) ? '' : 'disabled'}>${lampsOn() ? 'The Festival of Lamps is under way' : 'Festival of Lamps (60 food, 20 drachmae)'}</button>`;
   if (!pitOn()) h += `<button class="act" id="fest" ${S.res.food >= 100 && !S.festival ? '' : 'disabled'}>${S.festival ? 'Festival under way' : 'Hold a festival (100 food)'}</button>`;
   {const ps = S.units.filter(u => u.nm && !u.hero && !u.hh).sort((a, b) => a.nm.localeCompare(b.nm));
     if (ps.length) h += `<details class="citlist" ${citOpen ? 'open' : ''}><summary>Everyone (${ps.length})</summary>${ps.map(u => `<button class="citrow" data-cit="${u.id}"><b>${esc(u.nm)}</b><span>${ageOf(u)} · ${esc(roleOf(u))}</span></button>`).join('')}</details>`;}
@@ -13556,6 +14017,7 @@ function renderPanel0(){
   h += '<h3>Spirits</h3>' + facts(Object.entries(hp).map(([k, v]) => [`${k} ${v > 0 ? '+' : ''}${v}`, v > 0 ? 'good' : v < 0 ? 'danger' : '']));
   setPH(p, h);
   if ($('fest')) $('fest').onclick = () => {festival(); renderPanel();};
+  if ($('lampFest')) $('lampFest').onclick = () => {lampFestival(); renderPanel();};
   p.querySelectorAll('[data-cit]').forEach(b => b.onclick = () => showCitizen(+b.dataset.cit));
   {const dt2 = p.querySelector('.citlist'); if (dt2) dt2.ontoggle = () => {citOpen = dt2.open;};}
   p.querySelectorAll('.mkt button').forEach(b => b.onclick = () => {trade(b.dataset.mk, 20, b.dataset.sell === '1'); renderPanel();});
@@ -13563,6 +14025,7 @@ function renderPanel0(){
   bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
   if ($('autoFix')) $('autoFix').onchange = e => {S.autoFix = e.target.checked; renderPanel();};
+  document.querySelectorAll('[data-sm]').forEach(x => x.onclick = () => {const k = x.dataset.sm; if (k === 'gal') sendGalleys(); else if (k === 'shore') sendShore(); else prayPoseidon(); renderPanel();});
   document.querySelectorAll('[data-exped]').forEach(x => x.onclick = () => {expedition(x.dataset.exped); renderPanel();});
   document.querySelectorAll('[data-ipow]').forEach(x => x.onclick = () => {islePower(x.dataset.ipow); renderPanel();});
   document.querySelectorAll('[data-offer]').forEach(x => x.onclick = () => {godOffer(x.dataset.offer); renderPanel();});
@@ -13803,6 +14266,8 @@ function afterLoad(){
   refreshBuildBar();
   if (pitOn() && S.pit && S.pit.v !== 2 && regTiles) pitInit(); // a pit from before it learned to breathe
   if (pitOn() && S.pit) pitReveal();
+  if (S.sm){for (const g of S.sm.gal){g.st = 'dock'; g.crew = [];} SM_BLOCK = new Set();}
+  for (const u of S.units){u.aboard = 0; u.smShore = 0; const t = tileOf(u); if (S.ter[t] === 2 && !walk(t)){const d = dryNear(u.x, u.y); if (d){u.x = d[0]; u.y = d[1];}}}
 }
 function encode(id, name){
   const o = oikos(), R = o ? S.regions[o.reg] : null;
@@ -13984,7 +14449,7 @@ function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   resize(); if (S){updateTop(); renderPanel();}
-  window.__hf = {get S(){return S;}, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, genIsles, isleOf, isleOn, expedition, islesMonthly, islesTick, islePower, isleLane, get LANE_T(){return LANE_T;}, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, godGain, godOffer, godAct, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, lampLife, lampFestival, plagueStart, plagueMonthly, nightMarket, lampsOn, SM, smMonthly, smTick, sendGalleys, sendShore, prayPoseidon, smSlain, smShoreTile, genIsles, isleOf, isleOn, expedition, islesMonthly, islesTick, islePower, isleLane, get LANE_T(){return LANE_T;}, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, godGain, godOffer, godAct, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
