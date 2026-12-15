@@ -1051,7 +1051,7 @@ const curHave = c => c === 'glory' ? (S.glory2 || 0) : ['souls', 'bronze', 'wine
 const shadesOf = () => S.units.filter(u => u.shade);
 const HADES_POWERS = {
   cerberus:{name:'Summon Cerberus', icon:'🐕', cur:'souls', cost:() => 10, cd:6, desc:'The three-headed hound comes up from the underworld for three months and hunts every beast in and beside your lands.',
-    can:() => S.mons.some(m => m.ally) ? 'Cerberus is already among you' : null,
+    can:() => S.mons.some(m => m.ally && m.kind === 'cerberus') ? 'Cerberus is already among you' : null,
     act:() => {const o = oikos(); if (!o) return; S.mons.push({id:S.nextId++, kind:'cerberus', ally:true, tame:true, x:o.x + .8, y:o.y + .8, hx:o.x + .8, hy:o.y + .8, home:-1, hp:MON.cerberus.hp, st:'guard', t:0, until:S.month + 3});
       aura(idx(o.x, o.y), 0x8fdcff); strike(idx(o.x, o.y), 0x8fdcff); sfx('breakout'); note('The earth opens and Cerberus climbs out, all three heads snarling. He hunts for you for three months', 'myth', idx(o.x, o.y));}},
   raise:{name:'Raise the Fallen', icon:'⚰', cur:'souls', cost:() => 6, cd:4, desc:'Everyone buried in the past year climbs out of the grave as a shade.',
@@ -1079,17 +1079,18 @@ function necroTick(){
 }
 // Cerberus hunts every wild beast in or beside your lands, then goes home when his time is up
 function cerbStep(m, dt){
-  if (S.month >= m.until || m.hp <= 0){S.mons = S.mons.filter(q => q !== m); strike(tileOf(m), 0x8fdcff); note(m.hp <= 0 ? 'Cerberus is driven back down to the underworld' : 'Cerberus goes back down to guard the gates', 'myth'); return;}
+  const MK = MON[m.kind], poly = m.kind === 'polyphemus';
+  if (S.month >= m.until || m.hp <= 0){S.mons = S.mons.filter(q => q !== m); strike(tileOf(m), poly ? 0xd9b08a : 0x8fdcff); note(poly ? (m.hp <= 0 ? 'Polyphemus is beaten back and wades home to his island' : 'Polyphemus wades home to his island') : m.hp <= 0 ? 'Cerberus is driven back down to the underworld' : 'Cerberus goes back down to guard the gates', 'myth'); return;}
   const near = q => {const r = S.reg[tileOf(q)]; return r >= 0 && (S.regions[r].owned || [...adj[r]].some(a => S.regions[a].owned));};
   const foe = nearest(m, S.mons.filter(q => !q.ally && !q.tame && !MON[q.kind].beacon && !MON[q.kind].titan && q.hp > 0 && near(q)));
   if (foe){
     const d = Math.hypot(foe.x - m.x, foe.y - m.y);
-    if (d > .75) stepDirect(m, foe.x, foe.y, MON.cerberus.sp * 1.3, dt);
+    if (d > .75) stepDirect(m, foe.x, foe.y, MK.sp * 1.3, dt);
     else {foe.hp -= 34 * dt; m.hp -= MON[foe.kind].dmg * dt * .5; m.attacking = true; m.face = Math.atan2(foe.x - m.x, foe.y - m.y); if (foe.st === 'guard') foe.st = 'home';}
   } else {
-    m.hp = Math.min(MON.cerberus.hp, m.hp + 4 * dt);
-    const o = oikos(); if (o){m.hx = o.x + .8; m.hy = o.y + .8;}
-    if (Math.hypot(m.hx - m.x, m.hy - m.y) > .3) stepDirect(m, m.hx, m.hy, MON.cerberus.sp, dt);
+    m.hp = Math.min(MK.hp, m.hp + 4 * dt);
+    const o = oikos(); if (o){m.hx = o.x + .8; m.hy = o.y + (poly ? -.6 : .8);}
+    if (Math.hypot(m.hx - m.x, m.hy - m.y) > .3) stepDirect(m, m.hx, m.hy, MK.sp, dt);
   }
 }
 const reap = v => {if (S.patron === 'hades' && !sb()) S.souls = (S.souls || 0) + v;};
@@ -2684,6 +2685,7 @@ const MON = {
   harpy:{name:'Harpy', hp:35, dmg:3.5, sp:2.3, fly:true, raider:true},
   satyr:{name:'Satyr', hp:30, dmg:4, sp:1.7},
   cyclops:{name:'Cyclops', hp:260, dmg:14, sp:1.0},
+  polyphemus:{name:'Polyphemus', hp:720, dmg:22, sp:1.0},
   lion:{name:'Nemean Lion', hp:380, dmg:18, sp:1.5, legend:true},
   hydra:{name:'Lernaean Hydra', hp:520, dmg:12, sp:.6, regen:6, legend:true},
   boar:{name:'Erymanthian Boar', hp:320, dmg:16, sp:1.8, legend:true},
@@ -3136,7 +3138,9 @@ function dedBoost(b){for (const q of S.blds) if (q.type === 'shrine' && q.reg ==
 function dedicate(b, g){
   if (!DEDIC[g] || b.type !== 'shrine') return;
   if (b.ded){if (S.res.favour < 30 && !sb()) return note('Rededicating a shrine costs 30 favour', 'ui'); if (!sb()) S.res.favour -= 30;}
+  const was = b.ded;
   b.ded = g; dirty.blds = dirty.panel = true; sfx('complete');
+  if (godsOn()){if (was && was !== g && GODS4[was] && was !== S.patron){godGain(was, -20); note(`${GODS4[was].icon} ${GODS4[was].n} is angered: their shrine was given to another god`, 'bad', idx(b.x, b.y));} godGain(g, 5, true);}
   note(`The shrine in ${S.regions[b.reg].name} is dedicated to ${DEDIC[g].n}: ${DEDIC[g].d}`, 'myth', idx(b.x, b.y));
 }
 // ---------- wear and repair: buildings age and need mending ----------
@@ -3424,9 +3428,10 @@ function canColonize(R){
   if (R.owned) return {ok:false, msg:'Already yours'};
   if (pitOn()) return {ok:false, msg:'The pit settles nothing. Feed this land to it instead'};
   if (sb()) return R.pit ? {ok:false, msg:'The pit has it'} : !bordersMine(R) ? {ok:false, msg:'Must border land or water you already hold'} : {ok:true, cost:0};
+  if (R.isle){const I = isleOf(R.isle); if (!I || I.st === 'mist' || I.st === 'voyage') return {ok:false, msg:'Only an expedition by sea can reach it'};}
   if (!R.explored) return {ok:false, msg:R.sea ? 'Settle the waters nearer the shore first' : 'Explore it first'};
   if (R.sea && !hasBoats() && S.patron !== 'poseidon') return {ok:false, msg:'Your people need boats: build a fishery or a lighthouse first'};
-  if (![...adj[R.id]].some(q => S.regions[q].owned)) return {ok:false, msg:'Must border land or water you already hold'}; if (false) return {ok:false, msg:S.patron === 'poseidon' ? 'Must border your lands, or lie on a coast your ships can reach' : 'Must border your lands'};
+  if (!R.isle && ![...adj[R.id]].some(q => S.regions[q].owned)) return {ok:false, msg:'Must border land or water you already hold'}; if (false) return {ok:false, msg:S.patron === 'poseidon' ? 'Must border your lands, or lie on a coast your ships can reach' : 'Must border your lands'};
   if (aliveIn(R.id).some(m => !m.tame)) return {ok:false, msg:'Beasts hold this land. Clear them first'};
   const c = colonizeCost(R);
   if (S.res.food < c) return {ok:false, msg:`Needs ${c} food`};
@@ -3619,6 +3624,7 @@ function happiness(){
   if (ok && ok.lvl) h.palace = ok.lvl;
   for (const bn of S.boons || []) h[bn.why] = (h[bn.why] || 0) + bn.v;
   if (S.festival > 0) h.festival = 3;
+  if (isleOn('ogygia')) h.Ogygia = .5;
   if (pop > 8) h.crowding = -Math.round((pop - 8) * .15 * 10) / 10;
   if (n > 5) h.lands = -Math.round((n - 5) * .3 * 10) / 10;
   if (S.starve) h.hunger = -3;
@@ -3668,7 +3674,7 @@ function rateFor(b, u){
   const d = B[b.type];
   if (!d.out || b.prog < 1) return 0;
   const R = S.regions[b.reg], s = season();
-  let m = (b.dmg ? .5 : 1) * godMult(b) * roadMult(b);
+  let m = (b.dmg ? .5 : 1) * godMult(b) * roadMult(b) * (b.type === 'agora' && isleOn('scheria') ? 1.2 : 1);
   if (u && u.shade) m *= .7; // the dead work slower than the living
   if (b.lvl) m *= 1 + b.lvl * .5;
   if (FISHY.has(b.type) && nearRun(b)) m *= 1.3;
@@ -3680,6 +3686,7 @@ function rateFor(b, u){
   }
   if (b.type === 'farm'){
     m *= [1.2, 1.25, 1, .5][s];
+    if (isleOn('cyclopes')) m *= 1.15;
     if (R.type === 'fertile') m *= 1.35;
     if (S.mods.ash > 0) m *= 1.25;
     if (S.mods.drought) m *= .45;
@@ -3688,7 +3695,7 @@ function rateFor(b, u){
     if (S.patron === 'scylla') m *= 1.2;
     if (S.patron === 'charybdis') m *= tideMult();
     const lit = lighthouseLevel();
-    if (S.patron === 'poseidon') m *= 1.5; else if (S.mods.storm && !lit) m = 0;
+    if (S.patron === 'poseidon') m *= 1.5; else if (S.mods.storm && !lit && !isleOn('aiolia')) m = 0;
     if (lit) m *= 1.15 + .15 * lit;
     if (powerOn('poseidon')) m *= 2;
     if (tunaNear(b)) m *= 1.3; // the tuna run
@@ -3867,7 +3874,7 @@ function heroMult(){
 
 // ================= pathfinding =================
 let bfsPrev = new Int32Array(0), bfsMark = new Int32Array(0), bfsStamp = 1;
-const walk = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || seaOwned(i);
+const walk = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || seaOwned(i) || LANE_T.has(i);
 // paths go round buildings and the things in their yards where they can, and only cut through when there is no other way
 function findPath(from, to){
   return bfsPath(from, to, j => occ[j] < 0 && !deco.has(j)) || bfsPath(from, to, j => occ[j] < 0) || bfsPath(from, to, null);
@@ -3980,6 +3987,7 @@ function update(dtMs){
   stepShips(dt);
   if ((update.boatT = (update.boatT || 0) - dt) <= 0){update.boatT = 2; fishingBoats();}
   if ((update.roadT = (update.roadT || 0) - dt) <= 0){update.roadT = 1; roadTraffic();}
+  islesTick(dt);
   if (pitOn()){
     // in the abyss nobody eats, works or is born: the pit's hunger is all that matters
     S.starve = S.freeze = 0; S.lastHappy = 0;
@@ -4114,7 +4122,7 @@ function monthly(){
     if (s === 2 && Math.random() < .18 * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
     if (s <= 1 && S.patron !== 'apollo' && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
       const vs = S.units.filter(u => u.kind !== 's');
-      vs.forEach(u => {if (Math.random() < (u.tr === 'frail' ? .4 : .2)) u.sick = 1;});
+      vs.forEach(u => {if (Math.random() < (u.tr === 'frail' ? .4 : .2) * (isleOn('aiaia') ? .6 : 1)) u.sick = 1;});
       note('Plague! Apollo’s arrows fall upon your people', 'bad');
     }
     if (Math.random() < (content ? .01 : .025) * (S.patron === 'poseidon' ? 2 : 1)){
@@ -4128,7 +4136,7 @@ function monthly(){
   }
   // raids from nests near your lands, from the second year on
   if (S.month >= 14 && !sb() && Math.random() < .15) raid();
-  p3Monthly(); p4Monthly(); signMonthly();
+  p3Monthly(); p4Monthly(); signMonthly(); islesMonthly();
   autoJobs();
   checkWins();
   dirty.panel = true;
@@ -4241,7 +4249,7 @@ function updateUnits(dt){
       if (foe){
         const d = Math.hypot(foe.x - u.x, foe.y - u.y);
         // close in, then take a place in a ring around the beast, so the phalanx surrounds it
-        const big = MON[foe.kind].legend || MON[foe.kind].titan || foe.kind === 'cyclops', ring = MON[foe.kind].titan ? .95 : big ? .72 : .52;
+        const big = MON[foe.kind].legend || MON[foe.kind].titan || foe.kind === 'cyclops' || foe.kind === 'polyphemus', ring = MON[foe.kind].titan ? .95 : big ? .72 : .52;
         const a = u.id * 2.39996 + (foe.id || 0), sx = foe.x + Math.sin(a) * ring, sy = foe.y + Math.cos(a) * ring;
         if (d > 2.5){if (!u.dest || u.st !== 'march' || u.tick-- <= 0){goTo(u, foe.x, foe.y); u.tick = 40;} u.st = 'march'; u.fight = false; step(u, sp, dt);}
         else {
@@ -4457,7 +4465,7 @@ function procTick(dt){
 function autoScoutTarget(u){
   let best = null, bd = 1e9;
   for (const R of S.regions){
-    if (R.sea || R.explored || ![...adj[R.id]].some(q => S.regions[q].explored)) continue;
+    if (R.sea || R.isle || R.explored || ![...adj[R.id]].some(q => S.regions[q].explored)) continue;
     const d = Math.hypot(R.c % N - u.x, (R.c / N | 0) - u.y);
     if (d < bd && findPath(tileOf(u), R.c)){bd = d; best = R.id;}
   }
@@ -4696,7 +4704,7 @@ const EVENTS = [
       {label:'Turn him away', sub:'no cost', act:() => {boon(-1, 2, 'inhospitable'); return 'He leaves without a word. Your people feel uneasy (−1 happiness for 2 months)';}}]},
   {id:'oracle', title:'The Oracle of Delphi', icon:'🔮', text:'A priestess of Apollo offers to read your fate in the smoke of the tripod.',
     opts:[{label:'Ask how to avoid calamity', sub:'−40 drachmae', ok:() => S.res.coins >= 40, act:() => {gain({coins:-40}); S.ward = 12; return 'The Pythia warns you in time. No disasters will strike for a year';}},
-      {label:'Ask what lies beyond', sub:'−20 favour', ok:() => S.res.favour >= 20, act:() => {gain({favour:-20}); let n = 0; for (const R of S.regions) if (!R.explored && [...adj[R.id]].some(q => S.regions[q].explored)){R.explored = true; n++;} dirty.tiles = dirty.stat = dirty.borders = true; return `Visions show you ${n} unknown lands`;}},
+      {label:'Ask what lies beyond', sub:'−20 favour', ok:() => S.res.favour >= 20, act:() => {gain({favour:-20}); let n = 0; for (const R of S.regions) if (!R.explored && !R.isle && [...adj[R.id]].some(q => S.regions[q].explored)){R.explored = true; n++;} dirty.tiles = dirty.stat = dirty.borders = true; return `Visions show you ${n} unknown lands`;}},
       {label:'Thank her and decline', sub:'no cost', act:() => 'The Oracle smiles knowingly'}]},
   {id:'dionysus', title:'Dionysus Comes to Town', icon:'🍇', text:'Wild music drifts from the hills. The god of wine and revels invites your people to celebrate.',
     opts:[{label:'Join the revels', sub:'−40 food', ok:() => S.res.food >= 40, act:() => {gain({food:-40}); boon(3, 2, 'revels'); gainFame(20); return 'A night to remember! +3 happiness for 2 months, +20 fame';}},
@@ -4758,7 +4766,7 @@ function spawnHero(id, months, target){
   const o = oikos(), H = HEROES[id];
   const u = addUnit('h', o.x + .5, o.y + .8);
   u.hero = id; u.hp = UNIT.h.hp;
-  S.hero = {id, until:S.month + months, quest:!!target};
+  S.hero = {id, until:S.month + months * (isleOn('ogygia') ? 1.25 : 1), quest:!!target};
   if (target){u.order = target.id; u.st = 'march';}
   celebrate(idx(o.x, o.y));
   dirty.panel = true;
@@ -8400,8 +8408,20 @@ const GODS4 = {
   zeus:{n:'Zeus', icon:'⚡', col:0xfff3c4}, aphrodite:{n:'Aphrodite', icon:'🌹', col:0xf07aa8}
 };
 const godsOn = () => S && !S.tut && !sb() && !pitOn() && !TART;
+// loves and rivalries from the myths: pleasing one god warms their friends and cools their rivals
+const GOD_LOVE = [['ares', 'aphrodite'], ['apollo', 'hermes'], ['zeus', 'athena'], ['demeter', 'dionysus']];
+const GOD_RIVAL = [['athena', 'poseidon'], ['athena', 'ares'], ['hephaestus', 'ares'], ['artemis', 'aphrodite']];
+const godRel = (g, L) => L.filter(p => p.includes(g)).map(p => p[0] === g ? p[1] : p[0]);
+const godName = g => (GODS4[g] || PATRONS[g] || {name:g}).n || PATRONS[g].name;
 function P4(){
-  if (!S.p4){S.p4 = {gw:{}, next:Math.floor(S.month) + 3, on:{}, blight:{}, sg:0}; for (const g in GODS4) S.p4.gw[g] = 50;}
+  if (!S.p4){
+    S.p4 = {gw:{}, next:Math.floor(S.month) + 3, on:{}, blight:{}, sg:0, jeal:{}};
+    for (const g in GODS4) S.p4.gw[g] = 50;
+    // your patron's own friends and rivals feel it from the start
+    for (const f of godRel(S.patron, GOD_LOVE)) if (GODS4[f]) S.p4.gw[f] = 60;
+    for (const r of godRel(S.patron, GOD_RIVAL)) if (GODS4[r]) S.p4.gw[r] = 40;
+  }
+  if (!S.p4.jeal) S.p4.jeal = {};
   for (const g in GODS4) if (S.p4.gw[g] == null) S.p4.gw[g] = 50;
   return S.p4;
 }
@@ -8411,9 +8431,29 @@ function godMult(b){
   let m = 1;
   if ((b.type === 'farm' || b.type === 'granary') && godOn('demeter')) m *= 1.25;
   if (b.type === 'fishery' && godOn('poseidon')) m *= 1.25;
-  if (godOn('idle')) m *= .85;
+  if (godOn('idle')) m *= 1 - .15 * (P.idleK ?? 1);
   if (P.blight[b.id] > S.month) m *= .5;
   return m;
+}
+// goodwill given to a god spreads: friends gain a third as much, rivals lose a third as much
+function godGain(g, v, loud){
+  const P = P4(), cl = x => Math.max(0, Math.min(100, Math.round(x * 10) / 10));
+  if (g !== S.patron && P.gw[g] != null) P.gw[g] = cl(P.gw[g] + v);
+  if (v <= 0) return;
+  for (const f of godRel(g, GOD_LOVE)) if (f !== S.patron && P.gw[f] != null) P.gw[f] = cl(P.gw[f] + v / 3);
+  for (const r of godRel(g, GOD_RIVAL)) if (r !== S.patron && P.gw[r] != null){
+    P.gw[r] = cl(P.gw[r] - v / 3);
+    const key = r + '>' + g;
+    if (loud && !P.jeal[key]){P.jeal[key] = 1; note(`${GODS4[r].icon} ${GODS4[r].n} watches you honour ${godName(g)}, and is jealous`, 'bad');}
+  }
+}
+function godOffer(g){
+  if (!godsOn() || g === S.patron || !GODS4[g]) return;
+  if (S.res.favour < 25) return note('An offering costs 25 favour', 'ui');
+  S.res.favour -= 25; godGain(g, 20, true);
+  const P = P4(); if (P.omen && P.omen.g === g && P.gw[g] >= 20){note(`${GODS4[g].icon} ${GODS4[g].n} accepts the offering, and the dark omen passes`, 'myth'); P.omen = null;}
+  else note(`${GODS4[g].icon} You make an offering to ${GODS4[g].n}`, 'ui');
+  sfx('complete'); dirty.panel = true;
 }
 const moodWord = v => v >= 75 ? 'pleased' : v >= 45 ? 'content' : v >= 20 ? 'cool' : 'angry';
 function p4Monthly(){
@@ -8421,86 +8461,113 @@ function p4Monthly(){
   const P = P4(), m = Math.floor(S.month);
   const sh = S.blds.filter(b => b.type === 'shrine' && b.prog >= 1), plain = sh.filter(b => !b.ded).length;
   let mood = 0; try {const h = happiness(); for (const k in h) mood += h[k];} catch (e){}
+  const honour = {};
   for (const g in GODS4){
     if (g === S.patron) continue;
-    // honour raises goodwill; a god nobody honours slowly forgets you
-    let d = -1 + Math.min(1.5, plain * .25) + 3 * sh.filter(b => b.ded === g).length;
+    let d = 3 * sh.filter(b => b.ded === g).length;
     if (g === 'zeus' && S.festival > 0) d += 3;
-    if (g === 'aphrodite' && mood >= 6) d += 2;
-    if (g === 'athena' && S.blds.some(b => (b.type === 'library' || b.type === 'theatre') && b.prog >= 1)) d += 1;
-    P.gw[g] = Math.max(0, Math.min(100, Math.round((P.gw[g] + d) * 10) / 10));
+    honour[g] = d;
+    // quieter pleasures, which stir no jealousy: a happy town for Aphrodite, learning for Athena
+    let q = 0;
+    if (g === 'aphrodite' && mood >= 6) q += 2;
+    if (g === 'athena' && S.blds.some(b => (b.type === 'library' || b.type === 'theatre') && b.prog >= 1)) q += 1;
+    if (q) P.gw[g] = Math.min(100, P.gw[g] + q);
+    // a god nobody honours slowly forgets you, but neglect alone only cools them: it never makes them angry
+    const drift = -1 + Math.min(1.5, plain * .25);
+    if (drift >= 0 || P.gw[g] > 30) P.gw[g] = Math.max(0, Math.min(100, Math.round(Math.max(drift < 0 ? 30 : 0, P.gw[g] + drift) * 10) / 10));
   }
+  for (const g in honour) if (honour[g] > 0) godGain(g, honour[g], true);
+  // a slight: a god's only shrine left to fall into ruin
+  for (const g in DEDIC){
+    const own = sh.filter(b => b.ded === g);
+    if (own.length === 1 && (own[0].wear || 0) >= .7 && !own[0].ruinSlight){own[0].ruinSlight = 1; if (GODS4[g] && g !== S.patron){godGain(g, -10); note(`${GODS4[g].icon} ${GODS4[g].n}’s only shrine is falling into ruin, and the god takes it as a slight`, 'bad', idx(own[0].x, own[0].y));}}
+    for (const b of own) if ((b.wear || 0) < .7) b.ruinSlight = 0;
+  }
+  // an angry god's omen comes true a month later, unless an offering calms them first
+  if (P.omen && m >= P.omen.m){const o = P.omen; P.omen = null; if (P.gw[o.g] < 20) godAct(o.g, false, 1); else note(`${GODS4[o.g].icon} ${GODS4[o.g].n} is calmer now, and the omen passes`, 'myth');}
   for (const k in P.on) if (P.on[k] <= S.month) delete P.on[k];
   for (const k in P.blight) if (P.blight[k] <= S.month) delete P.blight[k];
   if (m >= P.next){P.next = m + 4 + (Math.random() * 3 | 0); meddle();}
 }
+const OMEN = {demeter:'The wheat ears blacken overnight', poseidon:'The sea goes still and dark', artemis:'Wolves howl at noon', hephaestus:'The forges spit black smoke', hermes:'Coins go missing from the temple box', dionysus:'Wine turns to vinegar in the jars', apollo:'The sun rises blood-red', athena:'An owl hoots at the agora by day', ares:'Dogs snarl in the streets', zeus:'An eagle circles darkly over the town', aphrodite:'The doves leave the town'};
 function meddle(){
   const P = P4(), gods = Object.keys(GODS4).filter(g => g !== S.patron);
-  if (!gods.length) return;
+  if (!gods.length || P.omen) return;
   const g = gods[Math.random() * gods.length | 0], G = GODS4[g];
   const gift = Math.random() < Math.max(.15, Math.min(.9, P.gw[g] / 100 + .1));
+  // an angry god warns before striking: a month to make an offering
+  if (!gift && P.gw[g] < 20){P.omen = {g, m:Math.floor(S.month) + 1}; note(`${G.icon} An omen: ${OMEN[g]}. ${G.n} is angry: an offering of 25 favour may calm the god`, 'bad'); dirty.panel = true; return;}
+  godAct(g, gift, P.gw[g] < 20 ? 1 : .5);
+}
+function godAct(g, gift, k){
+  const P = P4(), G = GODS4[g];
+  BANE_K = k;
   const r = (gift ? MEDDLE[g].gift : MEDDLE[g].bane)();
+  BANE_K = 1;
   if (!r) return;
   const at = r.at ?? (oikos() ? idx(oikos().x, oikos().y) : undefined);
   note(`${G.icon} ${r.t}`, gift ? 'myth' : 'bad', at);
   if (at !== undefined) aura(at, G.col);
+  if (!gift) P.gw[g] = Math.min(100, P.gw[g] + 15); // the god's anger is spent
   dirty.panel = dirty.stat = true;
 }
+let BANE_K = 1; // how hard a nuisance falls: full from an angry god, half from a merely cool one
 const tOf = b => b ? idx(b.x, b.y) : undefined;
 const pickB = f => {const l = S.blds.filter(b => b.prog >= 1 && f(b)); return l.length ? l[Math.random() * l.length | 0] : null;};
 const coastB = b => D4.some(([dx, dy]) => inb(b.x + dx, b.y + dy) && S.ter[idx(b.x + dx, b.y + dy)] === 2);
 const MEDDLE = {
   demeter:{
     gift(){const f = pickB(b => b.type === 'farm'); if (!f){S.res.food += 40; return {t:'Demeter leaves a gift of grain at your door: +40 food'};} S.p4.on.demeter = S.month + 1; return {t:'Demeter walks your fields: farms work 25% faster this month', at:tOf(f)};},
-    bane(){const f = pickB(b => b.type === 'farm'); if (!f){const l = Math.round(S.res.food * .08); S.res.food -= l; return {t:`Demeter is slighted: ${l} food spoils in the stores`};} S.p4.blight[f.id] = S.month + 2; return {t:`Demeter is slighted: blight withers a farm’s fields in ${S.regions[f.reg].name}. It works at half pace for two months`, at:tOf(f)};}
+    bane(){const f = pickB(b => b.type === 'farm'); if (!f){const l = Math.round(S.res.food * .08 * BANE_K); S.res.food -= l; return {t:`Demeter is slighted: ${l} food spoils in the stores`};} const mo = BANE_K < 1 ? 1 : 2; S.p4.blight[f.id] = S.month + mo; return {t:`Demeter is slighted: blight withers a farm’s fields in ${S.regions[f.reg].name}. It works at half pace for ${mo > 1 ? 'two months' : 'a month'}`, at:tOf(f)};}
   },
   poseidon:{
     gift(){const f = pickB(b => b.type === 'fishery'); if (!f){S.res.coins += 25; return {t:'Poseidon sends a fair wind and a trader with it: +25 drachmae'};} S.p4.on.poseidon = S.month + 1; return {t:'Poseidon calms the sea: fisheries catch 25% more this month', at:tOf(f)};},
-    bane(){const f = pickB(b => b.type !== 'oikos' && WEARS(b) && coastB(b)); if (!f){const l = Math.round(S.res.food * .06); S.res.food -= l; return {t:`Poseidon is angered: a high sea floods the shore stores. −${l} food`};} wearHit(f, .25); return {t:`Poseidon is angered: a great wave batters the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name}`, at:tOf(f)};}
+    bane(){const f = pickB(b => b.type !== 'oikos' && WEARS(b) && coastB(b)); if (!f){const l = Math.round(S.res.food * .06 * BANE_K); S.res.food -= l; return {t:`Poseidon is angered: a high sea floods the shore stores. −${l} food`};} wearHit(f, .25 * BANE_K); return {t:`Poseidon is angered: a great wave batters the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name}`, at:tOf(f)};}
   },
   artemis:{
     gift(){const v = 20 + 2 * people().length; S.res.food += v; return {t:`Artemis sends game to your hunters: +${v} food`, at:tOf(pickB(b => b.type === 'woodcutter'))};},
-    bane(){const v = Math.max(5, Math.round(S.res.food * .08)); S.res.food -= v; return {t:`Artemis is offended: wolves come down from the hills and take sheep and goats. −${v} food`, at:tOf(pickB(b => b.type === 'farm'))};}
+    bane(){const v = Math.max(5, Math.round(S.res.food * .08 * BANE_K)); S.res.food -= v; return {t:`Artemis is offended: wolves come down from the hills and take sheep and goats. −${v} food`, at:tOf(pickB(b => b.type === 'farm'))};}
   },
   hephaestus:{
     gift(){const f = S.blds.filter(b => b.prog >= 1 && WEARS(b) && ((b.wear || 0) > .15 || b.dmg)).sort((a, c) => (c.wear || 0) + (c.dmg ? 1 : 0) - (a.wear || 0) - (a.dmg ? 1 : 0))[0];
       if (!f){S.res.stone += 20; S.res.wood += 20; return {t:'Hephaestus leaves tools and timber by the forge: +20 wood, +20 stone'};}
       f.wear = 0; f.dmg = 0; f.fix = 0; dirty.blds = true; return {t:`Hephaestus mends the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name} in the night: as good as new`, at:tOf(f)};},
-    bane(){const f = pickB(b => WEARS(b) && ['quarry', 'woodcutter', 'winery', 'barracks', 'farm'].includes(b.type)) || pickB(b => WEARS(b) && b.type !== 'oikos'); if (!f) return null; wearHit(f, .3); return {t:`Sparks leap from Hephaestus’ forge: the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name} is scorched`, at:tOf(f)};}
+    bane(){const f = pickB(b => WEARS(b) && ['quarry', 'woodcutter', 'winery', 'barracks', 'farm'].includes(b.type)) || pickB(b => WEARS(b) && b.type !== 'oikos'); if (!f) return null; wearHit(f, .3 * BANE_K); return {t:`Sparks leap from Hephaestus’ forge: the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name} is scorched`, at:tOf(f)};}
   },
   hermes:{
     gift(){const v = 30 + 6 * owned().length; S.res.coins += v; return {t:`Hermes guides a rich merchant to your agora: +${v} drachmae`, at:tOf(pickB(b => b.type === 'agora'))};},
-    bane(){const v = Math.round(Math.max(0, S.res.coins) * .12); S.res.coins -= v; return {t:`Hermes’ thieves slip through the town: ${v} drachmae vanish`};}
+    bane(){const v = Math.round(Math.max(0, S.res.coins) * .12 * BANE_K); S.res.coins -= v; return {t:`Hermes’ thieves slip through the town: ${v} drachmae vanish`};}
   },
   dionysus:{
     gift(){S.festival = Math.max(S.festival || 0, 2); gainFame(15); dirty.stat = true; const o = oikos(); if (o) celebrate(idx(o.x, o.y), 'festival'); return {t:'Dionysus arrives with wine and song: a festival breaks out for two months'};},
-    bane(){S.p4.on.idle = S.month + 1; boon(1, 1, 'revels'); return {t:'Dionysus’ revels spill into the streets: your people are merrier, but work 15% slower this month'};}
+    bane(){S.p4.on.idle = S.month + 1; S.p4.idleK = BANE_K; boon(1, 1, 'revels'); return {t:`Dionysus’ revels spill into the streets: your people are merrier, but work ${BANE_K < 1 ? 8 : 15}% slower this month`};}
   },
   apollo:{
     gift(){const sick = S.units.filter(u => u.sick); if (!sick.length){boon(1, 2, 'Apollo’s light'); return {t:'Apollo’s light warms your people: +1 happiness for two months'};} for (const u of sick){u.sick = 0; u.hp = UNIT[u.kind].hp;} return {t:`Apollo the healer passes through: ${sick.length} of the sick are well again`};},
-    bane(){const vs = S.units.filter(u => u.kind !== 's' && !u.hero && !u.hh); let n = 0; for (const u of vs) if (Math.random() < .15){u.sick = 1; n++;} if (!n && vs.length){vs[0].sick = 1; n = 1;} if (!n) return null; return {t:`Apollo’s arrows fly: ${n} of your people fall sick`};}
+    bane(){const vs = S.units.filter(u => u.kind !== 's' && !u.hero && !u.hh); let n = 0; for (const u of vs) if (Math.random() < .15 * BANE_K * (isleOn('aiaia') ? .6 : 1)){u.sick = 1; n++;} if (!n && vs.length){vs[0].sick = 1; n = 1;} if (!n) return null; return {t:`Apollo’s arrows fly: ${n} of your people fall sick`};}
   },
   athena:{
     gift(){S.res.favour += 25; gainFame(10); return {t:'Athena grants your elders wisdom: +25 favour, +10 fame', at:tOf(pickB(b => b.type === 'library' || b.type === 'shrine'))};},
-    bane(){const v = Math.min(S.fame, 20); S.fame -= v; return {t:`Athena tests your pride, and a boast is punished: −${v} fame`};}
+    bane(){const v = Math.min(S.fame, Math.round(20 * BANE_K)); S.fame -= v; return {t:`Athena tests your pride, and a boast is punished: −${v} fame`};}
   },
   ares:{
     gift(){S.p4.on.ares = S.month + 2; return {t:'Ares stirs your hoplites: they fight 25% harder for two months', at:tOf(pickB(b => b.type === 'barracks'))};},
-    bane(){const vs = people().filter(u => !isChild(u)); if (vs.length < 2) return null; for (let k = 0; k < 2; k++){const u = vs[Math.random() * vs.length | 0]; u.hp = Math.max(1, u.hp * .6);} boon(-1, 1, 'brawl'); return {t:'Ares stirs up a brawl in the agora: two are hurt and tempers run high'};}
+    bane(){const vs = people().filter(u => !isChild(u)); if (vs.length < 2) return null; for (let k = 0; k < 2; k++){const u = vs[Math.random() * vs.length | 0]; u.hp = Math.max(1, u.hp * (1 - .4 * BANE_K));} boon(-BANE_K, 1, 'brawl'); return {t:'Ares stirs up a brawl in the agora: two are hurt and tempers run high'};}
   },
   zeus:{
     gift(){S.mods.drought = 0; S.weather = season() === 3 ? 'clear' : 'rain'; return {t:season() === 3 ? 'Zeus clears the winter sky' : 'Zeus gathers the clouds: rain falls on your fields'};},
-    bane(){const f = pickB(b => b.type !== 'oikos' && !b.dmg && WEARS(b)); if (!f) return null; f.dmg = 1; wearHit(f, .2); dirty.blds = true; strike(idx(f.x, f.y), 0xfff3c4); return {t:`Zeus hurls a thunderbolt: the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name} is damaged and works at half pace until repaired`, at:tOf(f)};}
+    bane(){const f = pickB(b => b.type !== 'oikos' && !b.dmg && WEARS(b)); if (!f) return null; const hard = BANE_K >= 1; if (hard) f.dmg = 1; wearHit(f, .2); dirty.blds = true; strike(idx(f.x, f.y), 0xfff3c4); return {t:hard ? `Zeus hurls a thunderbolt: the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name} is damaged and works at half pace until repaired` : `Zeus’s lightning scorches the ${bName(f).toLowerCase()} in ${S.regions[f.reg].name}`, at:tOf(f)};}
   },
   aphrodite:{
     gift(){S.p4.on.aphrodite = S.month + 3; return {t:'Aphrodite blesses your couples: more children are born for three months'};},
-    bane(){boon(-1, 2, 'a lovers’ quarrel'); return {t:'Lovers quarrel across the town: −1 happiness for two months'};}
+    bane(){boon(-BANE_K, 2, 'a lovers’ quarrel'); return {t:`Lovers quarrel across the town: −${BANE_K < 1 ? '½' : 1} happiness for two months`};}
   }
 };
 function godsMoodHTML(){
   if (!godsOn()) return '';
-  const P = P4(), l = Object.keys(GODS4).filter(g => g !== S.patron).map(g => `<span title="${GODS4[g].n}: ${moodWord(P.gw[g])}">${GODS4[g].icon} ${moodWord(P.gw[g])}</span>`);
-  return `<p class="sub" style="line-height:1.7">The other gods: ${l.join(' · ')}. Dedicate shrines to win them over.</p>`;
+  const P = P4(), rel = g => {const f = godRel(g, GOD_LOVE).map(godName), r = godRel(g, GOD_RIVAL).map(godName); return (f.length ? ` · loves ${f.join(', ')}` : '') + (r.length ? ` · rival of ${r.join(', ')}` : '');};
+  const l = Object.keys(GODS4).filter(g => g !== S.patron).map(g => `<span style="white-space:nowrap" title="${GODS4[g].n}: ${moodWord(P.gw[g])}${rel(g)}">${GODS4[g].icon} ${GODS4[g].n} ${moodWord(P.gw[g])} <button class="clink" data-offer="${g}" ${S.res.favour >= 25 ? '' : 'disabled'} aria-label="Offer 25 favour to ${GODS4[g].n}" style="font-size:12px;padding:0 4px">offer</button></span>`);
+  return `<p class="sub" style="line-height:1.9">The other gods: ${l.join(' · ')}. Dedicate shrines or offer 25 favour to win them over. Pleasing a god warms its friends and cools its rivals.${P.omen ? ` <b>${GODS4[P.omen.g].n} has sent an omen.</b>` : ''}</p>`;
 }
 
 // ---------- your patron's signs ----------
@@ -8798,6 +8865,196 @@ function roadStones(add, i, x, y, X, Z, h, sn){
     else add('pave', X + dx * .21, h - .004, Z + dy * .21, dx ? .03 : .42, .03, dy ? .03 : .42, 0, '#a8a090');
   });
   return true;
+}
+// ================= the far isles of myth: misty islands in the sea, reached by costly expeditions =================
+const ISLES4 = {
+  cyclopes:{name:'Land of the Cyclopes', who:'Polyphemus', icon:'👁', type:'stone', buff:'The Cyclopes’ flocks: farms bring 15% more food',
+    power:{name:'Summon Polyphemus', cd:3, desc:'Polyphemus comes for two months and hunts the beasts in and beside your lands'}},
+  aiaia:{name:'Aiaia', who:'Circe', icon:'🐖', type:'forest', buff:'Circe’s herbs: sickness strikes 40% less often',
+    power:{name:'Circe’s swine', cd:12, desc:'Every beast raiding or roaming in your lands is turned into swine'}},
+  ogygia:{name:'Ogygia', who:'Calypso', icon:'🌺', type:'fertile', buff:'Calypso’s calm: +½ happiness everywhere, and heroes stay a quarter longer'},
+  aiolia:{name:'Aiolia', who:'Aeolus', icon:'🌬', type:'meadow', buff:'Aeolus’ winds: storms never keep your fishing boats ashore, and expeditions are safer',
+    power:{name:'The Bag of Winds', cd:12, desc:'A rich trading season: +80 drachmae, and merchant ships pay half again for two months'}},
+  scheria:{name:'Scheria', who:'the Phaeacians', icon:'⛵', type:'fertile', buff:'Phaeacian seafarers: agoras and merchant ships bring 20% more drachmae, and expeditions take two months'}
+};
+let LANE_T = new Set();
+const islesOn = () => S && S.isles && !S.tut && !pitOn() && !TART;
+const isleOf = k => S.isles && S.isles.list.find(I => I.k === k);
+const isleOn = k => {const I = islesOn() && isleOf(k); return !!(I && S.regions[I.reg] && S.regions[I.reg].owned);};
+function laneSet(){LANE_T = new Set(); for (const I of (S.isles && S.isles.list) || []) for (const j of I.lane || []) LANE_T.add(j);}
+// raise the isles out of the open sea, once per game (old saves get them when loaded, if there is room)
+function genIsles(){
+  if (S.isles || pitOn() || S.tut || TART) return;
+  S.isles = {v:1, list:[], exp:null};
+  islets(); SEADIST = null;
+  const rng = mulberry((S.seed || 1) * 31 + 17), D = seaDist(), want = N >= 64 ? 4 : N >= 48 ? 3 : 2;
+  const keys = ['cyclopes', ...['aiaia', 'ogygia', 'aiolia', 'scheria'].sort(() => rng() - .5)].slice(0, want);
+  const cand = [];
+  for (let i = 0; i < N * N; i++){const x = i % N, y = i / N | 0; if (S.ter[i] === 2 && D[i] >= 5 && x >= 4 && y >= 4 && x <= N - 5 && y <= N - 5 && !isPit(S.reg[i]) && !ISLE_T.has(i) && !(S.reg[i] >= 0 && S.regions[S.reg[i]].owned)) cand.push(i);}
+  for (let k = cand.length - 1; k > 0; k--){const j = rng() * (k + 1) | 0; [cand[k], cand[j]] = [cand[j], cand[k]];}
+  const chosen = [], r0 = N < 40 ? 1.9 : 2.4;
+  for (const c of cand){
+    if (chosen.length >= keys.length) break;
+    const cx = c % N, cy = c / N | 0;
+    if (chosen.some(o => Math.hypot(o % N - cx, (o / N | 0) - cy) < 9)) continue;
+    const tiles = []; let bad = false;
+    for (let dy = -3; dy <= 3 && !bad; dy++) for (let dx = -3; dx <= 3; dx++){
+      const x = cx + dx, y = cy + dy, j = x + y * N, d = Math.hypot(dx, dy) + (hash(j, 1901) - .5) * .7;
+      if (d >= r0) continue;
+      if (!inb(x, y) || S.ter[j] !== 2 || D[j] < 3 || ISLE_T.has(j) || isPit(S.reg[j])){bad = true; break;}
+      tiles.push(j);
+    }
+    if (bad || tiles.length < 9 || !tiles.includes(c)) continue;
+    // the waters it rises from must keep enough of themselves
+    const left = {}; for (const j of tiles) if (S.reg[j] >= 0) left[S.reg[j]] = (left[S.reg[j]] || 0) + 1;
+    if (Object.keys(left).some(r => regTiles[r] && regTiles[r].length - left[r] < 3)) continue;
+    chosen.push(c);
+    const k = keys[chosen.length - 1], I = ISLES4[k], id = S.regions.length;
+    for (const j of tiles){
+      const x = j % N, y = j / N | 0, d = Math.hypot(x - cx, y - cy);
+      S.ter[j] = I.type === 'forest' && j !== c && hash(j, 1903) < .55 ? 1 : 0; S.elev[j] = d < r0 - 1.1 ? 2 : 1; S.reg[j] = id; S.rock[j] = 0;
+    }
+    if (I.type === 'stone'){const rk = tiles.filter(j => j !== c); if (rk.length) S.rock[rk[(hash(c, 1905) * rk.length) | 0]] = 300;}
+    for (const r in left){const R = S.regions[r]; if (R && tiles.includes(R.c)){const keep = regTiles[r].find(j => !tiles.includes(j)); if (keep !== undefined) R.c = keep;}}
+    S.regions.push({id, name:I.name, c, size:tiles.length, type:I.type, explored:false, owned:false, slots:4, spring:-1, lair:null, legend:null, coastal:true, isle:k});
+    S.isles.list.push({k, reg:id, tiles:tiles.map(j => [j, S.elev[j]]), st:'mist', lane:[], cd:0});
+  }
+  indexRegions(); SEADIST = null; edgeCache = null;
+}
+const isleCost = () => {const n = S.isles.list.filter(I => I.st !== 'mist').length, k = 1 + .5 * n; return {wood:Math.round(400 * k), stone:Math.round(200 * k), coins:Math.round(300 * k), favour:Math.round(100 * k)};};
+const harbourFrom = () => S.blds.filter(b => b.prog >= 1 && (b.type === 'fishery' || b.type === 'lighthouse') && harbourStage(b.reg) >= 2);
+function canExpedition(I){
+  if (!islesOn()) return 'Not in this game';
+  if (S.isles.exp) return 'An expedition is already at sea';
+  if (I.st !== 'mist') return 'Already reached';
+  if (!harbourFrom().length) return 'Needs a grown harbour (stage 2): a few fisheries, docks or a lighthouse in one coastal land';
+  if (!sb()){const c = isleCost(); for (const k in c) if (S.res[k] < c[k]) return `Needs ${c.wood} wood, ${c.stone} stone, ${c.coins} drachmae and ${c.favour} favour`;}
+  return null;
+}
+const isleRisk = () => Math.max(.04, .22 - (S.blds.some(b => b.type === 'lighthouse' && b.prog >= 1) ? .08 : 0) - (S.patron === 'poseidon' || (S.p4 && (S.p4.gw.poseidon || 0) >= 75) ? .08 : 0) - (isleOn('aiolia') ? .06 : 0));
+function expedition(k){
+  const I = isleOf(k); if (!I) return;
+  const why = canExpedition(I); if (why) return note(why, 'ui');
+  if (!sb()){const c = isleCost(); for (const r in c) S.res[r] -= c[r];}
+  const months = isleOn('scheria') ? 2 : 3;
+  S.isles.exp = {k, until:Math.floor(S.month) + months};
+  I.st = 'voyage';
+  isleShip(I);
+  sfx('complete');
+  note(`An expedition sets sail for ${ISLES4[k].name}. It will be ${months} months at sea`, 'myth');
+  dirty.panel = true;
+}
+// the expedition's ship: out from the harbour to the isle, and it waits there
+function isleShip(I){
+  const hs = harbourFrom(); if (!hs.length) return;
+  const b = hs[0], berth = berthOf(b); if (berth < 0) return;
+  const isle = new Set(I.tiles.map(t => t[0]));
+  const near = j => D4.some(([dx, dy]) => inb(j % N + dx, (j / N | 0) + dy) && isle.has(idx(j % N + dx, (j / N | 0) + dy)));
+  const path = seaPath(berth, near, 4000); if (!path) return;
+  SHIPS.push({kind:'exp', path, k:0, t:0, state:'in', wait:0, x:berth % N, y:berth / N | 0, face:0, id:9000 + I.reg, sail:PATRONS[S.patron] ? PATRONS[S.patron].col : '#f4efe4', isle:I.k});
+}
+// the sea way your people row to a claimed isle
+function isleLane(I){
+  const isle = new Set(I.tiles.map(t => t[0])), start = [], prev = new Map(), q = [];
+  for (const [j] of I.tiles) for (const [dx, dy] of D4){const a = j % N + dx, c = (j / N | 0) + dy; if (!inb(a, c)) continue; const w = idx(a, c); if (S.ter[w] === 2 && !prev.has(w)){prev.set(w, -1); q.push(w);}}
+  let hit = -1;
+  for (let h = 0; h < q.length && hit < 0; h++){
+    const i = q[h], x = i % N, y = i / N | 0;
+    for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c);
+      if (S.ter[j] !== 2 && !isle.has(j) && S.reg[j] >= 0 && S.regions[S.reg[j]].owned){hit = i; break;}
+      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j]) || ISLE_T.has(j) || MOLE_T.has(j)) continue;
+      prev.set(j, i); q.push(j);}
+  }
+  const lane = []; for (let i = hit; i >= 0; i = prev.get(i)) lane.push(i);
+  I.lane = lane; laneSet();
+}
+function islesMonthly(){
+  if (!islesOn()) return;
+  const X = S.isles.exp;
+  if (!X || Math.floor(S.month) < X.until) return;
+  const I = isleOf(X.k), D = ISLES4[X.k], R = S.regions[I.reg];
+  S.isles.exp = null;
+  const ship = SHIPS.find(s => s.kind === 'exp');
+  if (Math.random() < isleRisk()){
+    I.st = 'mist';
+    if (ship){ship.sinking = 0; ship.cx = ship.x; ship.cy = ship.y;}
+    note(`${D.icon} The expedition to ${D.name} is lost: a storm takes the ship and all its stores`, 'bad');
+    return;
+  }
+  if (ship){removeShip(ship); SHIPS.splice(SHIPS.indexOf(ship), 1);}
+  R.explored = true; isleLane(I); gainFame(60);
+  if (X.k === 'cyclopes'){
+    I.st = 'open';
+    spawnMonster('polyphemus', R, 0);
+    note(`${D.icon} Your crew lands on the ${D.name}, and Polyphemus comes out of his cave. Send hoplites across to beat him, then settle the island`, 'myth', R.c);
+  } else {
+    I.st = 'claimed'; R.owned = true; R.since = S.month;
+    note(`${D.icon} ${D.name} is yours! ${D.buff}`, 'myth', R.c);
+    celebrate(R.c, 'isle');
+  }
+  dirty.tiles = dirty.stat = dirty.borders = dirty.panel = true; miniDirty = true;
+}
+let isleT = 0;
+function islesTick(dt){
+  if (!islesOn() || (isleT -= dt) > 0) return;
+  isleT = 2;
+  const I = isleOf('cyclopes');
+  if (I && I.st === 'open' && !S.mons.some(m => m.kind === 'polyphemus' && !m.ally)){
+    I.st = 'beaten';
+    note('👁 Polyphemus is beaten, and swears to fight for you. Settle the Land of the Cyclopes, and call on him every three months', 'myth', S.regions[I.reg].c);
+    dirty.panel = true;
+  }
+  if (I && I.st === 'beaten' && S.regions[I.reg].owned) I.st = 'claimed';
+  // a ship that was at sea when the game was saved sails again
+  if (S.isles.exp && !SHIPS.some(s => s.kind === 'exp')){const J = isleOf(S.isles.exp.k); if (J) isleShip(J);}
+}
+const islePowerReady = I => (I.cd || 0) <= S.month;
+function islePower(k){
+  const I = isleOf(k), D = ISLES4[k]; if (!I || !D.power) return;
+  const ok = k === 'cyclopes' ? I.st === 'beaten' || I.st === 'claimed' : isleOn(k);
+  if (!ok || !islePowerReady(I)) return;
+  const o = oikos();
+  if (k === 'cyclopes'){
+    if (S.mons.some(m => m.ally && m.kind === 'polyphemus')) return note('Polyphemus is already here', 'ui');
+    if (!o) return;
+    S.mons.push({id:S.nextId++, kind:'polyphemus', ally:true, tame:true, x:o.x + .8, y:o.y - .6, hx:o.x + .8, hy:o.y - .6, home:-1, hp:MON.polyphemus.hp, st:'guard', t:0, until:S.month + 2});
+    aura(idx(o.x, o.y), 0xd9b08a); sfx('breakout');
+    note('👁 Polyphemus wades ashore, club in hand. He hunts the beasts in and beside your lands for two months', 'myth', idx(o.x, o.y));
+  } else if (k === 'aiaia'){
+    const prey = S.mons.filter(m => !m.ally && !m.tame && !MON[m.kind].beacon && !MON[m.kind].titan && !MON[m.kind].legend && m.kind !== 'polyphemus' && (m.st === 'raid' || (S.reg[tileOf(m)] >= 0 && S.regions[S.reg[tileOf(m)]].owned)));
+    if (!prey.length) return note('No beasts roam your lands for Circe to change', 'ui');
+    for (const m of prey){celebrate(tileOf(m), 'swine'); S.mons = S.mons.filter(q => q !== m);}
+    note(`🐖 Circe raises her wand: ${prey.length} beast${prey.length > 1 ? 's turn' : ' turns'} into swine and trot${prey.length > 1 ? '' : 's'} off squealing`, 'myth');
+  } else if (k === 'aiolia'){
+    S.res.coins += 80; S.isles.winds = S.month + 2;
+    note('🌬 Aeolus opens the Bag of Winds: fair winds bring traders from every shore. +80 drachmae, and merchants pay half again for two months', 'myth');
+  }
+  I.cd = S.month + D.power.cd;
+  dirty.panel = true;
+}
+function islesHTML(){
+  if (!islesOn() || !S.isles.list.length) return '';
+  const c = isleCost(), cost = sb() ? 'free in the sandbox' : `${c.wood} wood, ${c.stone} stone, ${c.coins} drachmae, ${c.favour} favour`;
+  const rows = S.isles.list.map(I => {
+    const D = ISLES4[I.k], st = I.st, why = st === 'mist' ? canExpedition(I) : null;
+    let s = `<div style="margin:6px 0"><b>${D.icon} ${esc(D.name)}</b> <span class="sub">(${esc(D.who)})</span><br><span style="font-size:13px">${esc(D.buff)}${D.power ? `. Power: ${esc(D.power.name)}, every ${D.power.cd === 12 ? 'year' : D.power.cd + ' months'}` : ''}</span><br>`;
+    if (st === 'mist') s += `<button class="act" data-exped="${I.k}" ${why ? 'disabled' : ''} style="margin-top:4px">Send an expedition</button>${why ? `<p class="why">${esc(why)}</p>` : ''}`;
+    else if (st === 'voyage') s += `<span class="sub">Your ship is at sea: ${Math.max(0, S.isles.exp.until - Math.floor(S.month))} month${S.isles.exp.until - Math.floor(S.month) === 1 ? '' : 's'} to go</span>`;
+    else if (st === 'open') s += `<span class="sub">Polyphemus guards the island. Send hoplites across to beat him</span>`;
+    else if (st === 'beaten' && !S.regions[I.reg].owned) s += `<span class="sub">Polyphemus is beaten: settle the island from its land panel</span>`;
+    if (D.power && (I.k === 'cyclopes' ? st === 'beaten' || st === 'claimed' : isleOn(I.k))){
+      const ready = islePowerReady(I);
+      s += `<button class="act" data-ipow="${I.k}" ${ready ? '' : 'disabled'} style="margin-top:4px">${esc(D.power.name)}${ready ? '' : ` (in ${Math.ceil(I.cd - S.month)} month${Math.ceil(I.cd - S.month) === 1 ? '' : 's'})`}</button>`;
+    }
+    return s + '</div>';
+  });
+  return `<h3>The far isles</h3><p class="sub" style="font-size:12px">Misty islands of myth lie out at sea. A grown harbour can send an expedition (${cost}; dearer for each isle). The voyage takes ${isleOn('scheria') ? 2 : 3} months, and ${Math.round(isleRisk() * 100)}% of ships are lost to storms.</p>${rows.join('')}`;
+}
+function isleLandPanel(R){
+  const I = isleOf(R.isle), D = ISLES4[R.isle]; if (!I) return '';
+  const why = I.st === 'mist' ? canExpedition(I) : null;
+  return `<h2>${D.icon} ${esc(D.name)}</h2><div class="meander"></div><p>One of the far isles of myth, home of ${esc(D.who)}. Mist hides it, and only an expedition by sea can reach it.</p><p class="sub">${esc(D.buff)}${D.power ? `. Power: ${esc(D.power.name)}: ${esc(D.power.desc)}` : ''}.</p>`
+    + (I.st === 'mist' ? `<button class="act" data-exped="${I.k}" ${why ? 'disabled' : ''}>Send an expedition</button>${why ? `<p class="why">${esc(why)}</p>` : ''}` : I.st === 'voyage' ? '<p class="sub">Your ship is on its way.</p>' : '');
 }
 function renderLife(now){
   renderBars();
@@ -10291,7 +10548,7 @@ function makeLair(R){
 // ---------- beasts: small animated rigs ----------
 function pivot(g, x, y, z){const p = new THREE.Group(); p.position.set(x, y, z); g.add(p); return p;}
 function makeMonster(m){
-  const g = new THREE.Group(), k = m.kind, A = {legs:[], wings:[], necks:[], arms:[]};
+  const g = new THREE.Group(), k = m.kind === 'polyphemus' ? 'cyclops' : m.kind, A = {legs:[], wings:[], necks:[], arms:[]};
   const skin = '#d9b08a';
   if (k === 'harpy' || k === 'bird'){
     const bird = k === 'bird', fe = bird ? '#a8763a' : '#4e3560', fe2 = bird ? '#c99a52' : '#2f2140';
@@ -10474,7 +10731,7 @@ function makeMonster(m){
   const bar = new THREE.Mesh(new THREE.PlaneGeometry(.5, .06), new THREE.MeshBasicMaterial({color:0x2f9e6a, depthTest:false}));
   bar.renderOrder = 10; g.add(bar);
   g.userData = {bar, A, h: MON[k] && MON[k].titan ? 1.5 : k === 'beacon' ? 1.75 : k === 'cyclops' || k === 'minotaur' ? 1.25 : k === 'hydra' ? 1.05 : k === 'cerberus' ? 1 : k === 'centaur' ? .9 : .75};
-  if (k === 'cyclops') g.scale.setScalar(1.15);
+  if (k === 'cyclops') g.scale.setScalar(m.kind === 'polyphemus' ? 1.55 : 1.15);
   {const refs = new Set([bar]); for (const L of Object.values(A)) for (const e of L) if (e && e[0]) refs.add(e[0]); mergeRigid(g, refs);}
   scene.add(g); return g;
 }
@@ -10814,7 +11071,7 @@ function renderUnits(now){
       limb('hair', 0, .455, -.012, 0, .14, .1, .14, u.auto ? '#8a5a22' : HAIR[u.id % 4]);
       if (u.auto) limb('tool', 0, .45, .06, 0, .11, .03, .02, '#ffd060'); // a glowing bronze visor
       if (maenad(u)) limb('crest', 0, .54, 0, 0, .16, .03, .16, '#4f7a3a'); // a crown of ivy
-      if (u.moving && isSeaTile(tileOf(u))) limb('hull', 0, -.05, 0, 0, .22, .07, .46, '#7a5032'); // rowing out to work
+      if (u.moving && S.ter[tileOf(u)] === 2) limb('hull', 0, -.05, 0, 0, .22, .07, .46, '#7a5032'); // rowing out to work
       else if (carry === 'basket'){limb('hat', 0, .64, 0, Math.PI, .13, .08, .13, '#c9a24a'); for (let q = 0; q < 3; q++) limb('hand', (q - 1) * .035, .6, (q % 2) * .02, 0, .035, .035, .035, b.type === 'granary' ? '#e0c060' : ['#c8402a', '#7a9a3a', '#e8a040'][q]);}
       else if (carry === 'log') limb('tool', .075, .44, 0, 0, .055, .055, .36, '#8a6a46');
       else if (carry === 'pick'){limb('tool', .08, .43, 0, .5, .016, .016, .3, '#7a5236'); limb('tool', .08, .5, -.12, 0, .016, .1, .02, '#6b6258');}
@@ -11665,7 +11922,7 @@ function renderBars(){
   for (const m of S.mons){
     const M = MON[m.kind], t = tileOf(m);
     if (k >= 150 || m.hp >= M.hp * .99 || !(S.reg[t] < 0 || known(t))) continue;
-    const big = M.legend || m.kind === 'cyclops';
+    const big = M.legend || m.kind === 'cyclops' || m.kind === 'polyphemus';
     bar(wx(m.x), topAt(m.x, m.y) + (M.titan ? 2.75 : M.beacon ? 2.3 : M.fly ? 1.1 : big ? 1.55 : .85), wx(m.y), M.titan ? 1.3 : big ? .8 : .4, Math.max(0, m.hp / M.hp), M.titan ? '#ff7a2a' : M.legend ? '#e8a23a' : '#d04040');
   }
   barBg.count = barFg.count = k;
@@ -12278,7 +12535,7 @@ function payTrade(s){
   const b = bById(s.b);
   if (s.ferry){const v = 6 + 2 * S.regions.filter(R => R.owned && R.coastal).length; S.res.coins += v; S.res.food += 10; note(`A ferry crosses between your shores: +${v} drachmae, +10 food`); return;}
   const coast = S.regions.filter(R => R.owned && R.coastal).length;
-  const v = Math.round((15 + coast * 4) * (tech('trade') ? 1.5 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1));
+  const v = Math.round((15 + coast * 4) * (tech('trade') ? 1.5 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1) * (isleOn('scheria') ? 1.2 : 1) * (S.isles && S.isles.winds > S.month ? 1.5 : 1));
   S.res.coins += v;
   note(`A ${['Phoenician', 'Cretan', 'Egyptian', 'Lydian', 'Corinthian'][s.id % 5 | 0]} merchantman trades at ${b ? S.regions[b.reg].name : 'your harbour'}: +${v} drachmae`);
   sfx('coin');
@@ -12301,6 +12558,7 @@ function stepShips(dt){
         else {removeShip(s); SHIPS.splice(k, 1);}
         continue;
       }
+      if (s.kind === 'exp'){s.wait = 1e9; continue;} // at anchor off the isle
       if (s.kind === 'merchant'){
         if (s.state === 'in'){s.state = 'out'; s.wait = 9; s.path = s.path.slice().reverse(); s.k = 0; s.t = 0; payTrade(s);}
         else {removeShip(s); SHIPS.splice(k, 1);}
@@ -12317,7 +12575,7 @@ function stepShips(dt){
 }
 function makeShip(s){
   const g = new THREE.Group();
-  if (s.kind === 'merchant'){
+  if (s.kind === 'merchant' || s.kind === 'exp'){
     P(g, GEO.hull, 'wood#7a4a2a', 0, .02, 0, .42, .3, 1.25);
     P(g, GEO.box, 'wood#9a6a42', 0, .14, 0, .34, .03, 1.0);
     P(g, GEO.box, 'wood#8a5a36', 0, .14, -.48, .3, .12, .16);
@@ -13118,7 +13376,7 @@ function renderPanel0(){
       const c = upCost(b), nm = UP[b.type][b.lvl || 0];
       h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+50% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
     }
-    if (b.type === 'shrine' && b.prog >= 1 && !S.tut) h += `<h3>${b.ded ? 'Rededicate (30 favour)' : 'Dedicate this shrine'}</h3><div class="pick sbpace ded">${Object.entries(DEDIC).filter(([k]) => k !== b.ded).map(([k, D]) => `<button data-ded="${k}" title="${esc(D.d)}">${D.icon} ${esc(D.n)}</button>`).join('')}</div>`;
+    if (b.type === 'shrine' && b.prog >= 1 && !S.tut) h += `<h3>${b.ded ? 'Rededicate (30 favour)' : 'Dedicate this shrine'}</h3><div class="pick sbpace ded">${Object.entries(DEDIC).filter(([k]) => k !== b.ded).map(([k, D]) => `<button data-ded="${k}" title="${esc(D.d)}${godRel(k, GOD_RIVAL).length ? '. ' + godRel(k, GOD_RIVAL).map(godName).join(' and ') + ' will be jealous' : ''}">${D.icon} ${esc(D.n)}</button>`).join('')}</div><p class="sub" style="font-size:12px">Gods have feelings for each other. ♥ ${GOD_LOVE.map(p => p.map(godName).join('–')).join(', ')} · ⚔ ${GOD_RIVAL.map(p => p.map(godName).join('–')).join(', ')}</p>`;
     if (b.dmg) h += `<button class="act" id="repair" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair (20 wood)</button>`;
     if (WEARS(b) && !b.dmg && !(b.fix > 0) && (b.wear || 0) >= .1 && !S.tut){const c = fixCost(b); h += `<button class="act" id="mend" ${costOk(c) ? '' : 'disabled'}>Mend the wear now (${c.wood} wood, ${c.stone} stone)</button>`;}
     if (WEARS(b) && !(b.fix > 0) && !S.tut && S.autoFix !== false) h += `<div class="pick sbpace" style="grid-template-columns:1fr 1fr;margin-top:6px"><button id="fixPri" aria-pressed="${!!b.fixPri}" title="The builders mend this one before any other, as soon as it shows wear">🔨 Mend first</button><button id="fixSkip" aria-pressed="${!!b.fixSkip}" title="The builders leave this one alone">✋ Leave it</button></div>`;
@@ -13138,6 +13396,11 @@ function renderPanel0(){
   if (sel && sel.t === 'region'){
     const R = S.regions[sel.id];
     if (pitOn() && S.pit && S.pit.v === 2){pitLandPanel(R, p); return;}
+    if (R.isle && (!R.explored || isleOf(R.isle) && ['mist', 'voyage'].includes(isleOf(R.isle).st))){
+      p.innerHTML = isleLandPanel(R);
+      p.querySelectorAll('[data-exped]').forEach(x => x.onclick = () => {expedition(x.dataset.exped); renderPanel();});
+      return;
+    }
     if (!R.explored){
       const reachable = [...adj[R.id]].some(q => S.regions[q].explored);
       p.innerHTML = `<h2>Unknown land</h2><div class="meander"></div><p>Mist hides this land. Send your scout to see what lies here. Left without orders, the scout explores the nearest mist on its own.</p>
@@ -13268,7 +13531,7 @@ function renderPanel0(){
   else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
     + goal('Wonder', wonder ? wonder.prog : 0, 1, wonder ? `${Math.floor(wonder.prog * 100)}%` : 'not begun') + goal('Labours of Heracles', done, legends.length || 1, `${done} / ${legends.length}`);
   if (!isTitan()){const ng = nextGames(), L = S.olyLast; h += `<p class="sub">🏛 The next Olympic Games: summer of year ${1 + Math.floor(ng / 12)}${L ? `. Last time (year ${L.year}), ${L.res.filter(r => r[1]).length} wreath${L.res.filter(r => r[1]).length === 1 ? '' : 's'}` : ''}.${stadiumOf() ? '' : ' A stadium trains champions, and lets you host.'}</p>`;}
-  h += godsMoodHTML();
+  h += godsMoodHTML() + islesHTML();
   const f = flows(), s = season(), m = S.month % 12, tips = [];
   if (!S.blds.some(b => b.type === 'woodcutter')) tips.push('Build a woodcutter. Wood builds everything and warms you in winter.');
   if (!S.blds.some(b => b.type === 'farm' || b.type === 'fishery')) tips.push(S.auto !== false ? 'Build a farm or fishery. Idle villagers will take the work.' : 'Build a farm or fishery, then add workers with the + button.');
@@ -13300,6 +13563,9 @@ function renderPanel0(){
   bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
   if ($('autoFix')) $('autoFix').onchange = e => {S.autoFix = e.target.checked; renderPanel();};
+  document.querySelectorAll('[data-exped]').forEach(x => x.onclick = () => {expedition(x.dataset.exped); renderPanel();});
+  document.querySelectorAll('[data-ipow]').forEach(x => x.onclick = () => {islePower(x.dataset.ipow); renderPanel();});
+  document.querySelectorAll('[data-offer]').forEach(x => x.onclick = () => {godOffer(x.dataset.offer); renderPanel();});
   if ($('resMinus')) $('resMinus').onclick = () => {S.fixRes = Math.max(0, fixReserve() - 50); sfx('click'); renderPanel();};
   if ($('resPlus')) $('resPlus').onclick = () => {S.fixRes = Math.min(1000, fixReserve() + 50); sfx('click'); renderPanel();};
 }
@@ -13520,7 +13786,7 @@ function afterLoad(){
   PROCS.length = 0; for (const g of S.graves || []) g.p = 0;
   // saves from before people had names: everyone gets one now, with an age and a story
   for (const u of S.units) if ((u.kind === 'v' || u.kind === 'h' || u.kind === 's') && !u.hero && !u.hh && !u.nm){makeCitizen(u, {how:'lived here before the records began'});}
-  genSea();
+  genSea(); genIsles(); laneSet();
   if (S.slotV !== 2){const o = S.blds.find(b => b.type === 'oikos'); for (const R of S.regions){const base = o && R.id === o.reg ? 6 : 4; R.slots = Math.max(base, usedSlots(R.id) - (hasAqueduct(R.id) ? 3 : 0) - 2 * (R.tier || 0));} S.slotV = 2;}
   occ = new Int32Array(N * N).fill(-1);
   for (const b of S.blds) for (const t of tilesOf(b)) occ[t] = b.id;
@@ -13555,7 +13821,8 @@ function decode(o){
   const t = genTerrain(+d.seed, n, d.isle);
   d.ter = Array.from(d.ter, Number);
   d.elev = t.elev;
-  for (const c of (d.p3 && d.p3.coast) || []) d.elev[c[0]] = c[1]; // the shore as the years have changed it
+  for (const c of (d.p3 && d.p3.coast) || []) d.elev[c[0]] = c[1];
+  for (const I of (d.isles && d.isles.list) || []) for (const [j, e] of I.tiles) d.elev[j] = e; // the isles raised from the sea // the shore as the years have changed it
   d.reg = Array.from({length:n * n}, (_, i) => parseInt(d.reg.substr(i * 2, 2), 36) - 1);
   S = d; N = n;
   afterLoad();
@@ -13717,7 +13984,7 @@ function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   resize(); if (S){updateTop(); renderPanel();}
-  window.__hf = {get S(){return S;}, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, genIsles, isleOf, isleOn, expedition, islesMonthly, islesTick, islePower, isleLane, get LANE_T(){return LANE_T;}, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, godGain, godOffer, godAct, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
