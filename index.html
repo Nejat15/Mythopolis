@@ -8031,7 +8031,7 @@ function erodeOK(i, gone){
   }
   if (!sea) return false;
   if (S.blds.some(b => (b.type === 'fishery' || b.type === 'lighthouse' || B[b.type].sea) && Math.hypot(b.x - x, b.y - y) < 4)) return false; // the salt pans and the harbour stay
-  if (S.units.some(u => Math.hypot(u.x - x, u.y - y) < 1.4) || S.mons.some(m => Math.hypot(m.x - x, m.y - y) < 1.5)) return false;
+  if (S.units.some(u => Math.hypot(u.x - x, u.y - y) < 1.4) || S.mons.some(m => Math.hypot(m.x - x, m.y - y) < 1.5 || (m.hx != null && Math.hypot(m.hx - x, m.hy - y) < 2))) return false; // nor a beast's den
   if (S.p3 && S.p3.coast.some(c => c[0] === i)) return false;
   return regionStaysWhole(r, gone.concat(i));
 }
@@ -8093,7 +8093,7 @@ function p3Tile(add, i, x, y, X, Z, h, b, road, dk, sn){
   // winter: snow drifts against the walls, and here and there on the open ground
   if (sn === 3 && S.patron !== 'hades' && (open || road)){
     for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c) || occ[a + c * N] < 0 || H(30 + dx + dy * 3) > .6) continue;
-      add('sheep', X + dx * .38, h - .03, Z + dy * .38, dx ? .2 : .46, .12, dx ? .46 : .2, 0, '#f3f6f9');}
+      add('sheep', X + dx * .38, h - .03, Z + dy * .38, dx ? .2 : .46, .14, dx ? .46 : .2, 0, '#e6edf5');}
     if (open && H(40) < .25) add('sheep', X + (H(41) - .5) * .5, h - .04, Z + (H(42) - .5) * .5, .34 + H(43) * .2, .09, .2 + H(44) * .12, H(45) * 3, '#eef2f6');
   }
   // neighbours gather on the open ground beside their houses: round a fire on winter days, in the lamplight on warm nights
@@ -8522,13 +8522,14 @@ function signMonthly(){
   P.sg = Math.max(P.sg || 0, st);
 }
 // an emblem in a vertical plane: parts given in its own units (about one high), turned to face ry
-function emblem(put, e, cx, cy, cz, s, ry, gold, bg){
+function emblem(put, e, cx, cy, cz, s, ry, gold, bg, side){
+  const sd = side || 1;
   const c = Math.cos(ry), sn = Math.sin(ry);
-  const at = (u, v, w) => [cx + (u * c + (w || 0) * sn) * s, cy + v * s, cz + (-u * sn + (w || 0) * c) * s];
-  const seg = (x1, y1, x2, y2, t, col) => {const L = Math.hypot(x2 - x1, y2 - y1); const [x, y, z] = at(x1, y1, .02); put('box', x, y, z, t * s, L * s, t * s, ry, 0, Math.atan2(-(x2 - x1), y2 - y1), col || gold);};
-  const dot = (u, v, r, col) => {const [x, y, z] = at(u, v, .02); put('sph', x, y, z, r * s, r * s, r * s, 0, 0, 0, col || gold);};
-  const cone = (u, v, r, h, col) => {const [x, y, z] = at(u, v, .02); put('cone', x, y, z, r * s, h * s, r * s, 0, 0, 0, col || gold);};
-  if (bg){const [x, y, z] = at(0, 0, -.02); put('disc', x, y, z, 1.25 * s, .03 * s, 1.25 * s, ry, Math.PI / 2, 0, bg);}
+  const at = (u, v, w) => [cx + (u * c + (w || 0) * sd * sn) * s, cy + v * s, cz + (-u * sn + (w || 0) * sd * c) * s];
+  const seg = (x1, y1, x2, y2, t, col) => {const L = Math.hypot(x2 - x1, y2 - y1); const [x, y, z] = at(x1, y1, bg ? .14 : .02); put('box', x, y, z, t * s, L * s, t * s, ry, 0, Math.atan2(-(x2 - x1), y2 - y1), col || gold);};
+  const dot = (u, v, r, col) => {const [x, y, z] = at(u, v, bg ? .14 : .02); put('sph', x, y, z, r * s, r * s, r * s, 0, 0, 0, col || gold);};
+  const cone = (u, v, r, h, col) => {const [x, y, z] = at(u, v, bg ? .14 : .02); put('cone', x, y, z, r * s, h * s, r * s, 0, 0, 0, col || gold);};
+  if (bg){const [x, y, z] = at(0, -.0, .06); put('disc', x, y, z, 1.25 * s, .05 * s, 1.25 * s, ry + Math.PI / 2, 0, Math.PI / 2, bg);}
   const T = .09;
   if (e === 'trident' || e === 'bident'){seg(0, -.5, 0, .25, T); seg(-.22, .2, .22, .2, T); for (const x of e === 'trident' ? [-.2, 0, .2] : [-.15, .15]){seg(x, .2, x, .48, T * .8); cone(x, .46, .05, .1);}}
   else if (e === 'bolt'){const p = [[.16, .52], [-.08, .06], [.12, .06], [-.16, -.52]]; for (let k = 0; k < 3; k++) seg(p[k][0], p[k][1], p[k + 1][0], p[k + 1][1], T * 1.2);}
@@ -8537,7 +8538,7 @@ function emblem(put, e, cx, cy, cz, s, ry, gold, bg){
   else if (e === 'spear'){dot(0, 0, .3, bg ? gold : '#b08a3a'); seg(-.42, -.5, .42, .5, T * .7, '#e8e4dc'); cone(.42, .48, .05, .12, '#e8e4dc');}
   else if (e === 'caduceus'){seg(0, -.5, 0, .5, T * .7); for (const sx of [-1, 1]) seg(0, .4, sx * .32, .56, T * .7); for (let k = 0; k < 6; k++){const v = -.35 + k * .13; dot(Math.sin(k * 2.2) * .12, v, .055, '#7a9a5a'); dot(-Math.sin(k * 2.2) * .12, v + .06, .055, '#7a9a5a');}}
   else if (e === 'moon'){let p = null; for (let k = 0; k <= 7; k++){const a = Math.PI * (.25 + k * 1.5 / 7), q = [Math.cos(a) * .4, Math.sin(a) * .4]; if (p) seg(p[0], p[1], q[0], q[1], T * 1.1); p = q;}}
-  else if (e === 'grapes'){for (const [u, v] of [[-.18, .2], [0, .2], [.18, .2], [-.09, .04], [.09, .04], [0, -.12], [-.18, .04], [.18, .04], [0, -.28]]) dot(u, v, .1, '#6a2a6a'); seg(0, .3, .1, .5, T * .6, '#5f7a3a'); dot(.2, .44, .1, '#5f8a3e');}
+  else if (e === 'grapes'){for (const [u, v] of [[-.18, .2], [0, .2], [.18, .2], [-.09, .04], [.09, .04], [0, -.12], [-.18, .04], [.18, .04], [0, -.28]]) dot(u, v, .1, '#9a4a9a'); seg(0, .3, .1, .5, T * .6, '#5f7a3a'); dot(.2, .44, .1, '#5f8a3e');}
   else if (e === 'flame'){cone(0, -.45, .24, .9, '#e8782a'); cone(0, -.45, .13, .62, '#ffd04a');}
   else if (e === 'torches'){seg(-.32, -.5, .2, .35, T * .8, '#6a4a30'); seg(.32, -.5, -.2, .35, T * .8, '#6a4a30'); cone(.2, .33, .08, .2, '#ff9a2a'); cone(-.2, .33, .08, .2, '#ff9a2a');}
   else if (e === 'heads'){for (const sx of [-1, 0, 1]){let p = [sx * .12, -.5]; for (let k = 1; k <= 4; k++){const q = [sx * .12 + sx * .08 * k + Math.sin(k * 1.3 + sx) * .06, -.5 + k * .22]; seg(p[0], p[1], q[0], q[1], T * .8); p = q;} dot(p[0], p[1], .09);}}
@@ -8576,7 +8577,8 @@ function p4Pre(add){
     add('prop', X, h, Z, .03, .95, .03, 0, '#6a4a30'); add('sheep', X, h + .97, Z, .045, .045, .045, 0, gold);
     const fx = X + Math.cos(ry) * .14, fz = Z - Math.sin(ry) * .14;
     add('prop', fx, h + .5, fz, .26, .4, .012, ry, col);
-    emblem(put, sg.e, fx, h + .72, fz, .17, ry, gold, null);
+    const lum = new THREE.Color(col), dark = lum.r * .3 + lum.g * .59 + lum.b * .11 < .4;
+    for (const sd of [1, -1]) emblem(put, sg.e, fx, h + .72, fz, .17, ry, gold, dark ? '#efe6d2' : '#2e2622', sd); // both faces of the flag
     SNAPH = keep; nb++;
   }
   if (st < 3 || !o) return;
@@ -8676,8 +8678,11 @@ const HAUL = {farm:'sacks', woodcutter:'logs', quarry:'stone', fishery:'fish', w
 const GRADE_N = ['footpath', 'gravel', 'paved stone'], GRADE_F = [1, .75, .5];
 function P5(){return S.p5 || (S.p5 = {use:{}, gr:{}});}
 const roadsOn = () => S && !S.tut && !pitOn() && !TART;
+const DST = {k:-1, m:new Map()}; // district stages, worked out once a game-week rather than for every road tile
 function roadGrade(i){
-  const P = S.p5, u = P ? P.use[i] || 0 : 0, r = S.reg[i], d = r >= 0 && S.regions[r] && S.regions[r].owned ? distStage(r) : 0;
+  const P = S.p5, u = P ? P.use[i] || 0 : 0, r = S.reg[i];
+  const key = Math.floor(S.month * 4) + (S.seed || 0) * 1e4; if (DST.k !== key){DST.k = key; DST.m.clear();}
+  let d = 0; if (r >= 0 && S.regions[r] && S.regions[r].owned){d = DST.m.get(r); if (d === undefined){d = distStage(r); DST.m.set(r, d);}}
   return u >= 400 || d >= 3 ? 2 : u >= 80 || d >= 2 ? 1 : 0;
 }
 // once a second: feet and wheels wear the roads in
@@ -12325,6 +12330,7 @@ function makeShip(s){
     amphorae(g, -.08, -.18, 3);
   } else {
     P(g, GEO.hull, 'wood#7a5236', 0, .02, 0, .2, .16, .5);
+    P(g, GEO.box, 'wood#9a7048', 0, -.03, 0, .17, .04, .44); for (const z of [-.12, .1]) P(g, GEO.box, 'wood#6a4630', 0, .005, z, .18, .02, .04); // boards and thwarts
     P(g, GEO.cyl6, 'wood', 0, .08, .05, .015, .32, .015);
     P(g, GEO.box, tech('nets') ? 'accent' : '#efe6d4', 0, .2, .06, .01, .16, .14);
     for (const sx of [-1, 1]) P(g, GEO.box, 'wood', sx * .12, .08, -.05, .18, .01, .01, 0, 0, sx * .4);
