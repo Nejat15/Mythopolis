@@ -2644,6 +2644,11 @@ const B = {
   pearl:{name:'Pearl Divers', cost:{wood:50}, workers:2, out:'coins', rate:6, job:'Pearl diver', col:'#d8d0e8', sea:true, desc:'Divers bring up 6 drachmae of pearls a month each. +40% on a reef.'},
   platform:{name:'Fishing Platform', cost:{wood:60, stone:20}, workers:3, out:'food', rate:9, job:'Deep fisher', col:'#2f6f9e', sea:true, desc:'A great deck on piles far out: deep fishers land 9 food a month each, all year round. +40% in the deep.'},
   seashrine:{name:'Sea Shrine', cost:{wood:40, stone:20, coins:10}, workers:2, out:'favour', rate:4, job:'Sea priest', col:'#5bb8d8', sea:true, desc:'A little temple on a rock in the waves: priests earn 4 favour a month each, half again for gods of the sea.'},
+  iw_cyclopes:{name:'Polyphemus’ Cave', cost:{}, workers:2, job:'Shepherd', col:'#a39a88', isle:'cyclopes', desc:'Your shepherds keep the Cyclops’ great flocks and make cheese in his cave. While one works here, farms bring 15% more food.'},
+  iw_aiaia:{name:'Circe’s Hall', cost:{}, workers:2, job:'Herb-gatherer', col:'#6e8a4a', isle:'aiaia', desc:'Your herb-gatherers learn Circe’s craft, picking moly and healing herbs in her woods. While one works here, sickness strikes 40% less often.'},
+  iw_ogygia:{name:'Calypso’s Grotto', cost:{}, workers:2, job:'Keeper of the springs', col:'#7cc8e4', isle:'ogygia', desc:'Your keepers tend the grotto and its four springs, a quiet retreat your people dream of. While one works here, +½ happiness everywhere, and heroes stay a quarter longer.'},
+  iw_aiolia:{name:'Hall of Aeolus', cost:{}, workers:2, job:'Wind-watcher', col:'#b8843a', isle:'aiolia', desc:'Your wind-watchers read the winds from Aeolus’ bronze walls and warn the boats. While one works here, storms never keep your fishing boats ashore, and expeditions are safer.'},
+  iw_scheria:{name:'Palace of Alcinous', cost:{}, workers:2, job:'Orchard-keeper', col:'#c8a046', isle:'scheria', desc:'Your people pick the orchards that bear in every season and trade with the Phaeacian seafarers. While one works here, agoras and merchant ships bring 20% more drachmae, and expeditions take two months.'},
   wonder:{name:'Temple of the Twelve', cost:{wood:300, stone:250, coins:150, favour:100}, workers:0, buildTime:3, desc:'A wonder to all Olympians. Complete it and the age is yours.'}
 };
 const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'winery', 'lighthouse', 'aqueduct', 'wonder'];
@@ -3065,6 +3070,7 @@ function indexRegions(){
   const n = N;
   let max = -1;
   for (let i = 0; i < n * n; i++) if (S.reg[i] > max) max = S.reg[i];
+  if (S.regions) max = Math.max(max, S.regions.length - 1); // every land has its lists, even one the sea has taken
   regTiles = Array.from({length:max + 1}, () => []);
   adj = Array.from({length:max + 1}, () => new Set());
   for (let i = 0; i < n * n; i++){
@@ -3090,6 +3096,7 @@ const baseH = b => Math.max(...tilesOf(b).map(top));
 // where a building's middle is, in tile units
 const midOf = b => {const h = ((b.size || 1) - 1) / 2; return [b.x + h, b.y + h];};
 function workSpot(b){
+  if (B[b.type].isle) return isleSpot(b);
   const [mx, my] = midOf(b), half = (b.size || 1) * .5;
   if (B[b.type].sea) return [mx + (Math.random() - .5) * .7, my + (Math.random() - .5) * .7];
   const c = [];
@@ -3146,7 +3153,7 @@ function dedicate(b, g){
   note(`The shrine in ${S.regions[b.reg].name} is dedicated to ${DEDIC[g].n}: ${DEDIC[g].d}`, 'myth', idx(b.x, b.y));
 }
 // ---------- wear and repair: buildings age and need mending ----------
-const WEARS = b => b.prog >= 1 && b.type !== 'wonder' && !B[b.type].deco;
+const WEARS = b => b.prog >= 1 && b.type !== 'wonder' && !B[b.type].deco && !B[b.type].isle; // the isles' works are the myth itself: they never wear
 const fixCost = b => {const k = (b.size || 1) * (1 + (b.lvl || 0) * .5); return {wood:Math.round(6 * k), stone:Math.round(6 * k)};};
 const fixReserve = () => S.fixRes ?? 100;
 const condName = b => (b.wear || 0) >= .7 ? 'Crumbling' : (b.wear || 0) >= .35 ? 'Worn' : (b.wear || 0) >= .12 ? 'Weathered' : 'Sound';
@@ -3192,7 +3199,7 @@ const TRAITS = {
   pious:{n:'Pious', d:'brings a little favour each month'}, brave:{n:'Brave', d:'fights harder as a hoplite'}, frail:{n:'Frail', d:'falls sick more easily'}
 };
 const NO_BIRTH = new Set(['tartarus', 'charybdis', 'scylla', 'nyx']);
-const JOBN = {farm:'farmer', fishery:'fisher', woodcutter:'woodcutter', quarry:'quarryman', shrine:'priest', agora:'trader', barracks:'hoplite', granary:'storekeeper', asclepion:'healer', theatre:'actor', stadium:'athlete', library:'scholar', winery:'vintner', lighthouse:'lighthouse keeper', kelp:'kelp gatherer', pearl:'pearl diver', necropolis:'gravedigger', hekataion:'witch', altar:'night priest'};
+const JOBN = {iw_cyclopes:'shepherd on the Land of the Cyclopes', iw_aiaia:'herb-gatherer on Aiaia', iw_ogygia:'keeper of Calypso’s springs', iw_aiolia:'wind-watcher on Aiolia', iw_scheria:'orchard-keeper on Scheria', farm:'farmer', fishery:'fisher', woodcutter:'woodcutter', quarry:'quarryman', shrine:'priest', agora:'trader', barracks:'hoplite', granary:'storekeeper', asclepion:'healer', theatre:'actor', stadium:'athlete', library:'scholar', winery:'vintner', lighthouse:'lighthouse keeper', kelp:'kelp gatherer', pearl:'pearl diver', necropolis:'gravedigger', hekataion:'witch', altar:'night priest'};
 const jobName = b => b ? (JOBN[b.type] || 'worker at the ' + B[b.type].name.toLowerCase()) : '';
 const ageOf = u => u && u.born != null ? Math.max(0, Math.floor(S.month - u.born)) : 30;
 const isChild = u => u.born != null && S.month - u.born < 14;
@@ -3354,6 +3361,7 @@ function costText(cost){return Object.entries(cost).map(([k, v]) => `${v} ${({fo
 function canBuild(type, x, y){
   if (!inb(x, y)) return {ok:false, msg:''};
   const i = idx(x, y), r = S.reg[i], R = S.regions[r], d = B[type];
+  if (R && R.isle) return {ok:false, msg:'The isle is worked as it stands: nothing new can be built here'};
   if (d.sea && pitOn() && !MORTAL) return {ok:false, msg:'The pit builds nothing. It only devours'};
   if (d.sea){
     if (!isSeaTile(i)) return {ok:false, msg:'Build this on water you have settled'};
@@ -3431,7 +3439,7 @@ function canColonize(R){
   if (R.owned) return {ok:false, msg:'Already yours'};
   if (pitOn()) return {ok:false, msg:'The pit settles nothing. Feed this land to it instead'};
   if (sb()) return R.pit ? {ok:false, msg:'The pit has it'} : !bordersMine(R) ? {ok:false, msg:'Must border land or water you already hold'} : {ok:true, cost:0};
-  if (R.isle){const I = isleOf(R.isle); if (!I || I.st === 'mist' || I.st === 'voyage') return {ok:false, msg:'Only an expedition by sea can reach it'};}
+  if (R.isle){const I = isleOf(R.isle); if (!I || I.st === 'gone') return {ok:false, msg:'Lost beneath the sea'}; if (I.st === 'mist' || I.st === 'voyage') return {ok:false, msg:'Only an expedition by sea can reach it'};}
   if (!R.explored) return {ok:false, msg:R.sea ? 'Settle the waters nearer the shore first' : 'Explore it first'};
   if (R.sea && !hasBoats() && S.patron !== 'poseidon') return {ok:false, msg:'Your people need boats: build a fishery or a lighthouse first'};
   if (!R.isle && ![...adj[R.id]].some(q => S.regions[q].owned)) return {ok:false, msg:'Must border land or water you already hold'}; if (false) return {ok:false, msg:S.patron === 'poseidon' ? 'Must border your lands, or lie on a coast your ships can reach' : 'Must border your lands'};
@@ -3478,7 +3486,7 @@ function assign(b, auto){
   if (!idle.length){if (!auto) note('No idle villagers. Build houses and keep people happy so more arrive', 'ui'); return false;}
   idle.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
   const u = idle[0];
-  u.job = b.id; u.st = 'go'; u.path = null;
+  u.job = b.id; u.st = 'go'; u.path = null; u.dest = null; // a stroll in hand is dropped, or they would set to work wherever it led
   if (u.lastJob !== b.type){u.lastJob = b.type; story(u, `became ${/^[aeiou]/.test(jobName(b)) ? 'an' : 'a'} ${jobName(b)}`);}
   if (b.type === 'barracks'){u.kind = 'h'; u.hp = UNIT.h.hp; if (S.res.coins >= 5) S.res.coins -= 5;}
   dirty.panel = true;
@@ -3569,6 +3577,7 @@ function autoJobs(){
       if (d.out === 'food') sc += f.food < 3 ? 6 : winterSoon && f.food < 10 ? 4 : 1.5;
       if (d.out === 'wood') sc += f.wood < 2 ? 5 : winterSoon && f.wood < 6 ? 3 : 1;
       if (b.type === 'asclepion') sc += S.units.some(u => u.sick) ? 4 : 0;
+      if (d.isle) sc += 2;
       sc -= have * .3;
       if (sc > bs){bs = sc; best = b;}
     }
@@ -3576,7 +3585,7 @@ function autoJobs(){
   }
 }
 function demolish(b){
-  if (b.type === 'oikos') return;
+  if (b.type === 'oikos' || B[b.type].isle) return;
   workersOf(b).forEach(u => {u.job = null; u.st = 'idle'; u.path = null; if (u.kind === 'h'){u.kind = 'v'; u.hp = Math.min(u.hp, UNIT.v.hp);}});
   for (const [k, v] of Object.entries(B[b.type].cost)) S.res[k] += Math.floor(v / 2);
   S.blds = S.blds.filter(x => x !== b);
@@ -4322,7 +4331,8 @@ function updateUnits(dt){
         // two at the same work now and then turn to each other and talk
         if (u.t <= 0 && Math.random() < .18){const w = workersOf(b).find(v => v !== u && v.st === 'work' && Math.hypot(v.x - u.x, v.y - u.y) < .9); if (w){u.t = 3 + Math.random() * 3; u.talkT = u.t; u.face = Math.atan2(w.x - u.x, w.y - u.y); w.talkT = u.t; w.face = Math.atan2(u.x - w.x, u.y - w.y); w.t = u.t; u.wx = undefined;}}
         if (u.talkT > 0) u.talkT -= dt;
-        if (u.t <= 0 && u.ws && !B[b.type].sea){u.t = 2 + Math.random() * 3; const p2 = yardAt(b, u.ws[0], u.ws[1]); u.wx = p2[0]; u.wy = p2[1];}
+        if (u.t <= 0 && B[b.type].isle){u.t = 4 + Math.random() * 5; const p2 = isleSpot(b); u.wx = p2[0]; u.wy = p2[1];}
+        else if (u.t <= 0 && u.ws && !B[b.type].sea){u.t = 2 + Math.random() * 3; const p2 = yardAt(b, u.ws[0], u.ws[1]); u.wx = p2[0]; u.wy = p2[1];}
         else if (u.t <= 0){u.t = 2 + Math.random() * 3; u.wx = b.x; u.wy = b.y; for (let q = 0; q < 4; q++){const ax = b.x + (Math.random() - .5) * .8, ay = b.y + (Math.random() - .5) * .8, rx = Math.round(ax), ry = Math.round(ay); if (inb(rx, ry) && S.ter[idx(rx, ry)] < 2){u.wx = ax; u.wy = ay; break;}}}
         if (u.wx !== undefined) stepDirect(u, u.wx, u.wy, sp * .4, dt);
         u.busy = true;
@@ -8336,10 +8346,13 @@ function p3Render(now){
   for (const f of P3F){
     const fade = Math.max(.01, Math.min(1, f.t / 1.2, (f.life - f.t) / 1.2));
     if (f.kind === 'herd'){
+      // each deer walks a smooth distance behind the leader, along the path the leader took
+      const pts = [[f.x, f.y], ...f.trail];
+      const at = d => {for (let k = 1; k < pts.length; k++){const a = pts[k - 1], c = pts[k], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (d <= L || k === pts.length - 1){const u = L > 1e-6 ? Math.min(1, d / L) : 0; return [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u];} d -= L;} return pts[0];};
       for (let q = 0; q < f.n; q++){
-        const tl = f.trail.length - 1, tr = f.trail[Math.min(tl, q * 3)], nx = f.trail[Math.max(0, Math.min(tl, q * 3) - 1)], x = tr[0] + (q % 2 ? .12 : -.1), y = tr[1] + (q % 3 ? .08 : -.08);
-        const face = Math.atan2(nx[0] - tr[0] || Math.cos(f.a) * .01, nx[1] - tr[1] || Math.sin(f.a) * .01);
-        migDeer(wx(x), wx(y), face, T + q * .7, q === 0 ? '#9a683a' : ['#a0703e', '#b07c48', '#946438'][q % 3], q === 0, fade, true);
+        const d = q * .34, [x0, y0] = at(d), [x1, y1] = at(Math.max(0, d - .12)), [x2, y2] = at(d + .12);
+        const face = Math.atan2(x1 - x2 || Math.cos(f.a) * .01, y1 - y2 || Math.sin(f.a) * .01), side = q ? (q % 2 ? .1 : -.1) : 0;
+        migDeer(wx(x0 + Math.cos(face) * side), wx(y0 - Math.sin(face) * side), face, T + q * .7, q === 0 ? '#9a683a' : ['#a0703e', '#b07c48', '#946438'][q % 3], q === 0, fade, true);
       }
     } else if (f.kind === 'diver'){
       // a little boat anchored in the shallows; the diver stands, dives with his stone, and comes up with a sponge
@@ -8577,8 +8590,8 @@ const MEDDLE = {
 function godsMoodHTML(){
   if (!godsOn()) return '';
   const P = P4(), rel = g => {const f = godRel(g, GOD_LOVE).map(godName), r = godRel(g, GOD_RIVAL).map(godName); return (f.length ? ` · loves ${f.join(', ')}` : '') + (r.length ? ` · rival of ${r.join(', ')}` : '');};
-  const l = Object.keys(GODS4).filter(g => g !== S.patron).map(g => `<span style="white-space:nowrap" title="${GODS4[g].n}: ${moodWord(P.gw[g])}${rel(g)}">${GODS4[g].icon} ${GODS4[g].n} ${moodWord(P.gw[g])} <button class="clink" data-offer="${g}" ${S.res.favour >= 25 ? '' : 'disabled'} aria-label="Offer 25 favour to ${GODS4[g].n}" style="font-size:12px;padding:0 4px">offer</button></span>`);
-  return `<p class="sub" style="line-height:1.9">The other gods: ${l.join(' · ')}. Dedicate shrines or offer 25 favour to win them over. Pleasing a god warms its friends and cools its rivals.${P.omen ? ` <b>${GODS4[P.omen.g].n} has sent an omen.</b>` : ''}</p>`;
+  const l = Object.keys(GODS4).filter(g => g !== S.patron).map(g => `<div style="display:flex;justify-content:space-between;gap:6px" title="${GODS4[g].n}: ${moodWord(P.gw[g])}${rel(g)}"><span>${GODS4[g].icon} ${GODS4[g].n}</span><span><span style="color:${P.gw[g] >= 75 ? '#3f7a3a' : P.gw[g] >= 45 ? '#6b5d4a' : P.gw[g] >= 20 ? '#8a6a2a' : '#a8322a'}">${moodWord(P.gw[g])}</span> <button class="clink" data-offer="${g}" ${S.res.favour >= 25 ? '' : 'disabled'} aria-label="Offer 25 favour to ${GODS4[g].n}" style="font-size:12px;padding:0 3px">offer</button></span></div>`);
+  return `<h3>The other gods</h3><div class="sub" style="font-size:13px;line-height:1.75">${l.join('')}</div><p class="sub" style="font-size:12px">Dedicate shrines or offer 25 favour to win them over. Pleasing a god warms its friends and cools its rivals.${P.omen ? ` <b>${GODS4[P.omen.g].n} has sent an omen.</b>` : ''}</p>`;
 }
 
 // ---------- your patron's signs ----------
@@ -8891,46 +8904,164 @@ const ISLES4 = {
 let LANE_T = new Set();
 const islesOn = () => S && S.isles && !S.tut && !pitOn() && !TART;
 const isleOf = k => S.isles && S.isles.list.find(I => I.k === k);
-const isleOn = k => {const I = islesOn() && isleOf(k); return !!(I && S.regions[I.reg] && S.regions[I.reg].owned);};
+const isleOn = k => {const I = islesOn() && isleOf(k); return !!(I && S.regions[I.reg] && S.regions[I.reg].owned && ISLE_STAFF.S === S && ISLE_STAFF[k]);};
+// which isles have someone at work on them right now; refreshed every couple of seconds
+let ISLE_STAFF = {S:null};
+const isleWorksOf = k => S.blds.find(b => B[b.type].isle === k);
+function isleStaff(){
+  ISLE_STAFF = {S};
+  for (const I of S.isles.list){const b = isleWorksOf(I.k); ISLE_STAFF[I.k] = !!(b && S.units.some(u => u.job === b.id && u.st === 'work'));}
+}
+// once an isle is yours, your people take it over as it stands: its landmark becomes its one building.
+// Anything built there in an older game is taken down, and its whole cost given back
+function isleWorks(){
+  for (const I of S.isles.list){
+    if (I.st !== 'claimed') continue;
+    const R = S.regions[I.reg]; if (!R || !R.owned) continue;
+    const gone = S.blds.filter(b => b.reg === I.reg && !B[b.type].isle && b.type !== 'oikos');
+    if (gone.length){
+      const back = {};
+      for (const b of gone){for (const [k, v] of Object.entries(B[b.type].cost)){const r2 = v - Math.floor(v / 2); S.res[k] += r2; back[k] = (back[k] || 0) + v;} demolish(b);}
+      note(`${ISLES4[I.k].icon} ${R.name} is worked as it stands now: ${gone.length} building${gone.length > 1 ? 's were' : ' was'} taken down, and the whole cost given back (${Object.entries(back).map(([k, v]) => v + ' ' + (k === 'coins' ? 'drachmae' : k)).join(', ')})`, 'myth', R.c);
+    }
+    if (isleWorksOf(I.k)) continue;
+    const cx = R.c % N, cy = R.c / N | 0, d = i => Math.hypot(i % N - cx, (i / N | 0) - cy) + hash(i, 1890) * .01;
+    const spots = (regTiles[I.reg] || []).filter(i => S.ter[i] === 0 && !S.rock[i]).sort((a, b) => d(a) - d(b));
+    const L = spots.find(i => occ[i] < 0); if (L === undefined) continue;
+    addBuilding('iw_' + I.k, L % N, L / N | 0, true).at = S.month;
+    dirty.blds = dirty.tiles = dirty.panel = true;
+  }
+}
+// a place to work somewhere on the isle: among the flocks, the herbs, the springs, the orchards
+function isleSpot(b){
+  const R = S.regions[b.reg], ts = R ? (regTiles[b.reg] || []).filter(i => S.ter[i] === 0 && occ[i] < 0 && !S.rock[i]) : [];
+  if (!ts.length || Math.random() < .3) return [b.x + (Math.random() - .5) * .6, b.y + .55 + Math.random() * .2];
+  const i = ts[Math.random() * ts.length | 0]; return [i % N + (Math.random() - .5) * .6, (i / N | 0) + (Math.random() - .5) * .6];
+}
 function laneSet(){LANE_T = new Set(); for (const I of (S.isles && S.isles.list) || []) for (const j of I.lane || []) LANE_T.add(j);}
+// raise the isles out of the open sea, once per game (old saves get them when loaded, if there is room)
+// how far each tile lies from the main land, not counting the isles themselves
+function mainDist(skip){
+  const D = new Int16Array(N * N).fill(999), q = [];
+  for (let i = 0; i < N * N; i++) if (S.ter[i] !== 2 && !skip.has(i)){D[i] = 0; q.push(i);}
+  for (let h = 0; h < q.length; h++){const i = q[h], x = i % N, y = i / N | 0; for (const [dx, dy] of D8){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (D[j] > D[i] + 1){D[j] = D[i] + 1; q.push(j);}}} // counted in every direction, diagonals too
+  return D;
+}
+const ISLE_GAP = 7; // every isle tile at least this far from the main land: six tiles of open sea between, so borders never meet
+// find room for one isle: well out at sea, clear of the other isles, ideally clear of the sea lands too
+// the shape each isle is raised in: u runs along its length, v across it; n is a little noise per tile
+const ISHAPE = {
+  // the Cyclopes' isle: rugged and broken, with a rocky spur running out to sea
+  cyclopes:(u, v, r, n) => Math.hypot(u, v) + n * 1.3 < r - .05 || (u > 0 && u < r * 1.35 && Math.abs(v) < .55 + n * .3),
+  // Aiaia: long and narrow, wooded from end to end
+  aiaia:(u, v, r, n) => Math.hypot(u / 1.5, v / .68) + n * .5 < r,
+  // Ogygia: round and low, with a sheltered cove bitten out of one side
+  ogygia:(u, v, r, n) => Math.hypot(u, v) + n * .35 < r * 1.08 && Math.hypot(u - r * 1.05, v) > r * .62,
+  // Aiolia: a square-walled block standing straight up out of the sea
+  aiolia:(u, v, r) => Math.abs(u - .5) < Math.min(1.6, r * .9) && Math.abs(v) < Math.min(1.6, r * .9),
+  // Scheria: two hills joined by a narrow neck, a harbour on either side of the city
+  scheria:(u, v, r, n) => Math.hypot(Math.abs(u) - r * .85, v) + n * .4 < r * .78 || (Math.abs(u) < r * .9 && Math.abs(v) < .62)
+};
+function placeIsle(D, taken, rng, strict, small, k){
+  const r0 = small ? 1.7 : N < 40 ? 1.9 : 2.4, cand = [], shape = ISHAPE[k] || ((u, v, r, n) => Math.hypot(u, v) + n * .7 < r);
+  for (let i = 0; i < N * N; i++){const x = i % N, y = i / N | 0; if (S.ter[i] === 2 && D[i] >= ISLE_GAP + (small ? 1 : 2) && x >= 3 && y >= 3 && x <= N - 4 && y <= N - 4 && !isPit(S.reg[i]) && !ISLE_T.has(i) && !(S.reg[i] >= 0 && S.regions[S.reg[i]].owned)) cand.push(i);}
+  const key = new Map(cand.map(i => [i, D[i] + rng() * 2]));
+  cand.sort((a, b) => key.get(b) - key.get(a)); // as far out to sea as the map allows
+  for (const c of cand){
+    const cx = c % N, cy = c / N | 0;
+    const tiles = []; let bad = false;
+    const a = k === 'aiolia' ? (hash(c, 1907) < .5 ? 0 : Math.PI / 2) : hash(c, 1907) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    for (let dy = -4; dy <= 4 && !bad; dy++) for (let dx = -4; dx <= 4; dx++){
+      const x = cx + dx, y = cy + dy, j = x + y * N;
+      if (dx || dy){if (!shape(dx * ca + dy * sa, -dx * sa + dy * ca, r0, hash(j, 1901) - .5)) continue;}
+      if (!inb(x, y) || S.ter[j] !== 2 || D[j] < ISLE_GAP || ISLE_T.has(j) || isPit(S.reg[j])){bad = true; break;}
+      tiles.push(j);
+    }
+    if (bad || tiles.length < (small ? 7 : 9) || !tiles.includes(c)) continue;
+    // all in one piece: a shape cut by the noise into two islets is passed over
+    {const seen = new Set([c]), q = [c]; for (let h = 0; h < q.length; h++) for (const [dx, dy] of D4){const j = q[h] + dx + dy * N; if (Math.abs(dx) + Math.abs(dy) === 1 && tiles.includes(j) && Math.abs(j % N - q[h] % N) <= 1 && !seen.has(j)){seen.add(j); q.push(j);}} if (seen.size < tiles.length) continue;}
+    // keep three tiles of water from any other isle
+    if (tiles.some(j => taken.some(t => Math.hypot(t % N - j % N, (t / N | 0) - (j / N | 0)) < 4))) continue;
+    // best of all, outside the settled sea lands, with a ring of open water round it
+    if (strict && tiles.some(j => {const x = j % N, y = j / N | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){if (!inb(x + dx, y + dy)) continue; const k = idx(x + dx, y + dy); if (S.reg[k] >= 0 && S.regions[S.reg[k]] && S.regions[S.reg[k]].sea) return true;} return false;})) continue;
+    const left = {}; for (const j of tiles) if (S.reg[j] >= 0) left[S.reg[j]] = (left[S.reg[j]] || 0) + 1;
+    if (Object.keys(left).some(r => regTiles[r] && regTiles[r].length - left[r] < 3)) continue;
+    return {c, tiles, left, r0};
+  }
+  return null;
+}
+function raiseIsle(k, spot, id){
+  const I = ISLES4[k], {c, tiles, left, r0} = spot, cx = c % N, cy = c / N | 0;
+  for (const j of tiles){
+    const x = j % N, y = j / N | 0, d = Math.hypot(x - cx, y - cy);
+    S.ter[j] = I.type === 'forest' && j !== c && hash(j, 1903) < .55 ? 1 : 0; S.elev[j] = d < r0 - 1.1 ? 2 : 1; S.reg[j] = id; S.rock[j] = 0;
+  }
+  // how far in from the sea each tile lies, counted over the isle itself
+  const ts = new Set(tiles), inner = j => {let n = 0; for (const [dx, dy] of D8){const a = j % N + dx, b = (j / N | 0) + dy; if (inb(a, b) && ts.has(idx(a, b))) n++;} return n;};
+  for (const j of tiles){
+    const x = j % N, y = j / N | 0, d = Math.hypot(x - cx, y - cy), n = inner(j);
+    if (k === 'cyclopes') S.elev[j] = n === 8 ? (d < 1.2 ? 4 : 3) : n >= 6 ? 2 : 1; // a rocky mountain, steep from the shore
+    else if (k === 'aiolia') S.elev[j] = 3; // sheer from the sea on every side
+    else if (k === 'ogygia') S.elev[j] = 1; // low and gentle, all meadow
+    else if (k === 'aiaia') S.elev[j] = n >= 7 ? 2 : 1; // a wooded ridge along its spine
+    else if (k === 'scheria') S.elev[j] = n >= 7 ? 2 : 1; // a hill at each end, the city's neck between
+  }
+  if (I.type === 'stone'){const rk = tiles.filter(j => j !== c); if (rk.length) S.rock[rk[(hash(c, 1905) * rk.length) | 0]] = 300;}
+  for (const r in left){const R = S.regions[r]; if (R && tiles.includes(R.c)){const keep = regTiles[r].find(j => !tiles.includes(j)); if (keep !== undefined) R.c = keep;}}
+  return tiles;
+}
 // raise the isles out of the open sea, once per game (old saves get them when loaded, if there is room)
 function genIsles(){
   if (S.isles || pitOn() || S.tut || TART) return;
-  S.isles = {v:1, list:[], exp:null};
+  S.isles = {v:4, list:[], exp:null};
   islets(); SEADIST = null;
-  const rng = mulberry((S.seed || 1) * 31 + 17), D = seaDist(), want = N >= 64 ? 4 : N >= 48 ? 3 : 2;
+  const rng = mulberry((S.seed || 1) * 31 + 17), D = mainDist(new Set()), want = N >= 64 ? 4 : N >= 48 ? 3 : 2;
   const keys = ['cyclopes', ...['aiaia', 'ogygia', 'aiolia', 'scheria'].sort(() => rng() - .5)].slice(0, want);
-  const cand = [];
-  for (let i = 0; i < N * N; i++){const x = i % N, y = i / N | 0; if (S.ter[i] === 2 && D[i] >= 5 && x >= 4 && y >= 4 && x <= N - 5 && y <= N - 5 && !isPit(S.reg[i]) && !ISLE_T.has(i) && !(S.reg[i] >= 0 && S.regions[S.reg[i]].owned)) cand.push(i);}
-  for (let k = cand.length - 1; k > 0; k--){const j = rng() * (k + 1) | 0; [cand[k], cand[j]] = [cand[j], cand[k]];}
-  const chosen = [], r0 = N < 40 ? 1.9 : 2.4;
-  for (const c of cand){
-    if (chosen.length >= keys.length) break;
-    const cx = c % N, cy = c / N | 0;
-    if (chosen.some(o => Math.hypot(o % N - cx, (o / N | 0) - cy) < 9)) continue;
-    const tiles = []; let bad = false;
-    for (let dy = -3; dy <= 3 && !bad; dy++) for (let dx = -3; dx <= 3; dx++){
-      const x = cx + dx, y = cy + dy, j = x + y * N, d = Math.hypot(dx, dy) + (hash(j, 1901) - .5) * .7;
-      if (d >= r0) continue;
-      if (!inb(x, y) || S.ter[j] !== 2 || D[j] < 3 || ISLE_T.has(j) || isPit(S.reg[j])){bad = true; break;}
-      tiles.push(j);
-    }
-    if (bad || tiles.length < 9 || !tiles.includes(c)) continue;
-    // the waters it rises from must keep enough of themselves
-    const left = {}; for (const j of tiles) if (S.reg[j] >= 0) left[S.reg[j]] = (left[S.reg[j]] || 0) + 1;
-    if (Object.keys(left).some(r => regTiles[r] && regTiles[r].length - left[r] < 3)) continue;
-    chosen.push(c);
-    const k = keys[chosen.length - 1], I = ISLES4[k], id = S.regions.length;
-    for (const j of tiles){
-      const x = j % N, y = j / N | 0, d = Math.hypot(x - cx, y - cy);
-      S.ter[j] = I.type === 'forest' && j !== c && hash(j, 1903) < .55 ? 1 : 0; S.elev[j] = d < r0 - 1.1 ? 2 : 1; S.reg[j] = id; S.rock[j] = 0;
-    }
-    if (I.type === 'stone'){const rk = tiles.filter(j => j !== c); if (rk.length) S.rock[rk[(hash(c, 1905) * rk.length) | 0]] = 300;}
-    for (const r in left){const R = S.regions[r]; if (R && tiles.includes(R.c)){const keep = regTiles[r].find(j => !tiles.includes(j)); if (keep !== undefined) R.c = keep;}}
-    S.regions.push({id, name:I.name, c, size:tiles.length, type:I.type, explored:false, owned:false, slots:4, spring:-1, lair:null, legend:null, coastal:true, isle:k});
+  const taken = [];
+  for (const k of keys){
+    const spot = placeIsle(D, taken, rng, true, false, k) || placeIsle(D, taken, rng, false, false, k) || placeIsle(D, taken, rng, true, true, k) || placeIsle(D, taken, rng, false, true, k) || placeIsle(D, taken, rng, false, true);
+    if (!spot) break;
+    const id = S.regions.length, I = ISLES4[k];
+    S.regions.push({id, name:I.name, c:spot.c, size:spot.tiles.length, type:I.type, explored:false, owned:false, slots:4, spring:-1, lair:null, legend:null, coastal:true, isle:k});
+    const tiles = raiseIsle(k, spot, id); taken.push(...tiles);
     S.isles.list.push({k, reg:id, tiles:tiles.map(j => [j, S.elev[j]]), st:'mist', lane:[], cd:0});
+    indexRegions();
   }
   indexRegions(); SEADIST = null; edgeCache = null;
+}
+// saves from before the isles kept their distance: move any unreached isle that sits too near the main land
+function spaceIsles(){
+  if (!S.isles || S.isles.v >= 4) return 0;
+  S.isles.v = 4;
+  const all = new Set(); for (const I of S.isles.list) for (const [j] of I.tiles) all.add(j);
+  const D = mainDist(all), rng = mulberry((S.seed || 1) * 37 + 5);
+  let moved = 0;
+  for (const I of S.isles.list){
+    if (I.st !== 'mist' || !I.tiles.length) continue;
+    // sink it back under the sea, then raise it again further out
+    const old = I.tiles.map(t => t.slice()), R = S.regions[I.reg];
+    for (const [j] of old){all.delete(j); S.ter[j] = 2; S.elev[j] = 0; S.rock[j] = 0; S.reg[j] = -1;}
+    for (const [j] of old){for (const [dx, dy] of D4){const a = j % N + dx, c = (j / N | 0) + dy; if (!inb(a, c)) continue; const k = idx(a, c); if (S.reg[k] >= 0 && S.regions[S.reg[k]].sea && !S.regions[S.reg[k]].owned){S.reg[j] = S.reg[k]; break;}}}
+    indexRegions();
+    const spot = placeIsle(D, [...all], rng, true, false, I.k) || placeIsle(D, [...all], rng, false, false, I.k) || placeIsle(D, [...all], rng, true, true, I.k) || placeIsle(D, [...all], rng, false, true, I.k) || placeIsle(D, [...all], rng, false, true);
+    if (!spot && Math.min(...old.map(([j]) => D[j])) >= ISLE_GAP){
+      // no room for its new shape, but where it was is far enough out: it rises again there as it was
+      const t0 = old.map(([j]) => j), tiles = raiseIsle(I.k, {c:R.c, tiles:t0, left:{}, r0:2.4}, I.reg);
+      I.tiles = tiles.map(j => [j, S.elev[j]]); for (const j of tiles) all.add(j);
+      indexRegions(); continue;
+    }
+    if (!spot){
+      // no room for it far enough out: it sinks back into the sea for good, rather than crowd your shore
+      I.st = 'gone'; I.tiles = []; R.gone = true; R.size = 0; R.explored = false;
+      continue;
+    }
+    const tiles = raiseIsle(I.k, spot, I.reg);
+    R.c = spot.c; R.size = tiles.length; R.explored = false; I.tiles = tiles.map(j => [j, S.elev[j]]);
+    for (const j of tiles) all.add(j);
+    indexRegions(); moved++;
+  }
+  SEADIST = null; edgeCache = null;
+  return moved;
 }
 const isleCost = () => {const n = S.isles.list.filter(I => I.st !== 'mist').length, k = 1 + .5 * n; return {wood:Math.round(400 * k), stone:Math.round(200 * k), coins:Math.round(300 * k), favour:Math.round(100 * k)};};
 const harbourFrom = () => S.blds.filter(b => b.prog >= 1 && (b.type === 'fishery' || b.type === 'lighthouse') && harbourStage(b.reg) >= 2);
@@ -9009,6 +9140,7 @@ let isleT = 0;
 function islesTick(dt){
   if (!islesOn() || (isleT -= dt) > 0) return;
   isleT = 2;
+  isleWorks(); isleStaff();
   const I = isleOf('cyclopes');
   if (I && I.st === 'open' && !S.mons.some(m => m.kind === 'polyphemus' && !m.ally)){
     I.st = 'beaten';
@@ -9044,15 +9176,16 @@ function islePower(k){
   dirty.panel = true;
 }
 function islesHTML(){
-  if (!islesOn() || !S.isles.list.length) return '';
+  if (!islesOn() || !S.isles.list.some(I => I.st !== 'gone')) return '';
   const c = isleCost(), cost = sb() ? 'free in the sandbox' : `${c.wood} wood, ${c.stone} stone, ${c.coins} drachmae, ${c.favour} favour`;
-  const rows = S.isles.list.map(I => {
+  const rows = S.isles.list.filter(I => I.st !== 'gone').map(I => {
     const D = ISLES4[I.k], st = I.st, why = st === 'mist' ? canExpedition(I) : null;
     let s = `<div style="margin:6px 0"><b>${D.icon} ${esc(D.name)}</b> <span class="sub">(${esc(D.who)})</span><br><span style="font-size:13px">${esc(D.buff)}${D.power ? `. Power: ${esc(D.power.name)}, every ${D.power.cd === 12 ? 'year' : D.power.cd + ' months'}` : ''}</span><br>`;
     if (st === 'mist') s += `<button class="act" data-exped="${I.k}" ${why ? 'disabled' : ''} style="margin-top:4px">Send an expedition</button>${why ? `<p class="why">${esc(why)}</p>` : ''}`;
     else if (st === 'voyage') s += `<span class="sub">Your ship is at sea: ${Math.max(0, S.isles.exp.until - Math.floor(S.month))} month${S.isles.exp.until - Math.floor(S.month) === 1 ? '' : 's'} to go</span>`;
     else if (st === 'open') s += `<span class="sub">Polyphemus guards the island. Send hoplites across to beat him</span>`;
     else if (st === 'beaten' && !S.regions[I.reg].owned) s += `<span class="sub">Polyphemus is beaten: settle the island from its land panel</span>`;
+    if (st === 'claimed'){const w = isleWorksOf(I.k), n = w ? workersOf(w).length : 0; s += `<span class="sub">${n ? `${n} of 2 ${esc(B[w.type].job.toLowerCase())}${n > 1 ? 's' : ''} work${n > 1 ? '' : 's'} here${ISLE_STAFF[I.k] ? '' : ', on their way'}` : 'No one works here yet, so its gift waits. Send people from its building'}</span>`;}
     if (D.power && (I.k === 'cyclopes' ? st === 'beaten' || st === 'claimed' : isleOn(I.k))){
       const ready = islePowerReady(I);
       s += `<button class="act" data-ipow="${I.k}" ${ready ? '' : 'disabled'} style="margin-top:4px">${esc(D.power.name)}${ready ? '' : ` (in ${Math.ceil(I.cd - S.month)} month${Math.ceil(I.cd - S.month) === 1 ? '' : 's'})`}</button>`;
@@ -9357,11 +9490,17 @@ function plagueStart(){
   const reg = +(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] ?? (oikos() ? oikos().reg : -1));
   if (reg < 0) return;
   S.plague = {reg, until:Math.floor(S.month) + 2, q:false};
-  if (!S.event){S.event = {id:'quarantine', until:S.month + 1}; note(`Plague broke out in ${S.regions[reg].name}: close it off, or keep it open? A choice awaits`, 'bad', S.regions[reg].c); showOmen();}
+  plagueAsk();
+}
+function plagueAsk(){
+  const P = S.plague; if (!P || P.asked || S.event) return;
+  const reg = P.reg; P.asked = true;
+  {S.event = {id:'quarantine', until:S.month + 1}; note(`Plague broke out in ${S.regions[reg].name}: close it off, or keep it open? A choice awaits`, 'bad', S.regions[reg].c); showOmen();}
 }
 function plagueMonthly(){
   const P = S.plague; if (!P) return;
   if (Math.floor(S.month) >= P.until){S.plague = null; note('The plague has passed', 'myth'); dirty.stat = true; return;}
+  plagueAsk(); // another choice was waiting when it broke out: offer the quarantine now
   // the sickness spreads among the healthy: far less behind a quarantine, less with an Asclepion and Circe's herbs
   const k = .1 * (P.q ? .3 : 1) * (healB() ? .8 : 1) * (isleOn('aiaia') ? .6 : 1) * (tech('medicine') ? .6 : 1);
   let n = 0; for (const u of S.units) if (u.kind !== 's' && !u.hero && !u.hh && !u.sick && !u.shade && Math.random() < k * (u.tr === 'frail' ? 2 : 1)){u.sick = 1; n++;}
@@ -9485,6 +9624,235 @@ function lampRender(now){
       }
     }
   }
+}
+// ================= the far isles, each looking like its story =================
+// every isle gets the things its myth tells of. The landmark keeps the isle's middle tile, the rest keep theirs; a building put there takes its place
+const ilP = i => ({X:wx(i % N), Z:wx(i / N | 0), h:top(i)});
+// doors and cave mouths face the way the camera first looks from, so they are seen
+function ilFrame(i){
+  const {X, Z, h} = ilP(i), ry = Math.PI / 4, fx = Math.sin(ry), fz = Math.cos(ry);
+  return {X, Z, h, fx, fz, ry, at:(u, w) => [X + fx * u + fz * w, Z + fz * u - fx * w]};
+}
+// level enough here for a tree or a flower: on the steep bank down to the sea the tops would be left off, leaving bare stems
+const ilFlat = (x, z, h) => {const g = sampleH(x + N / 2 - .5, z + N / 2 - .5); return g > WATER_Y + .02 && Math.abs(g - h) <= .11;};
+// a four-footed beast lying or grazing: a body and a head
+function ilBeast(add, x, z, h, a, s, body, head){
+  add('sheep', x, h + .09 * s, z, .2 * s, .15 * s, .28 * s, a, body);
+  add('sheep', x + Math.sin(a) * .15 * s, h + .14 * s, z + Math.cos(a) * .15 * s, .09 * s, .09 * s, .11 * s, a, head);
+}
+// a low square wall or fence round a tile
+function ilPen(add, X, Z, h, w, ht, col){
+  const r = w / 2;
+  for (const [dx, dz, sx, sz] of [[0, -r, w, .06], [0, r, w, .06], [-r, 0, .06, w], [r, 0, .06, w * .55]]) add('prop', X + dx, h - .02, Z + dz + (sz === w * .55 ? -w * .22 : 0), sx, ht, sz, 0, col);
+}
+const ISLE_LOOK = {
+  // Polyphemus' cave in a hill of grey stone, the great door-stone, his rams in their fold, cheeses and pails; goats all over the isle
+  cyclopes(add, I, L, rest){
+    if (L !== null){
+      const {X, Z, h, fx, fz, ry, at} = ilFrame(L); SNAPH = h;
+      add('crag', X - fx * .08, h + .16, Z - fz * .08, 1.0, .8, .9, ry, '#8a8478');
+      {const [x, z] = at(-.25, .28); add('crag', x, h + .26, z, .62, .62, .56, ry + 1, '#7a746a');}
+      {const [x, z] = at(-.2, -.3); add('crag', x, h + .14, z, .5, .44, .5, ry + 2, '#948e82');}
+      const [mx, mz] = at(.38, 0); add('prop', mx, h - .02, mz, .34, .3, .08, ry, '#1c1816');
+      if (I.st === 'mist' || I.st === 'voyage'){const [x, z] = at(.47, 0); add('rock', x, h + .15, z, .44, .36, .22, ry, '#9a9488');} // he is at home: the stone stands in the door
+      else {const [x, z] = at(.55, .44); add('rock', x, h + .11, z, .36, .28, .32, ry + .6, '#9a9488'); LIGHTS.push([mx, h + .1, mz, .5, 1]);} // rolled aside: the cave stands open
+      {const [x, z] = at(.4, -.36); add('log', x, h - .02, z, .09, .66, .09, ry, '#6a4a2a', 0, 0, .35);} // his club, an olive trunk
+      {const [x, z] = at(.6, -.12); add('disc', x, h - .01, z, .15, .06, .15, 0, '#f0e2b0'); add('disc', x, h + .05, z, .12, .05, .12, 0, '#e6d49c');}
+      {const [x, z] = at(.58, .2); add('pot', x, h - .01, z, .09, .13, .09, 0, '#c8b8a0');}
+    }
+    const F = rest[0];
+    if (F !== undefined){
+      const q = ilP(F); SNAPH = q.h; ilPen(add, q.X, q.Z, q.h, .78, .13, '#a39a88');
+      for (let k = 0; k < 4; k++) ilBeast(add, q.X + (hash(F, 1400 + k) - .5) * .45, q.Z + (hash(F, 1410 + k) - .5) * .45, q.h, hash(F, 1420 + k) * 6.28, k ? 1 : 1.4, k ? '#f2ece0' : '#dcd2c0', '#3a302a');
+    }
+    for (const i of rest.slice(1)) if (hash(i, 1430) < .75){
+      const q = ilP(i); SNAPH = q.h;
+      for (let k = 0; k < 2; k++) ilBeast(add, q.X + (hash(i, 1431 + k) - .5) * .7, q.Z + (hash(i, 1433 + k) - .5) * .7, q.h, hash(i, 1435 + k) * 6.28, .85, k ? '#6a5240' : '#f2ece0', k ? '#3a2a20' : '#3a302a');
+    }
+  },
+  // Circe's hall of polished stone in a clearing, smoke rising through the oaks; her tame lions and wolves; the sty; moly, Hermes' white flower
+  aiaia(add, I, L, rest){
+    if (L !== null){
+      const {X, Z, h, ry, at} = ilFrame(L); SNAPH = h;
+      add('prop', X, h - .02, Z, .62, .34, .5, ry, '#e2dacb');
+      add('gab', X, h + .32, Z, .7, .22, .58, ry, '#6e4a3e');
+      const [dx, dz] = at(.26, 0); add('prop', dx, h - .02, dz, .16, .23, .02, ry, '#3a2a22'); LIGHTS.push([dx, h + .1, dz, .45, 1]);
+      {const [x, z] = at(-.1, .18); SMOKE.push([x, h + .5, z, 'smoke']);}
+      [[.55, -.32, 1], [.5, .36, 0], [.74, .06, 0], [-.05, -.5, 1]].forEach(([u, w, lion], q) => {
+        const [x, z] = at(u, w), a = ry + (hash(L, 1500 + q) - .5) * 2.4, c = lion ? '#c89a58' : '#7a7470';
+        add('sheep', x, h + .05, z, .14, .1, .3, a, c);
+        const hx = x + Math.sin(a) * .17, hz = z + Math.cos(a) * .17;
+        if (lion) add('sheep', hx - Math.sin(a) * .03, h + .1, hz - Math.cos(a) * .03, .15, .14, .08, a, '#8a5a2a'); // the mane
+        add('sheep', hx, h + .1, hz, .09, .09, .11, a, c);
+      });
+    }
+    const F = rest[0];
+    if (F !== undefined){
+      const q = ilP(F); SNAPH = q.h; add('disc', q.X, q.h - .01, q.Z, .7, .02, .62, 0, '#6a5040'); ilPen(add, q.X, q.Z, q.h, .8, .11, '#7a5a3a');
+      for (let k = 0; k < 4; k++) ilBeast(add, q.X + (hash(F, 1510 + k) - .5) * .45, q.Z + (hash(F, 1515 + k) - .5) * .45, q.h, hash(F, 1520 + k) * 6.28, .9, '#e8a8a0', '#dc948c');
+    }
+    for (const i of rest.slice(1)){
+      const q = ilP(i); SNAPH = q.h;
+      for (let k = 0; k < 5; k++){const x = q.X + (hash(i, 1530 + k) - .5) * .7, z = q.Z + (hash(i, 1540 + k) - .5) * .7; if (!ilFlat(x, z, q.h)) continue; add('prop', x, q.h, z, .012, .08, .012, 0, '#1e1a1a'); add('flower', x, q.h + .08, z, .05, .035, .05, 0, '#ffffff');}
+    }
+  },
+  // Calypso's grotto, hung with a vine heavy with grapes, cedar burning within; four springs running four ways; violets and parsley; alder, poplar and cypress
+  ogygia(add, I, L, rest){
+    if (L !== null){
+      const {X, Z, h, fx, fz, ry, at} = ilFrame(L); SNAPH = h;
+      add('crag', X - fx * .1, h + .08, Z - fz * .1, .95, .64, .85, ry, '#8e9a80');
+      {const [x, z] = at(-.22, -.3); add('crag', x, h + .16, z, .55, .5, .5, ry + 2, '#7e8a72');}
+      const [mx, mz] = at(.34, 0); add('prop', mx, h - .02, mz, .3, .25, .06, ry, '#241c18');
+      for (let q = 0; q <= 6; q++){const [x, z] = at(.36, (q / 6 - .5) * .52), y = h + .26 - Math.abs(q / 6 - .5) * .22; add('tuft', x, y, z, .11, .07, .11, q, '#4e7a32'); if (q % 2) add('fruit', x, y - .05, z, .05, .07, .05, 0, '#5a2a6a');}
+      SMOKE.push([X - fx * .1, h + .42, Z - fz * .1, 'incense']); LIGHTS.push([mx, h + .1, mz, .5, 1]);
+      for (let q = 0; q < 4; q++){
+        const a = ry + q * Math.PI / 2 + .4, x = X + Math.sin(a) * .6, z = Z + Math.cos(a) * .6;
+        add('disc', x, h - .02, z, .22, .02, .22, 0, '#dfe8e0'); add('disc', x, h - .01, z, .16, .02, .16, 0, '#7cc8e4');
+        add('pave', x + Math.sin(a) * .2, h - .015, z + Math.cos(a) * .2, .05, .02, .26, a, '#8ad0ea');
+      }
+    }
+    rest.forEach((i, n) => {
+      const q = ilP(i); SNAPH = q.h;
+      for (let k = 0; k < 9; k++) add(k % 3 ? 'flower' : 'tuft', q.X + (hash(i, 1600 + k) - .5) * .85, q.h + .02, q.Z + (hash(i, 1610 + k) - .5) * .85, .055, .04, .055, 0, k % 3 ? (k % 2 ? '#8a5ac8' : '#b08ae0') : '#5a9a3a');
+      if (n % 2 === 0){
+        let x = 0, z = 0, ok = false;
+        for (let t = 0; t < 5 && !ok; t++){x = q.X + (hash(i, 1620 + t) - .5) * .6; z = q.Z + (hash(i, 1630 + t) - .5) * .6; ok = ilFlat(x, z, q.h);}
+        if (!ok) return;
+        if (n % 4 === 0){add('trunk', x, q.h - .02, z, .05, .2, .05, 0, '#5a4030'); add('cyp', x, q.h + .1, z, .22, .85, .22, 0, '#2f4f32');}
+        else {add('trunk', x, q.h - .02, z, .05, .36, .05, 0, '#d8d0c0'); add('canopy', x, q.h + .5, z, .26, .5, .26, 0, '#9ab870');}
+      }
+    });
+  },
+  // a wall of unbroken bronze all round, on sheer cliffs; Aeolus' hall full of feasting; the ox-hide bag of the winds; the winds themselves
+  aiolia(add, I, L, rest, land){
+    for (const i of land){
+      if (!known(i)) continue;
+      const x = i % N, y = i / N | 0, X = wx(x), Z = wx(y);
+      for (const [dx, dy] of D4){
+        const a = x + dx, c = y + dy; if (!inb(a, c) || S.ter[idx(a, c)] !== 2) continue;
+        SNAPH = null;
+        // the cliff stands up out of the sea even where the shore is low, and the wall runs along its top
+        const eh = Math.max(sampleH(x + dx * .46, y + dy * .46), WATER_Y + .16);
+        for (let k = -1; k <= 1; k++) add('basalt', X + dx * .5 + dy * k * .33, WATER_Y - .2, Z + dy * .5 + dx * k * .33, .34, eh - WATER_Y + .2 + hash(i, 1710 + k + dx * 3 + dy * 7) * .04, .34, hash(i, 1700 + k + dx * 3 + dy * 7) * 3, k ? '#6a625a' : '#5e5750');
+        add('prop', X + dx * .5, eh - .01, Z + dy * .5, dy ? 1.02 : .08, .2, dx ? 1.02 : .08, 0, '#a8743a', .03);
+      }
+    }
+    if (L !== null){
+      const {X, Z, h, ry, at} = ilFrame(L); SNAPH = h;
+      add('prop', X, h - .02, Z, .62, .32, .48, ry, '#ece2d0');
+      add('gab', X, h + .3, Z, .7, .2, .56, ry, '#b8843a', .05);
+      for (const w of [-.24, -.08, .08, .24]){const [x, z] = at(.29, w); add('trunk', x, h - .02, z, .045, .3, .045, 0, '#f4efe4');}
+      {const [x, z] = at(-.12, .16); SMOKE.push([x, h + .48, z, 'meal']);}
+      {const [x, z] = at(.5, .32); add('sheep', x, h + .1, z, .2, .18, .18, ry, '#8a5a3a'); add('link', x, h + .21, z, .07, .07, .07, ry, '#e4e8ec', .1);}
+      SMOKE.push([X, h + .7, Z, 'gust']);
+    }
+    for (const i of rest) if (hash(i, 1720) < .5){const q = ilP(i); SMOKE.push([q.X, q.h + .45, q.Z, 'gust']);}
+  },
+  // the palace of Alcinous: bronze walls, a frieze of blue, golden doors on silver posts, Hephaestus' gold and silver dogs at the gate;
+  // orchards that bear in every season; the vineyard; out at sea, the ship Poseidon turned to stone
+  scheria(add, I, L, rest, land){
+    if (L !== null){
+      const {X, Z, h, ry, at} = ilFrame(L); SNAPH = h;
+      add('prop', X, h - .02, Z, .7, .34, .56, ry, '#c89a5a', .04);
+      add('prop', X, h + .28, Z, .72, .06, .58, ry, '#3a6aa8');
+      add('gab', X, h + .34, Z, .78, .2, .62, ry, '#b5643a');
+      {const [x, z] = at(.29, 0); add('prop', x, h - .02, z, .18, .24, .02, ry, '#f0c040', .08);}
+      for (const w of [-.11, .11]){const [x, z] = at(.29, w); add('prop', x, h - .02, z, .03, .26, .03, ry, '#e4e8ec');}
+      [[-.22, '#f0c040'], [.22, '#dfe4ea']].forEach(([w, c]) => {
+        const [x, z] = at(.44, w);
+        add('sheep', x, h + .08, z, .1, .15, .13, ry, c, .05); add('sheep', x + Math.sin(ry) * .04, h + .19, z + Math.cos(ry) * .04, .08, .08, .1, ry, c, .05);
+        LIGHTS.push([x, h + .2, z, .35, 1]);
+      });
+    }
+    const FR = ['#c8c050', '#c83a3a', '#e04a3a', '#6a3a6a', '#4a5a3a'];
+    rest.forEach((i, n) => {
+      const q = ilP(i); SNAPH = q.h;
+      if (n === 2){
+        for (let r = -1; r <= 1; r++) for (let k = -1.5; k <= 1.5; k++){const x = q.X + k * .2, z = q.Z + r * .26; if (!ilFlat(x, z, q.h)) continue; add('prop', x, q.h, z, .02, .2, .02, 0, '#7a5a3a'); add('tuft', x, q.h + .19, z, .09, .07, .09, k, '#4e7a32'); add('fruit', x + .03, q.h + .13, z, .05, .07, .05, 0, '#5a2a6a');}
+        return;
+      }
+      for (const [u, w] of [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]]){
+        const x = q.X + u, z = q.Z + w, f = FR[(hash(i, 1800 + u * 9 + w * 3) * FR.length) | 0];
+        if (!ilFlat(x, z, q.h)) continue;
+        add('trunk', x, q.h - .02, z, .05, .18, .05, 0, '#6a4a2a'); add('canopy', x, q.h + .28, z, .3, .24, .3, 0, '#5e8a3c');
+        for (let k = 0; k < 3; k++) add('fruit', x + Math.sin(k * 2.1) * .12, q.h + .26 + (k % 2) * .06, z + Math.cos(k * 2.1) * .12, .045, .05, .045, 0, f);
+      }
+    });
+    // the stone ship: the sea tile two out from the shore that lies furthest from the main land
+    let best = -1, bd = -1;
+    for (const i of land){const x = i % N, y = i / N | 0; for (const [dx, dy] of D4){const a = x + dx * 2, c = y + dy * 2; if (!inb(a, c)) continue; const j = idx(a, c); if (S.ter[j] !== 2 || !known(i)) continue; const d = Math.hypot(a - (N - 1) / 2, c - (N - 1) / 2); if (d > bd){bd = d; best = j;}}}
+    if (best >= 0){
+      SNAPH = null;
+      const x = wx(best % N), z = wx(best / N | 0), a = hash(best, 1810) * 6.28;
+      add('disc', x, WATER_Y - .02, z, 1.0, .01, .6, a, '#dff0f2');
+      add('rock', x, WATER_Y - .04, z, .26, .2, .74, a, '#8a8680');
+      add('rock', x + Math.sin(a) * .36, WATER_Y + .04, z + Math.cos(a) * .36, .12, .24, .14, a, '#7e7a74');
+      add('rock', x - Math.sin(a) * .34, WATER_Y + .02, z - Math.cos(a) * .34, .13, .18, .14, a, '#7e7a74');
+      add('basalt', x, WATER_Y, z, .05, .32, .05, 0, '#7a766e');
+    }
+  }
+};
+// what your people add once they live with the myth: the tools and comforts of their work, beside what was always there
+const ISLE_USE = {
+  cyclopes(add, I, L, rest){
+    if (L === null) return;
+    const {h, at} = ilFrame(L); SNAPH = h;
+    {const [x, z] = at(.12, .62); add('prop', x, h - .02, z, .5, .04, .14, Math.PI / 4, '#8a6a46'); for (let k = 0; k < 4; k++){const [x2, z2] = at(.12 + (k - 1.5) * .02, .62 + (k - 1.5) * .11); add('disc', x2, h + .02, z2, .09, .05, .09, 0, k % 2 ? '#f0e2b0' : '#e6d49c');}}
+    {const [x, z] = at(.72, .38); add('disc', x, h - .02, z, .1, .07, .1, 0, '#8a6a46'); add('pot', x + .14, h - .01, z, .07, .1, .07, 0, '#c8b8a0');}
+    if (rest[0] !== undefined){const q = ilP(rest[0]); SNAPH = q.h; add('hay', q.X + .3, q.h - .02, q.Z - .3, .26, .3, .26, 0, '#d8c070');}
+  },
+  aiaia(add, I, L, rest){
+    if (L === null) return;
+    const {h, at} = ilFrame(L); SNAPH = h;
+    for (const w of [-.42, .42]){const [x, z] = at(.15, w); for (const u of [-.14, .14]){const [x2, z2] = at(.15 + u, w); add('prop', x2, h - .02, z2, .025, .3, .025, 0, '#6a4a2a');} add('prop', x, h + .27, z, .04, .025, .32, Math.PI / 4 + Math.PI / 2, '#6a4a2a');
+      for (let k = 0; k < 4; k++){const [x3, z3] = at(.15 + (k - 1.5) * .07, w); add('hay', x3, h + .12, z3, .05, .14, .05, 0, k % 2 ? '#5e8a3c' : '#7a5a8a');}}
+    {const [x, z] = at(.66, .32); add('disc', x, h - .02, z, .16, .07, .16, 0, '#a8844a'); add('flower', x, h + .06, z, .12, .04, .12, 0, '#5e8a3c');}
+  },
+  ogygia(add, I, L, rest){
+    if (L === null) return;
+    const {h, ry, at} = ilFrame(L); SNAPH = h;
+    for (const w of [-.55, .55]){const [x, z] = at(.55, w); add('prop', x, h - .02, z, .3, .06, .1, ry + Math.PI / 2, '#d8d0c0'); add('prop', x, h + .04, z, .32, .03, .12, ry + Math.PI / 2, '#e8e2d4');}
+    {const [x, z] = at(.5, 0); for (let k = 0; k < 5; k++) add('flower', x + (k - 2) * .05, h + .01, z, .04, .03, .04, 0, ['#ffffff', '#f4d03a', '#e05ac8'][k % 3]);}
+  },
+  aiolia(add, I, L, rest, land){
+    if (L === null) return;
+    const {h, at} = ilFrame(L); SNAPH = h;
+    {const [x, z] = at(.4, -.45); add('prop', x, h - .02, z, .03, .75, .03, 0, '#6a4a2a'); add('prop', x + .09, h + .62, z, .18, .06, .01, Math.PI / 4, '#e8e2d4'); add('prop', x + .07, h + .5, z, .13, .05, .01, Math.PI / 4, '#c4452b');}
+    SNAPH = null;
+    // streamers on the wall at every corner, for the watchers to read the wind
+    for (const i of land){
+      if (!known(i) || occ[i] >= 0) continue;
+      const x = i % N, y = i / N | 0, wet = D4.filter(([dx, dy]) => inb(x + dx, y + dy) && S.ter[idx(x + dx, y + dy)] === 2);
+      if (wet.length < 2 || hash(i, 1950) > .6) continue;
+      const [dx, dy] = wet[0], eh = Math.max(sampleH(x + dx * .46, y + dy * .46), WATER_Y + .16), px = wx(x) + dx * .5, pz = wx(y) + dy * .5;
+      add('prop', px, eh + .18, pz, .02, .26, .02, 0, '#6a4a2a'); add('prop', px + .06, eh + .36, pz, .12, .04, .008, hash(i, 1951) * 6.28, hash(i, 1952) < .5 ? '#c4452b' : '#e8e2d4');
+    }
+  },
+  scheria(add, I, L, rest){
+    if (L === null) return;
+    const {h, ry, at} = ilFrame(L); SNAPH = h;
+    {const [x, z] = at(.62, -.42); for (const [u, w] of [[-.12, -.1], [.12, -.1], [-.12, .1], [.12, .1]]) add('prop', x + u, h - .02, z + w, .02, .28, .02, 0, '#6a4a2a'); add('prop', x, h + .26, z, .34, .03, .3, ry, '#c4452b'); add('prop', x, h - .02, z, .28, .12, .18, ry, '#8a6a46');
+      for (let k = 0; k < 3; k++) add('fruit', x + (k - 1) * .07, h + .11, z, .05, .05, .05, 0, ['#c8c050', '#c83a3a', '#e04a3a'][k]);}
+    for (const i of rest.slice(0, 2)){const q = ilP(i); SNAPH = q.h; if (!ilFlat(q.X, q.Z, q.h)) continue; add('disc', q.X, q.h - .02, q.Z, .14, .1, .14, 0, '#a8844a'); for (let k = 0; k < 3; k++) add('fruit', q.X + (k - 1) * .04, q.h + .08, q.Z, .045, .045, .045, 0, ['#c8c050', '#c83a3a', '#6a3a6a'][k]);}
+  }
+};
+function isleLooks(add){
+  if (!islesOn()) return;
+  for (const I of S.isles.list){
+    if (I.st === 'gone' || !ISLE_LOOK[I.k]) continue;
+    const R = S.regions[I.reg]; if (!R) continue;
+    const land = (regTiles[I.reg] || []).filter(i => S.ter[i] !== 2);
+    if (!land.some(known)) continue;
+    const cx = R.c % N, cy = R.c / N | 0, d = i => Math.hypot(i % N - cx, (i / N | 0) - cy) + hash(i, 1890) * .01;
+    // each thing keeps its own tile; a tile with something built on it, a road or a quarry stone is left alone
+    const open = i => known(i) && S.ter[i] === 0 && occ[i] < 0 && !roads.has(i) && !deco.has(i) && !S.rock[i];
+    const spots = land.filter(i => S.ter[i] === 0 && !S.rock[i]).sort((a, b) => d(a) - d(b));
+    const w = isleWorksOf(I.k), Lw = w && known(idx(w.x, w.y)) ? idx(w.x, w.y) : null;
+    const L = Lw !== null ? Lw : spots.length && open(spots[0]) ? spots[0] : null;
+    ISLE_LOOK[I.k](add, I, L, spots.filter(i => i !== L && open(i)), land);
+    if (I.st === 'claimed' && ISLE_USE[I.k]) ISLE_USE[I.k](add, I, L, spots.filter(i => i !== L && open(i)), land);
+  }
+  SNAPH = null;
 }
 function renderLife(now){
   renderBars();
@@ -9900,7 +10268,7 @@ function rebuildStatic(){
     }
     setInst(M[name], n[name]++, ...a);
   };
-  p4Pre(add); smTrophies(add); lampTiles(add);
+  p4Pre(add); smTrophies(add); lampTiles(add); isleLooks(add);
   if (S.isle === 'hyperborea' && SEA_D) for (let i = 0; i < N * N; i++){
     if (S.ter[i] !== 2 || SEA_D[i] < 1 || SEA_D[i] > 4 || hash(i, 33) > (sn === 3 ? .3 : .12)) continue;
     const s2 = .35 + hash(i, 34) * .45;
@@ -10441,6 +10809,11 @@ function makeBuilding0(b){
   // a building site is the finished building, cut off at the height the masons have reached, inside its scaffolding
   const site = b.prog < 1, g = new THREE.Group(), t = b.type, seed = b.id;
   if (false){}
+  else if (B[t].isle){
+    P(g, GEO.cyl6, 'wood#6b5040', -.4, 0, .36, .03, .62, .03);
+    P(g, GEO.box, 'accent', -.32, .46, .36, .15, .1, .012);
+    P(g, GEO.box, 'stone', -.4, 0, .36, .1, .04, .1);
+  }
   else if (t === 'oikos'){
     P(g, GEO.box, 'stone', 0, 0, 0, .98, .06, .98);
     P(g, GEO.box, 'stone', 0, .06, -.05, .9, .04, .78);
@@ -12595,6 +12968,7 @@ const EMIT = {
   dark:{rate:1.1, life:3800, rise:1.0, drift:.3, spread:.08, jit:.05, s0:.09, s1:.26, col:'#9a948c'},
   steam:{rate:2.2, life:1600, rise:.55, drift:.05, spread:.2, jit:.1, s0:.05, s1:.16, col:'#ffffff'},
   incense:{rate:1.4, life:4200, rise:1.1, drift:.08, spread:.02, jit:0, s0:.025, s1:.06, col:'#cfcbe0'},
+  gust:{rate:1.8, life:2600, rise:.3, drift:.5, spread:.35, jit:.9, s0:.05, s1:.06, col:'#ffffff'}, // Aeolus' winds, whirling over his isle
   mist:{rate:2.6, life:2200, rise:.3, drift:.02, spread:.6, jit:.25, s0:.1, s1:.25, col:'#f4fbff'},
   spark:{rate:5, life:900, spread:.35, jit:.06},
   meal:{rate:1.1, life:3800, rise:1.0, drift:.25, spread:.05, jit:.02, s0:.06, s1:.22, col:'#ece8e0'},
@@ -12634,8 +13008,8 @@ function animateWorld(now, dt){
     const p = smokeP[i], E = EMIT[p.k] || EMIT.smoke;
     if (run) p.t += dt / E.life;
     if (p.t >= 1){smokeP.splice(i, 1); continue;}
-    const sz = E.s0 + p.t * E.s1, wob = p.k === 'incense' ? Math.sin(p.t * 9 + p.seed) * .06 : 0;
-    setInst(smoke, k++, p.x + p.t * E.drift + p.vx * p.t + wob, p.y + p.t * E.rise, p.z + p.t * E.drift * .4 + p.vz * p.t, sz, sz * (p.k === 'incense' ? 1.6 : 1), sz, 0, E.col);
+    const sz = E.s0 + p.t * E.s1, wob = p.k === 'incense' ? Math.sin(p.t * 9 + p.seed) * .06 : 0, gu = p.k === 'gust', sw = p.t * 11 + p.seed, gr = gu ? .3 * (1 - p.t * .4) : 0;
+    setInst(smoke, k++, p.x + p.t * E.drift + p.vx * p.t + wob + Math.cos(sw) * gr, p.y + p.t * E.rise, p.z + p.t * E.drift * .4 + p.vz * p.t + Math.sin(sw) * gr, sz, sz * (p.k === 'incense' ? 1.6 : gu ? .35 : 1), sz, 0, E.col);
   }
   smoke.count = k; upInst(smoke);
   let j = 0;
@@ -13839,7 +14213,7 @@ function renderPanel0(){
     if (b.dmg) h += `<button class="act" id="repair" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair (20 wood)</button>`;
     if (WEARS(b) && !b.dmg && !(b.fix > 0) && (b.wear || 0) >= .1 && !S.tut){const c = fixCost(b); h += `<button class="act" id="mend" ${costOk(c) ? '' : 'disabled'}>Mend the wear now (${c.wood} wood, ${c.stone} stone)</button>`;}
     if (WEARS(b) && !(b.fix > 0) && !S.tut && S.autoFix !== false) h += `<div class="pick sbpace" style="grid-template-columns:1fr 1fr;margin-top:6px"><button id="fixPri" aria-pressed="${!!b.fixPri}" title="The builders mend this one before any other, as soon as it shows wear">🔨 Mend first</button><button id="fixSkip" aria-pressed="${!!b.fixSkip}" title="The builders leave this one alone">✋ Leave it</button></div>`;
-    if (b.type !== 'oikos' && !S.tut) h += `<button class="act ghost" id="demolish">Demolish (refund half)</button>`;
+    if (b.type !== 'oikos' && !B[b.type].isle && !S.tut) h += `<button class="act ghost" id="demolish">Demolish (refund half)</button>`;
     setPH(p, h);
     if ($('wPlus')) $('wPlus').onclick = () => {assign(b); renderPanel();};
     if ($('wMinus')) $('wMinus').onclick = () => {release(b); renderPanel();};
@@ -14249,7 +14623,7 @@ function afterLoad(){
   PROCS.length = 0; for (const g of S.graves || []) g.p = 0;
   // saves from before people had names: everyone gets one now, with an age and a story
   for (const u of S.units) if ((u.kind === 'v' || u.kind === 'h' || u.kind === 's') && !u.hero && !u.hh && !u.nm){makeCitizen(u, {how:'lived here before the records began'});}
-  genSea(); genIsles(); laneSet();
+  genSea(); genIsles(); spaceIsles(); laneSet();
   if (S.slotV !== 2){const o = S.blds.find(b => b.type === 'oikos'); for (const R of S.regions){const base = o && R.id === o.reg ? 6 : 4; R.slots = Math.max(base, usedSlots(R.id) - (hasAqueduct(R.id) ? 3 : 0) - 2 * (R.tier || 0));} S.slotV = 2;}
   occ = new Int32Array(N * N).fill(-1);
   for (const b of S.blds) for (const t of tilesOf(b)) occ[t] = b.id;
@@ -14449,7 +14823,7 @@ function start(data){
   let loaded = false;
   if (data && data.save){try {decode(data.save); loaded = true;} catch (e){}}
   resize(); if (S){updateTop(); renderPanel();}
-  window.__hf = {get S(){return S;}, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, lampLife, lampFestival, plagueStart, plagueMonthly, nightMarket, lampsOn, SM, smMonthly, smTick, sendGalleys, sendShore, prayPoseidon, smSlain, smShoreTile, genIsles, isleOf, isleOn, expedition, islesMonthly, islesTick, islePower, isleLane, get LANE_T(){return LANE_T;}, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, godGain, godOffer, godAct, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
+  window.__hf = {get S(){return S;}, addBuilding, islesHTML, get occA(){return occ;}, isleWorks, isleStaff, isleSpot, get ISLE_STAFF(){return ISLE_STAFF;}, ISLES4, isleLooks, ISLE_LOOK, get scene(){return scene;}, get camera(){return camera;}, pick, wearTick, p3Monthly, P3, coastTick, siltSpot, erodeRun, coastSet, coastRefresh, stormMarks, tunaTick, P3F, DYNL, p3Life, lampLife, lampFestival, plagueStart, plagueMonthly, nightMarket, lampsOn, SM, smMonthly, smTick, sendGalleys, sendShore, prayPoseidon, smSlain, smShoreTile, genIsles, spaceIsles, mainDist, isleOf, isleOn, expedition, islesMonthly, islesTick, islePower, isleLane, get LANE_T(){return LANE_T;}, P5, roadLine, roadGrade, roadTraffic, get HAULR(){return HAULR;}, roadMult, get CARTS(){return CARTS;}, P4, meddle, MEDDLE, godGain, godOffer, godAct, p4Monthly, signMonthly, signStage, P4F, p4Life, get roads(){return roads;}, get SCENES(){return SCENES;}, get HERD(){return HERD;}, get LIGHTS(){return LIGHTS;}, boatHold, fishingBoats, get SHIPS(){return SHIPS;}, seaDist, rebuildStatic, districtOf, harbourStage, distStage, PROCS, ensureCem, killUnit, showCitizen, pickPerson, lifeTick, personById,  ISLETS:() => [...ISLE_T], OBST:() => OBST, pRec:v => {P_REC = v;}, GEO, occ:() => occ, SPANS:() => SPANS, CROSSM:() => CROSS, walk, stepDirect, findPath, tutG:() => tutG, FISS, topAt, pitG:() => pitG, pitEdge, canFeed, feedPit, finishFall, cracksOf, crackNeed, addCrack, pitPowers, soulsOf, pitStage, mortalTick, useTitan, fall:() => FALLING, finale:() => FINALE, setZoom:z => {zoom = z; placeCamera();}, R:renderer, SC:scene, CAMERA:() => camera, GEO, rebuildStatic, paintTiles, computeLayout, makeMonster, MONK:() => Object.keys(MON), summonSky, SEAFX, headLunge, SCENES, CARTS, terr:() => terrain, rockyCoast, dirty, groupsB:() => groups.b, demolish, sampleH, works:() => WORKS, note, cam:() => ({x:target.x, z:target.z, zoom, yaw}), PATRONS, checkWins, warmOf:warm, meetOf, TECH, techOpen, buyTech, MON, SEALIFE, FAUNA, runTick, colonize, canColonize, seaDist, genSea, isSeaTile, cap, rateFor, curHave, straitShip, get SHIPS(){return SHIPS;}, seaLair, beauty, birthChance, people, riot, olympiad, runGames, olyChance, CONTESTS, nextGames, stadiumOf, tideNow, tideMult, washWreck, seaLair, coastBeasts, headLunge, sbStep, sbBegin, moveHearth, sb, useTitan, titanOn, season, nyxTick, pitTick, nyxCount, abyssCount, feedPit, canFeed, swallow, pitEdge, thanatosTarget, slay, checkWins, homeComponent, NYXV:() => NYXV, tpow, upgradeLand, usedSlots, POWERS, EVENTS, TECH, yaw:() => yaw, celebrate, festival, summonSky, WORKS, proj:(x, y, h) => {const v = new THREE.Vector3(wx(x), h ?? WATER_Y, wx(y)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, cnt:() => ({...cnt}), tgt:() => [target.x, target.z], SEALIFE, seaSpot, BRIDGES, get water(){return water;}, get sunI(){return sun.intensity;}, districtOf, buyTech, shipTick, SHIPS, WX, getFog:() => [scene.fog && scene.fog.near, scene.fog && scene.fog.far, rainMesh && rainMesh.visible, rainMesh && rainMesh.count, calm], heroTick, harbours, seaPath, berthOf, edgeSea, tradeMult, chooseEvent, fishingBoats, HERD, FOLK, snd:{SND, MU, audio, sfx, startPiece, playBar, night:() => isNight()}, usePower, powerReady, slotsOf, info:() => renderer.info.render, night:() => isNight(), upgrade, cap, EVENTS, showOmen, openEvent, chooseEvent, lull, update, build, assign, release, colonize, explore, sendHoplites, canBuild, canColonize, regTiles:() => regTiles, adj:() => adj, encode, decode, store, openMenu, closeMenu, newGame, flows, happiness, setSel:s => {sel = s; dirty.panel = dirty.borders = true;}, focusTile};
   requestAnimationFrame(frame);
   if (!loaded) openMenu();
   initStore();
