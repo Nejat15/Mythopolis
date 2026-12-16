@@ -613,7 +613,8 @@ body.sandbox .bt em{visibility:hidden}
 #menu .pick.modes button{flex-direction:column;gap:2px}
 #saveform[hidden],#resume[hidden]{display:none}
 #menu.nogame{background:radial-gradient(ellipse at 50% 30%,#1f5574,#0a1824)}
-.pick.gods button.locked{filter:grayscale(.9) brightness(.8);opacity:.7}
+.pick.gods button.locked{filter:grayscale(.9) brightness(.8);opacity:.7;cursor:not-allowed}
+.pick.gods button.locked:hover,.pick.gods button.locked:active{transform:none}
 .pick.gods button.locked b::after{content:' 🔒'}
 #pdetail .lockmsg{margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:#f3ead6;border:1px solid #d8c9a4;font-size:13px;font-weight:700;color:var(--ink)}
 #menu .mmgo:disabled,#menu .mmgo:disabled:hover{background:#a8a296!important;color:#f4f0e8!important;cursor:not-allowed;box-shadow:none}
@@ -12062,7 +12063,33 @@ function renderUnits(now){
   for (const [n] of LIVE){const m = M[n]; m.count = Math.min(cnt[n], m.userData.cap); upInst(m);}
 }
 const marker = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({color:0x2f9e6a, transparent:true, opacity:.45, depthWrite:false}));
+// drawn after the sea, with a white frame, so it shows as clearly on the water as on land
+marker.renderOrder = 4;
+{const fr = new THREE.Mesh(new THREE.RingGeometry(.6, .707, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.9, depthWrite:false, side:THREE.DoubleSide}));
+ fr.position.y = .002; fr.renderOrder = 4; marker.add(fr);}
 marker.visible = false; scene.add(marker);
+// while a sea building is chosen, every spot in your waters where it can go glows softly, so its rules (shallows, deep water, a reef) show at a glance
+const SEASPOT = new THREE.InstancedMesh(GEO.plane, new THREE.MeshBasicMaterial({color:0xbff3ff, transparent:true, opacity:.32, depthWrite:false}), 900);
+SEASPOT.renderOrder = 3; SEASPOT.frustumCulled = false; SEASPOT.visible = false; SEASPOT.count = 0; scene.add(SEASPOT);
+let seaSpotKey = '', seaSpotAt = 0;
+function seaSpots(now){
+  const t = buildMode && B[buildMode] && B[buildMode].sea && !menuOpen ? buildMode : null;
+  if (!t){SEASPOT.visible = false; seaSpotKey = ''; return;}
+  // worked out again when the choice changes, and once a second as wood, lands and buildings change
+  if (seaSpotKey === t && now - seaSpotAt < 1000) return;
+  seaSpotKey = t; seaSpotAt = now;
+  const m = new THREE.Matrix4(); let n = 0;
+  for (const R of S.regions){
+    if (!R.owned || !R.sea) continue;
+    for (const i of regTiles[R.id] || []){
+      if (n >= 900) break;
+      const x = i % N, y = i / N | 0;
+      if (!canBuild(t, x, y).ok) continue;
+      m.makeScale(.74, 1, .74); m.setPosition(wx(x), WATER_Y + .028, wx(y)); SEASPOT.setMatrixAt(n++, m);
+    }
+  }
+  SEASPOT.count = n; SEASPOT.instanceMatrix.needsUpdate = true; SEASPOT.visible = n > 0;
+}
 
 // ---------- divine effects: a beam from the sky and a spreading ring ----------
 const fxList = [];
@@ -13882,7 +13909,8 @@ function showHover(){
   marker.visible = true;
   const fn = FOOT[buildMode] || 1, off = (fn - 1) / 2;
   marker.scale.set(fn, 1, fn);
-  marker.position.set(wx(x + off), Math.max(...footTiles(Math.min(x, N - fn), Math.min(y, N - fn), fn).map(top), WATER_Y) + .03, wx(y + off));
+  marker.position.set(wx(x + off), Math.max(...footTiles(Math.min(x, N - fn), Math.min(y, N - fn), fn).map(top), WATER_Y) + .035, wx(y + off));
+  marker.material.opacity = S.ter[idx(x, y)] === 2 ? .62 : .45; // stronger over the blue of the sea
   marker.material.color.set(r.ok ? 0x2f9e6a : 0xc4452b);
   hint(r.ok ? `${B[buildMode].name}: click to build. Right-click or Esc to stop.` : r.msg, !r.ok);
 }
@@ -14661,7 +14689,7 @@ document.querySelector('.mmtabs').addEventListener('keydown', e => {
   menuTab(n.dataset.tab); n.focus(); e.preventDefault();
 });
 drawLocks();
-$('patrons').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; patronPick = b.dataset.p; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showPatron(); sfx('click'); if (innerWidth <= 860) $('pdetail').scrollIntoView({behavior:'smooth', block:'nearest'});});
+$('patrons').addEventListener('click', e => {const b = e.target.closest('button'); if (!b || isLocked(b.dataset.p)) return; patronPick = b.dataset.p; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showPatron(); sfx('click'); if (innerWidth <= 860) $('pdetail').scrollIntoView({behavior:'smooth', block:'nearest'});});
 $('isles').innerHTML = Object.entries(ISLES).map(([k, I]) => `<button data-i="${k}" aria-pressed="${k === islePick}">${I.svg}<b>${I.name}</b><small>${I.sub}</small></button>`).join('');
 $('isles').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; islePick = b.dataset.i; $('isles').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
 $('sizes').innerHTML = SIZES.map(z => `<button data-n="${z.n}" aria-pressed="${z.n === sizePick}"><b>${z.name}</b><small>${z.sub}</small></button>`).join('');
@@ -14888,7 +14916,7 @@ function recordWin(){
   return before.filter(k => !isLocked(k)).map(k => PATRONS[k].name);
 }
 function drawLocks(){
-  $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked. ${lockText(b.dataset.p)}` : ''));});
+  $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-disabled', L ? 'true' : 'false'); if (b.dataset.t0 === undefined) b.dataset.t0 = b.title; b.title = L ? `${PATRONS[b.dataset.p].name}: locked. ${lockText(b.dataset.p)}` : b.dataset.t0; b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked. ${lockText(b.dataset.p)}` : ''));});
   showPatron();
 }
 const fmtDate = t => {const d = new Date(t); return d.toLocaleDateString(undefined, {day:'numeric', month:'short'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});};
@@ -14943,7 +14971,7 @@ function frameStep(now){
   yaw += (yawTo - yaw) * Math.min(1, dt / 120);
   placeCamera();
   pitFrame(now, dt);
-  viewUpdate(); TINY = zoom < .72;
+  viewUpdate(); TINY = zoom < .72; seaSpots(now);
   tutTick(now);
   // the ground repaint and the scenery rebuild are heavy, so when both are due they go on separate frames
   if (dirty.tiles || dirty.stat || dirty.borders) computeLayout();
