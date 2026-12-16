@@ -10243,7 +10243,15 @@ function cemetery(add, i, X, Z, h, sn){
 }
 // how often the wild keeps an old ruin or a herm
 const OLD_RUIN = .006, OLD_HERM = .0105;
+// an old ruin or herm only stands where the ground under it is level: on a bank or a slope its stones would hang in the air
+function levelUnder(i, h, r){
+  const x = i % N, y = i / N | 0;
+  for (const [u, v] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, r], [0, -r], [r, 0], [-r, 0]]){const g = sampleH(x + u, y + v); if (h - .03 - g > .05 || g - h > .12) return false;}
+  return true;
+}
 function ruin(add, i, X, Z, h, sn){
+  if (!levelUnder(i, h, .37)) return;
+  const keep = SNAPH; SNAPH = h;
   const m = sn === 3 ? '#eeeae2' : '#e2dccd', m2 = '#d4cdbd', ry = hash(i, 1301) * 3;
   const at = (u, v) => [X + u * Math.cos(ry) + v * Math.sin(ry), Z - u * Math.sin(ry) + v * Math.cos(ry)];
   {const [x, z] = at(0, 0); add('prop', x, h - .03, z, .72, .07, .46, ry, m2);}
@@ -10253,8 +10261,10 @@ function ruin(add, i, X, Z, h, sn){
   {const [x, z] = at(-.1, -.36); add('prop', x, h, z, .34, .08, .1, ry - .25, m2, 0, 0, .12);}
   for (let q = 0; q < 4; q++){const [x, z] = at((hash(i, 1310 + q) - .5) * .8, (hash(i, 1314 + q) - .5) * .7); add('rock', x, h - .02, z, .08, .06, .07, q, m2);}
   if (sn !== 3){const [x, z] = at(.1, 0); add('tuft', x, h + .03, z, .12, .06, .1, 0, '#7a9a4a');}
+  SNAPH = keep;
 }
 function herm(add, i, X, Z, h, sn){
+  if (!levelUnder(i, h, .3)) return;
   const x = X + (hash(i, 1360) - .5) * .4, z = Z + (hash(i, 1361) - .5) * .4, m = sn === 3 ? '#efebe4' : '#e4ddcc';
   add('prop', x, h, z, .16, .05, .16, 0, '#cfc7b6');
   add('prop', x, h + .05, z, .08, .3, .07, 0, m);
@@ -13352,28 +13362,51 @@ function weatherFrame(now, dt, run){
     // the camera stands 80 away: what you look at stays clear, the far side of the view fades into the mist
     scene.fog.near = 78 - 4 * mist; scene.fog.far = 80 + 22 / Math.max(.4, mist) + 6;
   } else {scene.fog.near = 5000; scene.fog.far = 6000;}
-  // rain streaks around the view
+  // rain streaks over everything in view: the graphics card moves them, the frame only says where the view is and how far it reaches
   if (!rainMesh) return;
   const on = WX.rain > .05 && !calm;
   rainMesh.visible = on;
   if (on){
-    const n = Math.floor(rainP.length * WX.rain);
-    let j = 0;
-    for (let q = 0; q < n; q++){
-      const p = rainP[q];
-      if (run) p.y -= dt * .014;
-      if (p.y < 0){p.y = 6 + Math.random() * 2; p.x = (Math.random() - .5) * 36; p.z = (Math.random() - .5) * 36;}
-      setInst(rainMesh, j++, target.x + p.x + p.y * .08, p.y, target.z + p.z, .028 / Math.min(1.5, zoom), .42, .028 / Math.min(1.5, zoom), yaw, '#d8e2ec', 0, 0, .08);
-    }
-    rainMesh.count = j; upInst(rainMesh);
+    const U = rainMesh.material.uniforms;
+    if (run) U.uTime.value += dt / 1000;
+    // the ground the camera can see, whatever the zoom and turn: the box is sized to cover it, corners and all
+    const vw = camera.right - camera.left, vh2 = camera.top - camera.bottom, reach = Math.hypot(vw, vh2 / Math.max(.35, Math.sin(PITCH - .2))) * .62 + 4;
+    U.uCenter.value.set(target.x, 0, target.z); U.uSize.value = reach * 2;
+    U.uAmt.value = WX.rain; U.uRight.value.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const px = vh2 / Math.max(200, innerHeight); U.uW.value = px * 1.1; U.uL.value = px * 21 / Math.cos(PITCH); // streaks the same size on screen at every zoom: about 2 pixels wide, 21 long
   }
 }
+const RAIN_N = 2200;
 function setupWeatherMeshes(){
-  if (rainMesh){scene.remove(rainMesh); rainMesh.dispose();}
-  rainMesh = inst(GEO.boxC, 700, new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.5, depthWrite:false}), false);
-  rainMesh.receiveShadow = false;
-  rainP.length = 0;
-  for (let k = 0; k < 700; k++) rainP.push({x:(Math.random() - .5) * 36, y:Math.random() * 8, z:(Math.random() - .5) * 36});
+  if (rainMesh){scene.remove(rainMesh); rainMesh.geometry.dispose(); rainMesh.material.dispose();}
+  // each streak is a thin quad: four corners that share one drop's seed, built once
+  const pos = new Float32Array(RAIN_N * 12), seed = new Float32Array(RAIN_N * 16), idxA = [];
+  for (let k = 0; k < RAIN_N; k++){
+    const sx = Math.random(), sz = Math.random(), ph = Math.random(), lot = Math.random();
+    const corners = [[-1, 0], [1, 0], [1, 1], [-1, 1]];
+    corners.forEach(([u, v], c) => {pos.set([u, v, 0], (k * 4 + c) * 3); seed.set([sx, sz, ph, lot], (k * 4 + c) * 4);});
+    const b = k * 4; idxA.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
+  g.setIndex(idxA);
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{uTime:{value:0}, uCenter:{value:new THREE.Vector3()}, uSize:{value:40}, uAmt:{value:0}, uRight:{value:new THREE.Vector3(1, 0, 0)}, uW:{value:.03}, uL:{value:.42}, uColor:{value:new THREE.Color(0xd8e2ec)}},
+    vertexShader:`attribute vec4 seed; uniform float uTime, uSize, uAmt, uW, uL; uniform vec3 uCenter, uRight; varying float vA;
+      void main(){
+        float H = 8.0, y = H - mod(seed.z * H + uTime * 14.0, H);
+        // a drop's place in the box follows the view, so the same drops always fill the screen
+        vec3 base = vec3(uCenter.x + (seed.x - .5) * uSize + y * .08, y, uCenter.z + (seed.y - .5) * uSize);
+        vec3 p = base + uRight * position.x * uW + vec3(.034, 1.0, 0.0) * position.y * uL;
+        vA = step(seed.w, uAmt) * (.5 + .5 * position.y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader:`uniform vec3 uColor; varying float vA; void main(){ if (vA < .01) discard; gl_FragColor = vec4(uColor, .6 * vA); }`,
+    transparent:true, depthWrite:false
+  });
+  rainMesh = new THREE.Mesh(g, mat); rainMesh.frustumCulled = false; rainMesh.renderOrder = 5; rainMesh.visible = false;
+  scene.add(rainMesh);
 }
 
 // ================= ships =================
@@ -13612,7 +13645,7 @@ function daylight(){
     if (water) water.material.color.lerp(C('#1a4a72'), nf * .5);
   }
   if (snow) snow.material.color.set(TART ? 0x7a6660 : 0xffffff);
-  if (rainMesh) rainMesh.material.color.set(TART ? 0x5a3a32 : 0xffffff);
+  if (rainMesh) rainMesh.material.uniforms.uColor.value.set(TART ? 0x5a3a32 : 0xd8e2ec);
   if (clouds){clouds.material.color.copy((TART ? T_CLOUD : CLOUD)[0]).lerp((TART ? T_CLOUD : CLOUD)[1], day); if (nyxOn()) clouds.material.color.lerp(C('#7a80a8'), (NYXV.frac || 0) * .55);}
   if (A > .005){
     hemi.color.lerp(vt.copy(T_HEMI_SKY[0]).lerp(T_HEMI_SKY[1], day), A); hemi.groundColor.lerp(vt.copy(T_HEMI_GND[0]).lerp(T_HEMI_GND[1], day), A);
@@ -13762,7 +13795,8 @@ function pan(dx, dy){
   const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   target.x += -rx * dx * k + fx * dy * k / Math.sin(PITCH);
   target.z += -rz * dx * k + fz * dy * k / Math.sin(PITCH);
-  const lim = N / 2 + 2;
+  // the view can go half a screen past the edge of the map, so the far isles can be brought out from under the panels and the build bar
+  const lim = N / 2 + 2 + Math.max(camera.right - camera.left, (camera.top - camera.bottom) / Math.sin(PITCH)) * .5;
   target.x = Math.max(-lim, Math.min(lim, target.x)); target.z = Math.max(-lim, Math.min(lim, target.z));
 }
 function focusTile(i){target.set(wx(i % N), 0, wx(i / N | 0));}
@@ -13867,7 +13901,12 @@ function clickTile(x, y){
   const was = sel;
   if (occ[i] >= 0) sel = {t:'bld', id:occ[i]};
   else if (S.reg[i] >= 0) sel = {t:'region', id:S.reg[i]};
-  else sel = null;
+  else {
+    sel = null;
+    // the little rocky islets out at sea are only scenery: say so, rather than let a click on one seem to do nothing
+    const near = [...islets()].some(j => Math.max(Math.abs(j % N - x), Math.abs((j / N | 0) - y)) <= 1);
+    if (near){const m = 'Just a bare rock in the open sea: too small to settle, and no myth lives there. The far isles of myth lie out in the mist.'; hint(m); setTimeout(() => {if ($('hint').textContent === m) hint('');}, 4500);}
+  }
   // a second click on the same land (or a building on it, in the abyss) closes it again
   const regOf = q => q ? q.t === 'region' ? q.id : q.t === 'bld' && bById(q.id) ? bById(q.id).reg : -2 : -3;
   if (was && sel && (was.t === sel.t && was.id === sel.id || (pitOn() && regOf(was) === regOf(sel)))) sel = null;
@@ -14939,6 +14978,9 @@ function frameStep(now){
 // one bad moment must never freeze the game: whatever goes wrong in a frame is caught, and the next frame still comes
 function frame(now){
   if (!S){requestAnimationFrame(frame); return;}
+  // behind the menu's blur the world only needs to stir: redrawn about 8 times a second, not 60, so the blur isn't redone every frame
+  if (menuOpen && now - (frame.menuAt || 0) < 125){requestAnimationFrame(frame); return;}
+  frame.menuAt = now;
   try {frameStep(now);}
   catch (err){
     console.error(err);
