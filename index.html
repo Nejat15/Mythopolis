@@ -606,6 +606,9 @@ body.sandbox .bt em{visibility:hidden}
 #menu .pick.isles button{flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 6px}
 #menu .pick.isles button svg{width:40px;height:28px}
 #menu .pick.isles button b{font-size:13.5px}
+.pick.isles .mtp,.pick.isles .mtm{font-size:11px;line-height:1.25;font-weight:600}
+.pick.isles .mtp{color:#3f7a2e}
+.pick.isles .mtm{color:#a8432b}
 #menu .pick.isles button small{font-size:11px}
 #menu .pick.sizes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
 #menu .pick.sizes button{padding:7px 6px}
@@ -785,6 +788,16 @@ const ISLES = {
   delta:{name:'River delta', sub:'Flat, fertile, laced with rivers', types:['fertile', 'fertile', 'fertile', 'meadow', 'meadow', 'forest', 'stone', 'sacred'],
     svg:'<svg viewBox="0 0 40 28"><path d="M4 18c6-9 26-12 32-4-4 8-26 10-32 4z" fill="#8dbf55" stroke="#6a8f3a"/><path d="M20 4c0 6-2 9-6 14M20 4c0 6 3 9 8 13M20 4v14" stroke="#43bde4" stroke-width="1.5" fill="none"/></svg>'}
 };
+// each kind of island has its strengths and weaknesses: shown on its card in the menu and in the Overview, and these numbers are what the game uses
+const MAPTRAIT = {
+  classic:{plus:'Fishing +15%', minus:'Storms a little more often', mult:{fishery:1.15, platform:1.15}, storm:1.35},
+  archipelago:{plus:'Sea trade and fishing +25%', minus:'New lands cost 25% more', mult:{fishery:1.25, platform:1.25}, trade:1.25, land:1.25},
+  mountain:{plus:'Quarries +30%, favour +15%', minus:'Farms −20%', mult:{quarry:1.3, farm:.8}, favour:1.15},
+  volcano:{plus:'Farms +25%, quarries +15%', minus:'Woodcutters −30%, eruptions', mult:{farm:1.25, quarry:1.15, woodcutter:.7}},
+  hyperborea:{plus:'Woodcutters and hunting +25%', minus:'Five-month winters, farms −15%', mult:{woodcutter:1.25, farm:.85}, hunt:1.25},
+  delta:{plus:'Farms +20%, fishing +10%', minus:'Quarries −35%', mult:{farm:1.2, fishery:1.1, platform:1.1, quarry:.65}}
+};
+const mapT = () => MAPTRAIT[S && S.isle] || MAPTRAIT.classic;
 const SIZES = [{n:32, name:'Small', sub:'~14 lands · 3 labours'}, {n:48, name:'Medium', sub:'~30 lands · 4 labours'}, {n:64, name:'Large', sub:'~55 lands · 6 labours'}];
 const WIN = {fame:1000, wisdom:875, beauty:100};
 const ICON = {
@@ -2612,7 +2625,7 @@ function titanSetup(){
   if (pitOn() && !sb()) pitInit(); // in a sandbox the pit opens once the hearth is placed
 }
 const wisdomGoal = () => WIN.wisdom;
-const forage = s => [2.5, 2.5, 2, .6][s] * (S.patron === 'artemis' ? 2 * (S.hunt ?? 1) * (titanOn('wild') ? 3 : 1) : 1);
+const forage = s => [2.5, 2.5, 2, .6][s] * (S.patron === 'artemis' ? 2 * (S.hunt ?? 1) * (titanOn('wild') ? 3 : 1) : 1) * (mapT().hunt || 1);
 // a day lasts a month and a half; night takes about a fifth of it, closer to two-fifths in winter
 const DAY_MONTHS = 1.5;
 function sunAngle(){
@@ -2793,17 +2806,26 @@ function genTerrain(seed, n, isle){
     ter.push(0);
     elev.push(v < h2 ? 1 : v < h3 ? 2 : (isle === 'mountain' || isle === 'volcano') && v > .92 ? 5 : (isle === 'mountain' || isle === 'volcano') && v > .8 ? 4 : isle === 'hyperborea' && v > .84 ? 5 : isle === 'hyperborea' && v > .76 ? 4 : 3);
   }
-  // the volcano's crater: a fiery hollow inside a ring of black rock at the summit
-  let crater = null;
+  // the volcano: one broad mountain rising smoothly out of the land to a crater at its summit, with gullies down its flanks
+  let crater = null, vh = null;
   if (isle === 'volcano'){
-    const cx = n / 2 - .5, cy = n / 2 - .5, r = Math.max(1.4, n * .04);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
-      const d = Math.hypot(x - cx, y - cy), i = y * n + x;
-      if (d < r){ter[i] = 0; elev[i] = 4;}
-      else if (d < r + 1.6){ter[i] = 0; elev[i] = 5;}
-      else if (d < r + 3.2 && ter[i] !== 2) elev[i] = Math.max(elev[i], 4);
+    const r = Math.max(1.3, n * .036);
+    // the summit stands on firm land near the middle of the island, never in a bay or a lake
+    let cx = n / 2 - .5, cy = n / 2 - .5, bd = 1e9;
+    for (let y = 2; y < n - 2; y++) for (let x = 2; x < n - 2; x++){
+      const d = Math.hypot(x - (n / 2 - .5), y - (n / 2 - .5)); if (d >= bd) continue;
+      let dry = true; for (let b = -Math.ceil(r + 2); b <= Math.ceil(r + 2) && dry; b++) for (let a = -Math.ceil(r + 2); a <= Math.ceil(r + 2); a++){if (Math.hypot(a, b) > r + 2) continue; const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= n || v >= n || ter[v * n + u] === 2){dry = false; break;}}
+      if (dry){bd = d; cx = x; cy = y;}
     }
-    crater = {x:cx, y:cy, r};
+    crater = {x:cx, y:cy, r, foot:Math.max(4.5, n * .12), ga:(seed % 997) * .0063};
+    vh = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
+      const i = y * n + x; if (ter[i] === 2) continue;
+      const h = coneH(crater, x - cx, y - cy); if (h <= 0) continue;
+      const base = LAND_H[Math.max(1, elev[i])], v = Math.max(base, h);
+      if (v <= base + .02) continue;
+      vh[i] = v; ter[i] = 0; elev[i] = v > 1.6 ? 5 : v > 1.05 ? 4 : v > .73 ? 3 : Math.max(2, elev[i]);
+    }
   }
   const want = {classic:[1, 2, 3], archipelago:[1, 1, 2], mountain:[2, 3, 4], delta:[3, 5, 7], volcano:[1, 1, 2], hyperborea:[1, 2, 3]}[isle][n < 40 ? 0 : n < 56 ? 1 : 2], id = (x, y) => y * n + x;
   const srcMin = isle === 'delta' ? .42 : isle === 'mountain' || isle === 'volcano' ? .6 : .56;
@@ -2828,12 +2850,12 @@ function genTerrain(seed, n, isle){
       [x, y, px, py] = best;
     }
     if (!ok || path.length < 6) continue;
-    if (crater && path.some(i => Math.hypot(i % n - crater.x, (i / n | 0) - crater.y) < crater.r + 2)) continue; // no river runs out of the fire
+    if (crater && path.some(i => Math.hypot(i % n - crater.x, (i / n | 0) - crater.y) < crater.r + (crater.foot ? crater.foot * .8 : 2))) continue; // no river runs out of the fire, or down the mountain
     for (const i of path) ter[i] = 3;
     made++;
   }
   if (isle === 'archipelago') joinIslands(ter, n);
-  return {ter, elev, fo, rng, e, crater};
+  return {ter, elev, fo, rng, e, crater, vh};
 }
 // the islands of an archipelago are joined by shallow fords you can wade across
 function joinIslands(ter, n){
@@ -2879,6 +2901,17 @@ function joinIslands(ter, n){
 }
 const PRE = ['Ar','Kal','Mel','Thal','Lyk','Ker','Pan','Oen','Ast','Hyp','Del','Tro','Kos','Ely','Ory','Pho','Aig','Kyd','Myr','Pel','Thes','Ith','Lem','Nax'];
 const SUF = ['os','ia','eia','ion','ene','ymna','ara','assos','inthos','aka','is','onia','ethra','ope'];
+// the volcano's height at (dx, dy) tiles from the crater's centre: 3 at the lip, falling in a concave sweep to the land at its foot
+const VOL_TOP = 4.2; // the height of the crater's lip
+function coneH(c, dx, dy){
+  const d = Math.hypot(dx, dy), s = (d - c.r) / c.foot;
+  if (s >= 1) return 0;
+  if (s < 0){const a = Math.atan2(dy, dx); return VOL_TOP * (1 + .05 * Math.sin(a * 5 + c.ga * 3)) - (c.r - d) * .7;} // the ground itself rounds over into the bowl: no rim stuck on top // a deep bowl inside the lip, with the lava pooled at the bottom
+  const a = Math.atan2(dy, dx), g = 1 + .07 * Math.sin(a * 7 + c.ga) * Math.min(1, s * 2.5);
+  return (.36 + (VOL_TOP - .36) * (1 - s) ** 2.1) * g;
+}
+let VOLH = null; // the volcano's ground heights, tile by tile (none on other maps)
+const inCrater = i => !!(S.crater && S.crater.foot && Math.hypot(i % N - S.crater.x, (i / N | 0) - S.crater.y) < S.crater.r + .9);
 // every map is set in a wide band of open ocean, so the far isles of myth can lie well out from the main land.
 // The island itself is made just as before, then laid in the middle of the larger sea
 const SEA_PAD = 10;
@@ -2892,13 +2925,16 @@ function genTerrainP(seed, n, isle, pad){
     const a = x - pad, b = y - pad, inC = a >= 0 && b >= 0 && a < c && b < c, j = b * c + a;
     ter.push(inC ? t.ter[j] : 2); elev.push(inC ? t.elev[j] : 0); fo.push(inC ? t.fo[j] : 0); e.push(inC ? t.e[j] : deep);
   }
-  return {ter, elev, fo, rng:t.rng, e, crater:t.crater ? Object.assign({}, t.crater, {x:t.crater.x + pad, y:t.crater.y + pad}) : null};
+  let vh = null;
+  if (t.vh){vh = new Float32Array(n * n); for (let b = 0; b < c; b++) for (let a = 0; a < c; a++) vh[(b + pad) * n + a + pad] = t.vh[b * c + a];}
+  return {ter, elev, fo, rng:t.rng, e, vh, crater:t.crater ? Object.assign({}, t.crater, {x:t.crater.x + pad, y:t.crater.y + pad}) : null};
 }
 function genWorld(seed, n, patron, isle){
   const core = n, pad = SEA_PAD; n = core + 2 * pad;
   N = n;
   isle = ISLES[isle] ? isle : 'classic';
   const t = genTerrainP(seed, n, isle, pad), rng = t.rng;
+  VOLH = t.vh || null;
   S = {v:4, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
        res:{food:200, wood:160, stone:0, coins:50, favour:0}, fame:0, favourTotal:0, labours:{}, month:0, festival:0, mods:{drought:0, storm:0},
        spawnT:0, raidT:0, auto:true, nextId:1, won:null, lost:false, dayCycle:S ? S.dayCycle !== false : true, scoutQ:[], starve:0, freeze:0, lastHappy:0};
@@ -2954,7 +2990,7 @@ function genWorld(seed, n, patron, isle){
   }
   // the starting land: big, central and calm
   let start = 0, bs = -1e9;
-  for (const R of S.regions){const x = R.c % n, y = R.c / n | 0; const sc = R.size - Math.hypot(x - n / 2, y - n / 2) * 2 - (S.elev[R.c] - 1) * 6; if (sc > bs){bs = sc; start = R.id;}}
+  for (const R of S.regions){const x = R.c % n, y = R.c / n | 0; let sc = R.size - Math.hypot(x - n / 2, y - n / 2) * 2 - (S.elev[R.c] - 1) * 6; if (S.crater && S.crater.foot && Math.hypot(x - S.crater.x, y - S.crater.y) < S.crater.r + S.crater.foot + 3) sc -= 1000; if (sc > bs){bs = sc; start = R.id;}} // and on the volcano, well clear of the mountain
   S.start = start;
   for (const R of S.regions) R.slots = R.id === start ? 6 : 4; // the home land holds six buildings, every other four
   S.slotV = 2;
@@ -2980,7 +3016,7 @@ function genWorld(seed, n, patron, isle){
   for (const R of S.regions){
     const ts = regTiles[R.id];
     const fp = R.id === start ? .3 : {forest:.62, fertile:.06, stone:.2, sacred:.25, meadow:.22}[R.type];
-    for (const i of ts) if (S.ter[i] === 0 && t.fo[i] * .6 + rng() * .4 < fp && i !== R.c) S.ter[i] = 1;
+    for (const i of ts) if (S.ter[i] === 0 && t.fo[i] * .6 + rng() * .4 < fp * (isle === 'volcano' ? .55 : 1) && i !== R.c && !(VOLH && VOLH[i] > 1)) S.ter[i] = 1;
     if (R.type === 'stone'){
       const cand = ts.filter(i => S.ter[i] !== 3 && i !== R.c);
       for (let k = 0; k < 2 && cand.length; k++){const i = cand.splice(rng() * cand.length | 0, 1)[0]; S.rock[i] = 300; S.ter[i] = 0;}
@@ -3405,6 +3441,7 @@ function canBuild(type, x, y){
   if (pitOn() && !MORTAL) return {ok:false, msg:'The pit builds nothing. It only devours'};
   if (!R || (!R.owned && !(sb() && !R.pit))) return {ok:false, msg:'Build only on lands you have settled'};
   if (!R.owned && !bordersMine(R)) return {ok:false, msg:'Must border land or water you already hold'};
+  if (S.lava && scarSet().has(i)) return {ok:false, msg:'Black lava rock: nothing will ever be built here'};
   if (occ[i] >= 0) return {ok:false, msg:'Something already stands here'};
   if (R.spring === i) return {ok:false, msg:'Leave the sacred spring untouched'};
   if (usedSlots(r) >= slotsOf(R) && type !== 'aqueduct') return {ok:false, msg:`${R.name} has no room left (${slotsOf(R)} buildings). An aqueduct adds room`};
@@ -3457,6 +3494,7 @@ function colonizeCost(R){
   if (S.patron === 'hermes') c = Math.round(c * .75);
   if (S.patron === 'poseidon' && R.sea) c = Math.round(c * .5);
   if (S.patron === 'hestia'){const o = oikos(); if (o && Math.hypot(R.c % N - o.x, (R.c / N | 0) - o.y) > hearthRad() + 4) c = Math.round(c * 1.25);}
+  if (mapT().land) c = Math.round(c * mapT().land);
   return c;
 }
 // a land can only be settled if it touches land or water you already hold (the first land excepted)
@@ -3713,6 +3751,7 @@ function rateFor(b, u){
   if (!d.out || b.prog < 1) return 0;
   const R = S.regions[b.reg], s = season();
   let m = (b.dmg ? .5 : 1) * godMult(b) * roadMult(b) * (b.type === 'agora' && isleOn('scheria') ? 1.2 : 1) * (quarantined(b) ? .5 : 1) * (nightMarket(b) ? 1.1 : 1);
+  {const T = mapT(); m *= T.mult[b.type] || 1; if (T.favour && d.out === 'favour') m *= T.favour;} // the island's own strengths and weaknesses
   if (u && u.shade) m *= .7; // the dead work slower than the living
   if (b.lvl) m *= 1 + b.lvl * .5;
   if (FISHY.has(b.type) && nearRun(b)) m *= 1.3;
@@ -4149,7 +4188,7 @@ function monthly(){
   if (S.patron === 'apollo' && !S.nextEv && !sb()) foretell();
   if (S.mods.drought > 0) S.mods.drought--;
   if (S.mods.ash > 0) S.mods.ash--;
-  eruptTick();
+  eruptTick(); lavaTick();
   if (S.mods.storm > 0) S.mods.storm--;
   for (const u of S.units) if (u.sick > 0){u.sick = Math.max(0, u.sick - (has('asclepion') ? 2 : 1) * (tech('medicine') ? 2 : 1) * (S.patron === 'apollo' ? 2 : 1));}
   if (s !== 3 && seasonAt(S.month + 1) === 3 && !sb()) note(S.isle === 'hyperborea' ? 'The long northern winter comes next month: five months of snow. Stockpile food and wood' : 'Winter comes next month. Stockpile food and wood', 'bad');
@@ -4159,7 +4198,7 @@ function monthly(){
   const content = S.res.favour >= 50;
   if ((y >= 2 || S.month > 10) && !(S.ward > 0) && !sb()){
     if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .5 : 1) * (S.patron === 'apollo' ? 2 : 1)){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
-    if (s === 2 && Math.random() < .18 * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
+    if (s === 2 && Math.random() < .18 * (mapT().storm || 1) * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
     if (s <= 1 && S.patron !== 'apollo' && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
       const vs = S.units.filter(u => u.kind !== 's');
       vs.forEach(u => {if (Math.random() < (u.tr === 'frail' ? .4 : .2) * (isleOn('aiaia') ? .6 : 1)) u.sick = 1;});
@@ -6078,7 +6117,7 @@ function setInst(m, k, x, y, z, sx, sy, sz, ry, hex, light, rx, rz){
 const RES = 3;
 const LAND_H = [-.45, .4, .62, .84, 1.3, 1.85];
 let hField = new Float32Array(0), V = 0;
-const top = i => S.ter[i] === 2 ? -.45 : S.ter[i] === 3 ? -.06 : LAND_H[S.elev[i]];
+const top = i => S.ter[i] === 2 ? -.45 : S.ter[i] === 3 ? -.06 : VOLH && VOLH[i] > 0 ? VOLH[i] : LAND_H[S.elev[i]];
 const wx = v => v - N / 2 + .5;
 function vertTiles(vx, vy, out){
   out.length = 0;
@@ -6257,6 +6296,7 @@ function shapeField(){
     if (riv && !sea) h = Math.min(h, top(list.find(i => S.ter[i] === 3)));
     const nz = Math.sin(vx * 12.9898 + vy * 78.233 + S.seed) * 43758.5453;
     if (land) h += (nz - Math.floor(nz) - .5) * .035;
+    if (land && VOLH && S.crater && S.crater.foot){const c = S.crater, ch = coneH(c, vx / RES - .5 - c.x, vy / RES - .5 - c.y); if (ch > 0 && list.every(i => VOLH[i] > 0 || S.ter[i] !== 2)) h = Math.max(h - .035, ch) + (nz - Math.floor(nz) - .5) * .02;}
     hField[vy * V + vx] = h;
     VK[vy * V + vx] = riv ? 3 : land ? 1 : list.every(i => S.ter[i] === 2) ? 0 : 2;
     if (PIT_V && PIT_V[vy * V + vx] >= 0){
@@ -6444,7 +6484,7 @@ function computeLayout0(){
   roads = new Set(); deco = new Map(); cropMemo = new Map();
   const o = oikos(); if (!o) return;
   if (S.cem != null && cemOK(S.cem)) deco.set(S.cem, 'cemetery');
-  const okT = i => {const r = S.reg[i]; return r >= 0 && S.regions[r].owned && S.ter[i] !== 2;};
+  const okT = i => {const r = S.reg[i]; return r >= 0 && S.regions[r].owned && S.ter[i] !== 2 && !(S.lava && scarSet().has(i));};
   const hub = new Set([idx(o.x, o.y)]);
   const list = S.blds.filter(b => b !== o && b.prog >= 1).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
   // a road keeps to dry land where it can; only when a river is in the way does it cross, and a bridge goes up
@@ -6502,7 +6542,7 @@ function computeLayout0(){
     const want = st === 1 ? ['mon_altar'] : st === 2 ? ['mon_altar', 'mon_temple', 'mon_garden'] : ['mon_altar', 'mon_sanct', 'mon_garden', 'mon_statue'];
     R.mt = R.mt || {};
     if (R.mt.mon_temple !== undefined && st === 3){R.mt.mon_sanct = R.mt.mon_temple; delete R.mt.mon_temple;}
-    const freeT = i => S.ter[i] === 0 && occ[i] < 0 && !roads.has(i) && !deco.has(i) && !S.rock[i] && R.spring !== i && S.reg[i] === R.id;
+    const freeT = i => S.ter[i] === 0 && occ[i] < 0 && !roads.has(i) && !deco.has(i) && !S.rock[i] && R.spring !== i && S.reg[i] === R.id && !(S.lava && scarSet().has(i));
     const nbs = i => D4.map(([dx, dy]) => inb(i % N + dx, (i / N | 0) + dy) ? idx(i % N + dx, (i / N | 0) + dy) : -1).filter(j => j >= 0);
     const reach = i => nbs(i).filter(j => roads.has(j) || occ[j] >= 0).length;
     for (const k of want){
@@ -6556,10 +6596,11 @@ function tileCol(i, sn, out){
   const R = S.regions[S.reg[i]];
   if (S.ter[i] === 1) out.copy(FOREST[sn]);
   else out.copy(GROUND[sn][Math.max(1, S.elev[i])]);
-  if (S.isle === 'volcano' && S.elev[i] >= 3 && S.ter[i] !== 1 && sn !== 3) out.lerp(VOLC[S.elev[i]], S.elev[i] === 3 ? .55 : .85);
-  else if (S.isle === 'volcano' && S.elev[i] >= 4) out.lerp(VOLC[S.elev[i]], .5);
-  if (S.isle === 'volcano' && R && R.type === 'fertile' && sn < 2) out.lerp(CC('#5f9a3a'), .25); // ash makes the richest soil
+  if (S.isle === 'volcano') volcCol(i, sn, out, R);
+  else if (S.isle === 'delta' && sn < 3 && S.ter[i] !== 1) out.lerp(CC(sn === 2 ? '#7f9a40' : '#5fa23a'), .22); /* rich silt: the greenest grass of any map */
+  else if (S.isle === 'mountain' && S.ter[i] !== 1 && S.elev[i] >= 2 && sn !== 3) out.lerp(CC('#8a8676'), S.elev[i] >= 3 ? .3 : .14); /* thin soil over stone */
   if (S.isle === 'hyperborea' && sn !== 3){if (S.elev[i] >= 4 && S.ter[i] !== 1) out.copy(GROUND[3][S.elev[i]]); else out.lerp(NORTH, S.ter[i] === 1 ? .25 : .5);}
+  if (S.lava && scarSet().has(i)){out.lerp(CC(hash(i, 1710) < .5 ? '#3a3430' : '#302a27'), .5); if (S.lava.hot && S.month < S.lava.hot.until && S.lava.hot.path.includes(i)) out.lerp(CC('#a0300c'), .6); return out;}
   if (R && R.type === 'fertile' && sn < 2) out.lerp(CC('#86c050'), .35);
   if (S.patron === 'hades'){if (S.ter[i] === 1) out.lerp(HD_FOREST, .5); else out.lerp(ASPHODEL[sn], .55);}
   else if (S.patron === 'aphrodite' && S.ter[i] !== 1) out.lerp(LUSH[sn], .3);
@@ -6576,6 +6617,22 @@ function tileCol(i, sn, out){
   else if (deco.has(i)) out.lerp(PAVE, .25);
   if (R && R.spring === i) out.copy(PAVE);
   return out;
+}
+// the volcano's ground: the grass of the whole island is darker, fed by old ash, and richest on the fertile lands;
+// on the mountain it gives way to ash and then to black rock, with dark tongues of old lava running down the flanks
+const VASH = new THREE.Color();
+function volcCol(i, sn, out, R){
+  if (S.ter[i] === 0 && sn !== 3) out.lerp(CC(R && R.type === 'fertile' && sn < 2 ? '#4f8a30' : '#3e5a2a'), R && R.type === 'fertile' && sn < 2 ? .3 : .26);
+  const c = S.crater; if (!c || !c.foot || S.ter[i] === 2) return;
+  const x = i % N - c.x, y = (i / N | 0) - c.y, d = Math.hypot(x, y), s = (d - c.r) / c.foot;
+  if (s >= 1.05) return;
+  // the hot upper slopes keep no snow
+  if (s < .38) VASH.set('#2f2926').lerp(CC('#4e463f'), Math.max(0, s / .38));
+  else VASH.set('#4e463f').lerp(CC(sn === 3 ? '#cfd2d4' : '#6a6250'), Math.min(1, (s - .38) / .32));
+  const w = s < .7 ? 1 : 1 - (s - .7) / .35;
+  out.lerp(VASH, Math.max(0, Math.min(1, w)) * (S.ter[i] === 1 ? .5 : 1));
+  // the old lava flows: four dark tongues of basalt from the lip down the mountain
+  if (s < .92){const a = Math.atan2(y, x); for (let k = 0; k < 4; k++){const fa = c.ga * 3 + k * 1.57 + Math.sin(d * .7 + k) * .18; let dd = Math.abs(((a - fa) % 6.283 + 9.425) % 6.283 - 3.142) * d; if (dd < .55) out.lerp(CC('#221d1b'), .62 * (1 - dd / .55) * (1 - s));}}
 }
 const vc = new THREE.Color(), vt = new THREE.Color();
 // long stretches of the coast are rocky, the rest sandy beach; high ground by the sea is always rock
@@ -6751,24 +6808,54 @@ function nyxFrame(dt){
   NYX_U.uNyxFlash.value = NYXV.flash;
 }
 let craterG = null;
+// the five streams on the mountain: where each runs, and how far down the slope it reaches
+const lavaRun = (c, q) => Math.min(c.foot * .7, 1.8 + (q % 3) * .8);
+const lavaDir = (c, q, d) => q * 1.3 + .4 + c.ga + Math.sin(d * 1.3 + ((q * 37 % 11) / 11) * 6) * .12 + Math.sin(d * 3.1 + q) * .04;
+// black rock left by the great eruptions: nothing is ever built on it again
+let SCAR = new Set(), SCAR_SRC = null, SCAR_LEN = 0;
+function scarSet(){const a = S && S.lava && S.lava.scar; if (a !== SCAR_SRC || (a ? a.length : 0) !== SCAR_LEN){SCAR = new Set(a || []); SCAR_SRC = a; SCAR_LEN = a ? a.length : 0;} return SCAR;}
 function setupCrater(){
   if (craterG){scene.remove(craterG); craterG = null;}
   if (!S.crater) return;
-  const c = S.crater, g = new THREE.Group(), base = LAND_H[4] - .05, top2 = LAND_H[5] + .75, y = top2 - .12;
-  // a cone of black rock and red ash rising to the crater's lip
-  const coneM = new THREE.MeshLambertMaterial({color:'#4a403a', flatShading:true});
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 1.15, c.r + 3.1, top2 - base, 22, 3, true), coneM);
+  const c = S.crater, g = new THREE.Group(), smooth2 = !!c.foot;
+  // on the new mountain the ground itself climbs to the lip: only a low ragged rim stands above it. An older game keeps its cone
+  const lipH = smooth2 ? coneH(c, c.r, 0) : 0, base = smooth2 ? coneH(c, c.r + 1.3, 0) - .08 : LAND_H[4] - .05, top2 = smooth2 ? lipH + .04 : LAND_H[5] + .75, y = smooth2 ? lipH - .1 : top2 - .12;
+  const coneM = new THREE.MeshLambertMaterial({color:smooth2 ? '#2f2926' : '#4a403a', flatShading:true});
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(c.r * (smooth2 ? 1.06 : 1.15), smooth2 ? c.r + 1.3 : c.r + 3.1, top2 - base, 22, 3, true), coneM);
+  if (smooth2) cone.visible = false;
   {const pos = cone.geometry.attributes.position; for (let k = 0; k < pos.count; k++){const yy = pos.getY(k); if (yy > -(top2 - base) / 2 + .01 && yy < (top2 - base) / 2 - .01){const j = 1 + (Math.sin(k * 12.9898) * 43758.5453 % 1) * .08; pos.setX(k, pos.getX(k) * j); pos.setZ(k, pos.getZ(k) * j);}} cone.geometry.computeVertexNormals();}
   cone.position.y = (top2 + base) / 2; cone.castShadow = cone.receiveShadow = true; g.add(cone);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(c.r * 1.08, .12, 5, 22).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({color:'#2e2826', flatShading:true}));
-  lip.position.y = top2 - .02; g.add(lip);
-  for (let q = 0; q < 5; q++){const a2 = q * 1.3 + .4, flow = new THREE.Mesh(GEO.boxC, new THREE.MeshBasicMaterial({color:0xff6a1a})); const L = 1.1 + (q % 3) * .4; flow.scale.set(.09, .02, L); flow.position.set(Math.cos(a2) * (c.r + .9), top2 - .55, Math.sin(a2) * (c.r + .9)); flow.rotation.y = -a2 + Math.PI / 2; flow.rotation.x = .62; g.add(flow);}
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(c.r * (smooth2 ? .98 : 1.08), smooth2 ? .09 : .12, 5, 22).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({color:smooth2 ? '#3e3430' : '#2e2826', flatShading:true}));
+  if (smooth2){const pos = lip.geometry.attributes.position; for (let k = 0; k < pos.count; k++){const j = 1 + (Math.sin(k * 7.13) * 43758.5453 % 1) * .35; pos.setY(k, pos.getY(k) * j);} lip.geometry.computeVertexNormals();} // a ragged lip, not a ring
+  lip.position.y = smooth2 ? lipH - .07 : top2 - .02; if (!smooth2) g.add(lip);
+  if (!smooth2) for (let q = 0; q < 5; q++){const a2 = q * 1.3 + .4, flow = new THREE.Mesh(GEO.boxC, new THREE.MeshBasicMaterial({color:0xff6a1a})); const L = 1.1 + (q % 3) * .4; flow.scale.set(.09, .02, L); flow.position.set(Math.cos(a2) * (c.r + .9), top2 - .55, Math.sin(a2) * (c.r + .9)); flow.rotation.y = -a2 + Math.PI / 2; flow.rotation.x = .62; g.add(flow);}
+  // on the mountain: thin streams of lava spilling over the lip, each one ribbon laid on the ground itself, glowing at the top and cooling dark as it runs down
+  if (smooth2){
+    const P = [], Cc = [], I = [], hot = new THREE.Color(0xffb040), mid = new THREE.Color(0xff4a10), cold = new THREE.Color(0x2a1008), cc = new THREE.Color();
+    for (let q = 0; q < 5; q++){
+      const run = lavaRun(c, q), steps = Math.ceil(run / .08), v0 = P.length / 3;
+      for (let k = 0; k <= steps; k++){
+        const t = k / steps, d = c.r - .15 + run * t, aa = lavaDir(c, q, d);
+        const ux = Math.cos(aa), uz = Math.sin(aa), px = -uz, pz = ux, w = (.07 + .04 * Math.sin(t * 9 + q)) * (1 - t * .55);
+        for (const sd of [-1, 1]){const x = ux * d + px * w * sd, z = uz * d + pz * w * sd; P.push(x, sampleH(c.x + x, c.y + z) + .035, z);}
+        if (t < .35) cc.copy(hot).lerp(mid, t / .35); else cc.copy(mid).lerp(cold, Math.min(1, (t - .35) / .6));
+        Cc.push(cc.r, cc.g, cc.b, cc.r, cc.g, cc.b);
+        if (k < steps){const o = v0 + k * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);}
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); geo.setIndex(I);
+    const flows = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
+    g.add(flows);
+  }
+  // on the mountain the lava lies low in the bowl, a small glowing pool, not a lake filling the summit
+  const ly = smooth2 ? VOL_TOP - c.r * .42 : y, lr = smooth2 ? c.r * 1.12 : c.r * 2.1;
   const lava = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({color:0xff6a1a}));
-  lava.scale.set(c.r * 2.1, .02, c.r * 2.1); lava.position.y = y; g.add(lava);
+  lava.scale.set(lr, .02, lr); lava.position.y = ly; g.add(lava);
   const crust = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({color:0xffc04a, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, map:glowTex}));
-  crust.scale.set(c.r * 1.6, .002, c.r * 1.6); crust.position.y = y + .03; g.add(crust);
+  crust.scale.set(lr * .75, .002, lr * .75); crust.position.y = ly + .03; g.add(crust);
   const halo = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({color:0xff5a1a, transparent:true, opacity:.5, blending:THREE.AdditiveBlending, depthWrite:false, map:glowTex}));
-  halo.scale.set(c.r * 4, .002, c.r * 4); halo.position.y = top2 + .02; g.add(halo);
+  halo.scale.set(smooth2 ? c.r * 1.9 : c.r * 4, .002, smooth2 ? c.r * 1.9 : c.r * 4); halo.position.y = smooth2 ? ly + .25 : top2 + .02; g.add(halo);
   g.position.set(wx(c.x), 0, wx(c.y)); g.userData = {lava, crust, halo};
   scene.add(g); craterG = g;
 }
@@ -6778,13 +6865,13 @@ function craterFrame(now, run){
   U.lava.material.color.setRGB(1, .36 * p + .05, .08); U.crust.material.opacity = .4 + .25 * p;
   U.crust.rotation.y = now * .00005; U.halo.material.opacity = .35 + .2 * p;
   if (!run || calm) return;
-  const c = S.crater, erupt = (S.erupt || 0) > S.month, X = wx(c.x), Z = wx(c.y), Y = LAND_H[5] + .7;
-  if (Math.random() < (erupt ? .9 : .12) && smokeP.length < 155) smokeP.push({x:X + (Math.random() - .5) * c.r, y:Y + .2, z:Z + (Math.random() - .5) * c.r, t:0, k:'dark', vx:(Math.random() - .5) * .3, vz:(Math.random() - .5) * .3, seed:Math.random() * 9});
+  const c = S.crater, erupt = (S.erupt || 0) > S.month, X = wx(c.x), Z = wx(c.y), Y = c.foot ? coneH(c, c.r, 0) + .05 : LAND_H[5] + .7;
+  if (Math.random() < (erupt ? .9 : c.foot ? .3 : .12) && smokeP.length < 155) smokeP.push({x:X + (Math.random() - .5) * c.r * .7, y:Y + .2, z:Z + (Math.random() - .5) * c.r, t:0, k:'dark', vx:(Math.random() - .5) * .3, vz:(Math.random() - .5) * .3, seed:Math.random() * 9});
   if (Math.random() < (erupt ? 1.5 : .08)) for (let q = 0; q < (erupt ? 3 : 1) && sparkP.length < 220; q++) sparkP.push({x:X + (Math.random() - .5) * c.r * 1.2, y:Y, z:Z + (Math.random() - .5) * c.r * 1.2, t:0, k:'spark', vx:(Math.random() - .5) * (erupt ? 3 : 1), vz:(Math.random() - .5) * (erupt ? 3 : 1), seed:Math.random() * 9});
 }
 function eruptTick(){
   if (S.isle !== 'volcano' || !S.crater) return;
-  if (S.month < 14 || Math.random() > .03) return;
+  if (S.month < 14 || Math.random() > .03 || (S.lava && S.lava.warn)) return;
   S.erupt = S.month + .7; summonSky('hephaestus');
   if (sb()){note('The volcano rumbles and throws fire into the sky', 'myth'); return;}
   S.mods.ash = 6;
@@ -6792,6 +6879,104 @@ function eruptTick(){
   const hit = near.length ? near[Math.random() * near.length | 0] : null;
   if (hit){hit.dmg = 1; wearHit(hit, .2); dirty.blds = true;}
   note(`The volcano erupts! Fire and ash rain on the island${hit ? ', and a building near the summit is damaged' : ''}. The ash will feed the fields: farms +25% for six months`, 'bad', idx(Math.round(S.crater.x), Math.round(S.crater.y)));
+}
+// the great eruptions, every three or four years: a month's rumbling while one stream glows, then a river of lava
+// pours down that flank and on, downhill, until it meets water. Whatever stands in its way burns; people flee in time
+function lavaPath(q){
+  const c = S.crater, path = [], seen = new Set();
+  const push = i => {if (!seen.has(i)){seen.add(i); path.push(i);}};
+  const run = lavaRun(c, q);
+  for (let d = c.r + .3; d <= c.r + run; d += .3){const a = lavaDir(c, q, d), x = Math.round(c.x + Math.cos(a) * d), y = Math.round(c.y + Math.sin(a) * d); if (!inb(x, y)) return path; const i = idx(x, y); if (S.ter[i] >= 2) return path; push(i);}
+  let cur = path[path.length - 1]; if (cur === undefined) return path;
+  let hd = lavaDir(c, q, c.r + run), hx = Math.cos(hd), hy = Math.sin(hd);
+  for (let k = 0; k < S.N * 2; k++){
+    const x = cur % N, y = cur / N | 0; let best = -1, bs = 1e9;
+    for (const [dx, dy] of D8){
+      const a = x + dx, b = y + dy; if (!inb(a, b)) continue;
+      const j = idx(a, b), L = Math.hypot(dx, dy), dot = (dx * hx + dy * hy) / L;
+      if (dot < .35 || seen.has(j)) continue;
+      if (S.ter[j] >= 2) return path; // it meets the sea, a river or a lake, and stops there in steam
+      const sc = top(j) - dot * .25 + hash(j, 1700 + q) * .12;
+      if (sc < bs){bs = sc; best = j;}
+    }
+    if (best < 0) return path;
+    const bx = best % N - x, by = (best / N | 0) - y, bl = Math.hypot(bx, by);
+    hx = hx * .75 + bx / bl * .25; hy = hy * .75 + by / bl * .25; const hl = Math.hypot(hx, hy); hx /= hl; hy /= hl;
+    push(best); cur = best;
+  }
+  return path;
+}
+function lavaTick(){
+  if (S.isle !== 'volcano' || !S.crater || !S.crater.foot || S.tut) return;
+  const L = S.lava || (S.lava = {next:36 + Math.random() * 12, scar:[]});
+  if (!L.scar) L.scar = [];
+  if (!L.warn && S.month >= L.next - 1){
+    const q = Math.random() * 5 | 0, path = lavaPath(q);
+    if (path.length < 3){L.next = S.month + 12; return;}
+    L.warn = {q, path, at:L.next};
+    const hit = new Set(path.map(i => occ[i]).filter(id => id >= 0)), n = [...hit].map(bById).filter(b => b && b.type !== 'oikos').length;
+    const mid = path[path.length * .6 | 0], side = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][Math.round(((lavaDir(S.crater, q, S.crater.r) % 6.283 + 6.283) % 6.283) / .785) % 8];
+    note(`The volcano rumbles! Next month a river of lava will pour down its ${side} flank to the sea. Its path glows red on the ground${n ? `: ${n} building${n > 1 ? 's' : ''} stand${n > 1 ? '' : 's'} in its way and will be lost` : ''}. Nothing will ever be built on the black rock it leaves`, 'bad', mid);
+    setupLavaFlow(); return;
+  }
+  if (L.warn && S.month >= L.warn.at){
+    const W = L.warn; let lost = 0, spared = false;
+    for (const i of W.path){
+      const b = occ[i] >= 0 ? bById(occ[i]) : null;
+      if (b){if (b.type === 'oikos' || B[b.type].isle){spared = true; continue;} lavaBurn(b); lost++;}
+      if (S.ter[i] === 1) S.ter[i] = 0;
+      if (!L.scar.includes(i)) L.scar.push(i);
+    }
+    L.hot = {path:W.path.filter(i => occ[i] < 0), until:S.month + 3}; (L.flows || (L.flows = [])).push(L.hot.path); L.warn = null; L.next = S.month + 36 + Math.random() * 12;
+    S.erupt = S.month + .7; summonSky('hephaestus'); S.mods.ash = 6;
+    note(`The volcano erupts! A river of lava runs down to the sea${lost ? `, burning ${lost} building${lost > 1 ? 's' : ''} in its path` : ''}${spared ? '. It parts around your hearth, and the oikos stands' : ''}. Your people fled in time. The ash will feed the fields: farms +25% for six months`, 'bad', W.path[W.path.length * .6 | 0]);
+    dirty.blds = dirty.tiles = dirty.stat = dirty.panel = true; setupLavaFlow();
+  }
+}
+// a building in the lava's path is lost outright: nothing is refunded, and its workers go back to being idle
+function lavaBurn(b){
+  workersOf(b).forEach(u => {u.job = null; u.st = 'idle'; u.path = null; if (u.kind === 'h'){u.kind = 'v'; u.hp = Math.min(u.hp, UNIT.v.hp);}});
+  S.blds = S.blds.filter(x => x !== b);
+  for (const t of tilesOf(b)) occ[t] = -1;
+  if (sel && sel.t === 'bld' && sel.id === b.id) sel = null;
+}
+// the glowing river while it runs and cools, and the red path that warns of it
+let lavaG = null;
+function setupLavaFlow(){
+  if (lavaG){scene.remove(lavaG); lavaG.traverse(o => {if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose();}); lavaG = null;}
+  const L = S.lava; if (!L || S.isle !== 'volcano') return;
+  const strip = (path, w, hot, cold) => {
+    if (path.length < 2) return null;
+    const pts = path.map(i => [i % N, i / N | 0]); {const e = pts[pts.length - 1], f = pts[pts.length - 2], l = Math.hypot(e[0] - f[0], e[1] - f[1]) || 1; pts.push([e[0] + (e[0] - f[0]) / l * .9, e[1] + (e[1] - f[1]) / l * .9]);} // on into the water's edge
+    const P = [], Cc = [], I = [], a = new THREE.Color(0xffa030), b = new THREE.Color(0xd8300a), cc = new THREE.Color();
+    // smooth the tile-to-tile line into a winding river
+    const sm = pts.map((p, k) => {const p0 = pts[Math.max(0, k - 1)], p2 = pts[Math.min(pts.length - 1, k + 1)]; return [(p0[0] + p[0] * 2 + p2[0]) / 4, (p0[1] + p[1] * 2 + p2[1]) / 4];});
+    const fine = []; for (let k = 0; k < sm.length - 1; k++) for (let t = 0; t < 4; t++){const f = t / 4; fine.push([sm[k][0] + (sm[k + 1][0] - sm[k][0]) * f, sm[k][1] + (sm[k + 1][1] - sm[k][1]) * f]);} fine.push(sm[sm.length - 1]);
+    fine.forEach((p, k) => {
+      const p0 = fine[Math.max(0, k - 1)], p2 = fine[Math.min(fine.length - 1, k + 1)], dx = p2[0] - p0[0], dy = p2[1] - p0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+      const ww = w * (.8 + .35 * Math.sin(k * .7 + path[0])), t = k / (fine.length - 1);
+      for (const sd of [-1, 1]){const x = p[0] + nx * ww * sd, y = p[1] + ny * ww * sd; P.push(wx(x), Math.max(sampleH(x, y), WATER_Y) + .04, wx(y));}
+      if (cold) cc.set(hash(path[0] + k, 1740) < .5 ? 0x48403b : 0x3a3330); else cc.copy(a).lerp(b, hot ? t * .8 : .5); Cc.push(cc.r, cc.g, cc.b, cc.r, cc.g, cc.b);
+      if (k < fine.length - 1){const o = k * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);}
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); geo.setIndex(I);
+    if (cold){geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2})); m.receiveShadow = true; return m;}
+    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide, transparent:!hot, opacity:hot ? 1 : .55, depthWrite:hot, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}));
+  };
+  lavaG = new THREE.Group();
+  for (const f of L.flows || []) if (!(L.hot && L.hot.path === f && S.month < L.hot.until)){const m = strip(f, .36, false, true); if (m) lavaG.add(m);} // old flows, cooled to black rock
+  if (L.hot && S.month < L.hot.until){const m = strip(L.hot.path, .3, true); if (m){m.userData.hot = true; lavaG.add(m);}}
+  if (L.warn){const m = strip(L.warn.path, .22, false); if (m){m.userData.warn = true; lavaG.add(m);}}
+  scene.add(lavaG);
+}
+function lavaFrame(now){
+  if (!lavaG) return;
+  const L = S.lava;
+  for (const m of lavaG.children){
+    if (m.userData.warn) m.material.opacity = .3 + .3 * (.5 + .5 * Math.sin(now * .005));
+    if (m.userData.hot && L && L.hot){const left = Math.max(0, Math.min(1, (L.hot.until - S.month) / 3)); m.material.color.setRGB(.35 + .65 * left, .3 + .7 * left, .3 + .7 * left);}
+  }
+  if (L && L.hot && S.month >= L.hot.until && lavaG.children.some(m => m.userData.hot)){L.hot = null; dirty.tiles = true; setupLavaFlow();}
 }
 // Scylla's crag with six swaying necks, or Charybdis's slowly turning flotsam, set in the sea by your home coast
 let lairG = null;
@@ -7132,8 +7317,8 @@ function setupFar(){
     FAR.add(mergeGroup(g));
   }
   scene.add(FAR);
-  for (let k = 0; k < 3; k++){
-    const g = makeShip({kind:'merchant', sail:['#e8dcc8', '#c8402a', '#2f7fb5'][k]});
+  for (let k = 0; k < (S.isle === 'archipelago' ? 5 : 3); k++){ /* the trading archipelago sees more merchantmen pass */
+    const g = makeShip({kind:'merchant', sail:['#e8dcc8', '#c8402a', '#2f7fb5', '#e0b040', '#8a3a6a'][k]});
     FAR_SHIPS.push({g, r:N * .72 + 4 + k * 3 + rnd() * 2, a:rnd() * 6.28, sp:(.006 + rnd() * .006) * (k % 2 ? 1 : -1), ph:rnd() * 6});
   }
 }
@@ -7155,7 +7340,7 @@ function setupMeshes(){
   TRACKS = null; ISLE_KEY = '';
   buildTerrain();
   nyxSetupMap();
-  setupCrater();
+  setupCrater(); setupLavaFlow();
   setupSeaLair();
   pitDecor();
   M = {};
@@ -10452,8 +10637,10 @@ function rebuildStatic(){
     SNAPH = null;
     if (!known(i)){if (FOG_STYLE === 4 && S.ter[i] < 2 && S.reg[i] >= 0){SNAPH = top(i); groundCover(add, i, wx(i % N), wx(i / N | 0), top(i), sn); SNAPH = null;} continue;}
     if (S.ter[i] === 3) continue;
+    if (inCrater(i)) continue; // nothing grows or wanders in the fire, or on its lip
     const x = i % N, y = i / N | 0, X = wx(x), Z = wx(y), h = top(i);
     SNAPH = h;
+    if (S.lava && scarSet().has(i) && occ[i] < 0 && !roads.has(i)){for (let k = 0; k < 3; k++) if (hash(i, 1720 + k) < .6) add('crag', X + (hash(i, 1723 + k) - .5) * .7, h - .03, Z + (hash(i, 1726 + k) - .5) * .7, .14 + hash(i, 1729 + k) * .12, .08 + hash(i, 1732 + k) * .08, .14, hash(i, 1735 + k) * 6, hash(i, 1738 + k) < .5 ? '#3a3330' : '#4a423c'); continue;}
     if (i === S.cem && deco.get(i) === 'cemetery'){cemetery(add, i, X, Z, h, sn); continue;}
     const b = occ[i] >= 0 ? bById(occ[i]) : null;
     const road = !b && roads.has(i), dk = b ? null : deco.get(i);
@@ -10633,9 +10820,10 @@ function rebuildStatic(){
     } else if (dk) yard(add, i, X, Z, h, dk, sn);
     if (!b && !dk && !road && S.ter[i] !== 3){
       const wild = hash(i, 400);
-      if (S.elev[i] >= 3 && wild < .05) for (let k = 0; k < 2; k++) HERD.push({kind:'goat', cx:X + (k - .5) * .3, cz:Z, h:h - .02, r:.3, seed:hash(i, 401 + k), col:['#e8e2d6', '#8a6a4a'][k]});
-      else if (S.ter[i] === 1 && wild > .97) HERD.push({kind:'boar', cx:X, cz:Z, h, r:.3, seed:hash(i, 405), col:'#4a3a30'});
-      else if (S.ter[i] === 1 && wild < .025 * (S.patron === 'artemis' ? Math.max(.3, Math.min(3, (S.deer ?? 20) / 18)) : 1)) HERD.push({kind:'deer', cx:X, cz:Z, h, r:.35, seed:hash(i, 403), col:'#a0703e', stag:hash(i, 404) > .5});
+      const HY = S.isle === 'hyperborea';
+      if (S.elev[i] >= 3 && wild < (S.isle === 'mountain' ? .09 : .05)) for (let k = 0; k < 2; k++) HERD.push({kind:'goat', cx:X + (k - .5) * .3, cz:Z, h:h - .02, r:.3, seed:hash(i, 401 + k), col:['#e8e2d6', '#8a6a4a'][k]});
+      else if (S.ter[i] === 1 && wild > (HY ? .95 : .97)) HERD.push({kind:'boar', cx:X, cz:Z, h, r:.3, seed:hash(i, 405), col:'#4a3a30'});
+      else if (S.ter[i] === 1 && wild < (HY ? .05 : .025) * (S.patron === 'artemis' ? Math.max(.3, Math.min(3, (S.deer ?? 20) / 18)) : 1)) HERD.push({kind:'deer', cx:X, cz:Z, h, r:.35, seed:hash(i, 403), col:'#a0703e', stag:hash(i, 404) > .5});
     }
     p3Tile(add, i, x, y, X, Z, h, b, road, dk, sn);
     if (road || dk){} else if (S.ter[i] === 1 && !b){
@@ -10664,6 +10852,20 @@ function rebuildStatic(){
         if (hash(i, 160) < .4 && D4.some(([dx, dy]) => inb(x + dx, y + dy) && S.ter[idx(x + dx, y + dy)] === 3)){const ox = X + (hash(i, 161) < .5 ? -1 : 1) * (LANE + .03 + hash(i, 163) * .08), oz = Z + (hash(i, 162) < .5 ? -1 : 1) * (LANE + .03 + hash(i, 164) * .08); SNAPA = [ox, oz]; obstacle(i, ox, oz, .1);
           for (let c = 0; c < 3; c++){const a = c * 2.1; add('canopy', ox + Math.cos(a) * .08, h + c * .02, oz + Math.sin(a) * .08, .17, .2, .17, a, '#4f7a3e');}
           if (sn < 2) for (let c = 0; c < 6; c++) add('flower', ox + Math.cos(c * 1.05) * .12, h + .14 + (c % 2) * .05, oz + Math.sin(c * 1.05) * .12, .05, .045, .05, 0, c % 3 ? '#f08ab0' : '#fbeef2'); SNAPA = null;}
+        // each map shows its strengths: bare stone on the mountain, reed beds in the delta, boats and nets on the island beaches
+        if (S.isle === 'mountain' && S.elev[i] >= 2 && hash(i, 1500) < .3){const bx = X + (hash(i, 1501) - .5) * .5, bz = Z + (hash(i, 1502) - .5) * .5; if (offLane(i, bx, bz)){add('crag', bx, h - .04, bz, .26, .2, .22, hash(i, 1503) * 6, sn === 3 ? '#c8c6c0' : '#9a958a'); if (hash(i, 1504) < .5) add('rock', bx + .14, h - .03, bz + .08, .12, .08, .1, hash(i, 1505) * 3, '#8a857a');}}
+        if (S.isle === 'delta' && sn !== 3 && hash(i, 1510) < .5 && D4.some(([dx, dy]) => inb(x + dx, y + dy) && (S.ter[idx(x + dx, y + dy)] === 3 || S.ter[idx(x + dx, y + dy)] === 2))) for (let c = 0; c < 4; c++){const rx = X + (hash(i, 1511 + c) - .5) * .8, rz = Z + (hash(i, 1515 + c) - .5) * .8; if (offLane(i, rx, rz)) add('tuft', rx, h - .01, rz, .07, .3, .07, c, sn === 2 ? '#a89a5a' : '#5e8a3a');}
+        if ((S.isle === 'classic' || S.isle === 'archipelago') && S.elev[i] <= 1 && hash(i, 1520) < (S.isle === 'archipelago' ? .12 : .08)){
+          const sea = D4.find(([dx, dy]) => inb(x + dx, y + dy) && S.ter[idx(x + dx, y + dy)] === 2);
+          if (sea){
+            const sd = hash(i, 1523) < .5 ? -.27 : .27, bx = X + sea[0] * .22 + sea[1] * sd, bz = Z + sea[1] * .22 + sea[0] * sd, ry = Math.atan2(sea[0], sea[1]) + (hash(i, 1521) - .5) * .5, ca = Math.cos(ry), sa = Math.sin(ry);
+            if (offLane(i, bx, bz)){
+              add('prop', bx, h - .02, bz, .2, .09, .34, ry, '#35587a'); for (const e of [-1, 1]){add('prop', bx + sa * .21 * e, h - .01, bz + ca * .21 * e, .12, .08, .1, ry, '#35587a'); add('prop', bx + sa * .27 * e, h, bz + ca * .27 * e, .05, .08 + (e > 0 ? .05 : 0), .05, ry, '#2a4662');} add('prop', bx, h + .06, bz, .15, .02, .36, ry, '#b08454'); add('prop', bx, h + .075, bz, .2, .02, .04, ry, '#8a6440'); /* a rowboat drawn up on the sand */
+              add('prop', bx + ca * .1, h + .05, bz - sa * .1, .015, .015, .34, ry + .25, '#c8b088'); /* an oar */
+              if (hash(i, 1522) < .6){const nx = bx - sea[0] * .3, nz = bz - sea[1] * .3; add('prop', nx - sa * .14, h, nz - ca * .14, .02, .22, .02, 0, '#6a4a30'); add('prop', nx + sa * .14, h, nz + ca * .14, .02, .22, .02, 0, '#6a4a30'); add('prop', nx, h + .08, nz, .3, .13, .015, ry + Math.PI / 2, '#d8caa0');} /* nets drying on poles */
+            }
+          }
+        }
         // poppies in the summer grass
         if (sn === 1 && hash(i, 170) < .28) for (let c = 0; c < 4; c++) add('flower', X + (hash(i, 171 + c) - .5) * .8, h + .03, Z + (hash(i, 175 + c) - .5) * .8, .05, .035, .05, 0, '#d8352a');
       }
@@ -10755,6 +10957,7 @@ function rebuildStatic(){
       const Ra = S.regions[r], Rb = S.regions[q];
       if (!(Ra && Ra.explored) && !(Rb && Rb.explored)) continue;
       if (PIT_V && ((Ra && Ra.pit) || (Rb && Rb.pit))) continue; // no borders are drawn across the chasm
+      if (S.crater && S.crater.foot){const dc = Math.hypot(x + dx * .5 - S.crater.x, y + dy * .5 - S.crater.y); if (dc < S.crater.r + 1 || (dc < S.crater.r + S.crater.foot * .5 && !(Ra && Ra.owned) && !(Rb && Rb.owned))) continue;} // and none over the volcano's summit
       const oa = Ra && Ra.owned, ob = Rb && Rb.owned;
       if ((r < 0 || q < 0) && !(oa || ob)) continue;
       const selB = sel && sel.t === 'region' && (r === sel.id || q === sel.id);
@@ -13193,7 +13396,7 @@ function animateWorld(now, dt){
   }
   sparkMesh.count = j; upInst(sparkMesh);
   // snow in winter
-  craterFrame(now, run); seaFrame(now); farFrame(now, dt, run); weatherFrame(now, dt, run); drawShips(now); animateWorks(now, dt); nightFrame(now, dt); driftFrame(now, dt, run); celeFrame(now, dt);
+  craterFrame(now, run); lavaFrame(now); seaFrame(now); farFrame(now, dt, run); weatherFrame(now, dt, run); drawShips(now); animateWorks(now, dt); nightFrame(now, dt); driftFrame(now, dt, run); celeFrame(now, dt);
   WIND.uTime.value = calm ? 0 : now / 1000; WIND.uWind.value = calm ? 0 : 1 + WX.rain * .9 + (season() === 3 ? .4 : 0) + WX.fog * -.3;
   const winter = season() === 3 && !calm && (!S.weather || WX.snow > .15);
   snow.visible = winter;
@@ -13547,7 +13750,7 @@ function payTrade(s){
   const b = bById(s.b);
   if (s.ferry){const v = 6 + 2 * S.regions.filter(R => R.owned && R.coastal).length; S.res.coins += v; S.res.food += 10; note(`A ferry crosses between your shores: +${v} drachmae, +10 food`); return;}
   const coast = S.regions.filter(R => R.owned && R.coastal).length;
-  const v = Math.round((15 + coast * 4) * (tech('trade') ? 1.5 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1) * (isleOn('scheria') ? 1.2 : 1) * (S.isles && S.isles.winds > S.month ? 1.5 : 1));
+  const v = Math.round((15 + coast * 4) * (mapT().trade || 1) * (tech('trade') ? 1.5 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1) * (isleOn('scheria') ? 1.2 : 1) * (S.isles && S.isles.winds > S.month ? 1.5 : 1));
   S.res.coins += v;
   note(`A ${['Phoenician', 'Cretan', 'Egyptian', 'Lydian', 'Corinthian'][s.id % 5 | 0]} merchantman trades at ${b ? S.regions[b.reg].name : 'your harbour'}: +${v} drachmae`);
   sfx('coin');
@@ -14562,6 +14765,7 @@ function renderPanel0(){
   }
   if (POWERS[S.patron] && !hasTab()) h += `<p style="font-size:13px"><b>Divine power · ${esc(POWERS[S.patron].name)}</b> (${POWERS[S.patron].cost} favour, every ${POWERS[S.patron].cd} months): ${esc(POWERS[S.patron].desc)}</p>`;
   if (S.hero && HEROES[S.hero.id]){const H = HEROES[S.hero.id]; h += `<p style="font-size:13px"><b>${H.icon} ${esc(H.name)} is your guest</b> for ${Math.max(1, Math.ceil(S.hero.until - S.month))} more month${Math.ceil(S.hero.until - S.month) > 1 ? 's' : ''}. ${esc(H.gift)}</p>`;}
+  if (!pitOn() && ISLES[S.isle]){const T = mapT(); h += `<p style="font-size:13px"><b>Your island · ${esc(ISLES[S.isle].name)}</b><br><span style="color:#3f7a2e">+ ${esc(T.plus)}</span><br><span style="color:#a8432b">− ${esc(T.minus)}</span></p>`;}
   if (nyxOn() && S.dark){const c = nyxCount(); h += '<h3>Path to victory</h3>' + goal('The Eternal Night', c.dark, c.total || 1, `${c.dark} / ${c.total} lands`);}
   else if (pitOn() && S.pit){const a = abyssCount(); h += '<h3>Path to victory</h3>' + goal('Swallow the island', a.done, a.total || 1, `${a.done} / ${a.total} lands`) + (S.pit.v === 2 && !sb() ? '<h3>The danger</h3>' + goal('The gods’ seal', Math.round(S.pit.seal), 100, `${Math.round(S.pit.seal)}%`) : '');}
   else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
@@ -14708,7 +14912,7 @@ document.querySelector('.mmtabs').addEventListener('keydown', e => {
 });
 drawLocks();
 $('patrons').addEventListener('click', e => {const b = e.target.closest('button'); if (!b || isLocked(b.dataset.p)) return; patronPick = b.dataset.p; $('patrons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showPatron(); sfx('click'); if (innerWidth <= 860) $('pdetail').scrollIntoView({behavior:'smooth', block:'nearest'});});
-$('isles').innerHTML = Object.entries(ISLES).map(([k, I]) => `<button data-i="${k}" aria-pressed="${k === islePick}">${I.svg}<b>${I.name}</b><small>${I.sub}</small></button>`).join('');
+$('isles').innerHTML = Object.entries(ISLES).map(([k, I]) => `<button data-i="${k}" aria-pressed="${k === islePick}" aria-label="${I.name}: ${I.sub}. Strength: ${MAPTRAIT[k].plus}. Weakness: ${MAPTRAIT[k].minus}">${I.svg}<b>${I.name}</b><small>${I.sub}</small><small class="mtp">+ ${MAPTRAIT[k].plus}</small><small class="mtm">− ${MAPTRAIT[k].minus}</small></button>`).join('');
 $('isles').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; islePick = b.dataset.i; $('isles').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
 $('sizes').innerHTML = SIZES.map(z => `<button data-n="${z.n}" aria-pressed="${z.n === sizePick}"><b>${z.name}</b><small>${z.sub}</small></button>`).join('');
 $('sizes').addEventListener('click', e => {const b = e.target.closest('button'); if (!b) return; sizePick = +b.dataset.n; $('sizes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));});
@@ -14860,6 +15064,7 @@ function decode(o){
   const n = +d.N, pad = +d.pad || 0;
   if (![32, 48, 64].includes(n - 2 * pad)) throw new Error('This save looks damaged');
   const t = genTerrainP(+d.seed, n, d.isle, pad);
+  VOLH = t.vh || null; if (t.crater) d.crater = t.crater; // the mountain, as the island was made
   d.ter = Array.from(d.ter, Number);
   d.elev = t.elev;
   for (const c of (d.p3 && d.p3.coast) || []) d.elev[c[0]] = c[1];
