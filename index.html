@@ -2879,11 +2879,27 @@ function joinIslands(ter, n){
 }
 const PRE = ['Ar','Kal','Mel','Thal','Lyk','Ker','Pan','Oen','Ast','Hyp','Del','Tro','Kos','Ely','Ory','Pho','Aig','Kyd','Myr','Pel','Thes','Ith','Lem','Nax'];
 const SUF = ['os','ia','eia','ion','ene','ymna','ara','assos','inthos','aka','is','onia','ethra','ope'];
+// every map is set in a wide band of open ocean, so the far isles of myth can lie well out from the main land.
+// The island itself is made just as before, then laid in the middle of the larger sea
+const SEA_PAD = 10;
+const NC = () => S && S.pad ? S.N - 2 * S.pad : N; // the island's own size, for rules that scale with it
+function genTerrainP(seed, n, isle, pad){
+  if (!pad) return genTerrain(seed, n, isle);
+  const c = n - 2 * pad, t = genTerrain(seed, c, isle);
+  let deep = Infinity; for (const v of t.e) if (v < deep) deep = v;
+  const ter = [], elev = [], fo = [], e = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
+    const a = x - pad, b = y - pad, inC = a >= 0 && b >= 0 && a < c && b < c, j = b * c + a;
+    ter.push(inC ? t.ter[j] : 2); elev.push(inC ? t.elev[j] : 0); fo.push(inC ? t.fo[j] : 0); e.push(inC ? t.e[j] : deep);
+  }
+  return {ter, elev, fo, rng:t.rng, e, crater:t.crater ? Object.assign({}, t.crater, {x:t.crater.x + pad, y:t.crater.y + pad}) : null};
+}
 function genWorld(seed, n, patron, isle){
+  const core = n, pad = SEA_PAD; n = core + 2 * pad;
   N = n;
   isle = ISLES[isle] ? isle : 'classic';
-  const t = genTerrain(seed, n, isle), rng = t.rng;
-  S = {v:4, seed, N:n, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
+  const t = genTerrainP(seed, n, isle, pad), rng = t.rng;
+  S = {v:4, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
        res:{food:200, wood:160, stone:0, coins:50, favour:0}, fame:0, favourTotal:0, labours:{}, month:0, festival:0, mods:{drought:0, storm:0},
        spawnT:0, raidT:0, auto:true, nextId:1, won:null, lost:false, dayCycle:S ? S.dayCycle !== false : true, scoutQ:[], starve:0, freeze:0, lastHappy:0};
   // territories: random flood fill from spaced seeds
@@ -2975,9 +2991,9 @@ function genWorld(seed, n, patron, isle){
   const homeTiles = regTiles[start].filter(i => i !== S.regions[start].c && S.ter[i] === 0);
   while (regTiles[start].filter(i => S.ter[i] === 1).length < 6 && homeTiles.length) S.ter[homeTiles.splice(rng() * homeTiles.length | 0, 1)[0]] = 1;
   // labours far away, lairs scattered
-  const legendCount = n < 40 ? 3 : n < 56 ? 4 : 6;
+  const legendCount = core < 40 ? 3 : core < 56 ? 4 : 6;
   const order = LEGEND_ORDER.filter(k => !(k === 'cerberus' && patron === 'hades')).sort(() => rng() - .5);
-  const far = S.regions.filter(R => R.id !== start && dist[R.id] >= (n < 40 ? 2 : 3)).sort((a, b) => dist[b.id] - dist[a.id] || b.size - a.size);
+  const far = S.regions.filter(R => R.id !== start && dist[R.id] >= (core < 40 ? 2 : 3)).sort((a, b) => dist[b.id] - dist[a.id] || b.size - a.size);
   const picks = [];
   for (const R of far){if (picks.length >= legendCount) break; if (picks.every(P => regionDistances(P.id)[R.id] >= 2)) picks.push(R);}
   // small maps: relax spacing so there are always at least two labours
@@ -3020,7 +3036,7 @@ const SEA_KIND = {shallows:'Shallows', reef:'Reef', kelp:'Kelp Beds', deep:'Deep
 function genSea(){
   if (S.seaV) return;
   S.seaV = 1; SEADIST = null;
-  const d = seaDist(), maxD = N < 40 ? 6 : N < 56 ? 7 : 8;
+  const d = seaDist(), maxD = NC() < 40 ? 6 : NC() < 56 ? 7 : 8;
   let s0 = (S.seed * 2654435761 ^ 0x5eaf00d) >>> 0;
   const r2 = () => {s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296;};
   const ok = i => {const x = i % N, y = i / N | 0; return S.ter[i] === 2 && S.reg[i] < 0 && d[i] >= 1 && d[i] <= maxD && x > 0 && y > 0 && x < N - 1 && y < N - 1;};
@@ -9061,7 +9077,7 @@ function mainDist(skip){
   for (let h = 0; h < q.length; h++){const i = q[h], x = i % N, y = i / N | 0; for (const [dx, dy] of D8){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (D[j] > D[i] + 1){D[j] = D[i] + 1; q.push(j);}}} // counted in every direction, diagonals too
   return D;
 }
-const ISLE_GAP = 6; // every isle tile at least this far from the main land: five tiles of open sea between, so borders never meet
+const ISLE_GAP = 10; // every isle tile at least this far from the main land: five tiles of open sea between, so borders never meet
 // find room for one isle: well out at sea, clear of the other isles, ideally clear of the sea lands too
 // the shape each isle is raised in: u runs along its length, v across it; n is a little noise per tile
 const ISHAPE = {
@@ -9077,10 +9093,12 @@ const ISHAPE = {
   scheria:(u, v, r, n) => Math.hypot(Math.abs(u) - r * .85, v) + n * .4 < r * .78 || (Math.abs(u) < r * .9 && Math.abs(v) < .62)
 };
 function placeIsle(D, taken, rng, strict, small, k){
-  const r0 = small ? 1.7 : N < 40 ? 1.9 : 2.4, cand = [], shape = ISHAPE[k] || ((u, v, r, n) => Math.hypot(u, v) + n * .7 < r);
+  const r0 = small ? 1.7 : NC() < 40 ? 1.9 : 2.4, cand = [], shape = ISHAPE[k] || ((u, v, r, n) => Math.hypot(u, v) + n * .7 < r);
   for (let i = 0; i < N * N; i++){const x = i % N, y = i / N | 0; if (S.ter[i] === 2 && D[i] >= ISLE_GAP + (small ? 1 : 2) && x >= 3 && y >= 3 && x <= N - 4 && y <= N - 4 && !isPit(S.reg[i]) && !ISLE_T.has(i) && !(S.reg[i] >= 0 && S.regions[S.reg[i]].owned)) cand.push(i);}
-  const key = new Map(cand.map(i => [i, D[i] + rng() * 2]));
-  cand.sort((a, b) => key.get(b) - key.get(a)); // as far out to sea as the map allows
+  // out in the open sea but within sight: its nearest shore ten to twelve tiles from the main land, where the wide ocean allows;
+  // on a map with no wide ocean (an older game), as far out as there is room
+  const want = S.pad ? ISLE_GAP + r0 + 1.5 : 1e9, key = new Map(cand.map(i => [i, (S.pad ? -Math.abs(D[i] - want) : D[i]) + rng() * 2]));
+  cand.sort((a, b) => key.get(b) - key.get(a));
   for (const c of cand){
     const cx = c % N, cy = c / N | 0;
     const tiles = []; let bad = false;
@@ -9127,9 +9145,9 @@ function raiseIsle(k, spot, id){
 // raise the isles out of the open sea, once per game (old saves get them when loaded, if there is room)
 function genIsles(){
   if (S.isles || pitOn() || S.tut || TART) return;
-  S.isles = {v:4, list:[], exp:null};
+  S.isles = {v:5, list:[], exp:null};
   islets(); SEADIST = null;
-  const rng = mulberry((S.seed || 1) * 31 + 17), D = mainDist(new Set()), want = N >= 64 ? 4 : N >= 48 ? 3 : 2;
+  const rng = mulberry((S.seed || 1) * 31 + 17), D = mainDist(new Set()), want = NC() >= 64 ? 4 : NC() >= 48 ? 3 : 2;
   const keys = ['cyclopes', ...['aiaia', 'ogygia', 'aiolia', 'scheria'].sort(() => rng() - .5)].slice(0, want);
   const taken = [];
   for (const k of keys){
@@ -9145,8 +9163,8 @@ function genIsles(){
 }
 // saves from before the isles kept their distance: move any unreached isle that sits too near the main land
 function spaceIsles(){
-  if (!S.isles || S.isles.v >= 4) return 0;
-  S.isles.v = 4;
+  if (!S.isles || S.isles.v >= 5) return 0;
+  S.isles.v = 5;
   const all = new Set(); for (const I of S.isles.list) for (const [j] of I.tiles) all.add(j);
   const D = mainDist(all), rng = mulberry((S.seed || 1) * 37 + 5);
   let moved = 0;
@@ -14839,9 +14857,9 @@ function decode(o){
   if (o.patron && !PATRONS[o.patron]) throw new Error('This run’s patron is no longer in the game');
   const d = JSON.parse(o.data);
   if (!PATRONS[d.patron]) throw new Error('This run’s patron is no longer in the game');
-  const n = +d.N;
-  if (![32, 48, 64].includes(n)) throw new Error('This save looks damaged');
-  const t = genTerrain(+d.seed, n, d.isle);
+  const n = +d.N, pad = +d.pad || 0;
+  if (![32, 48, 64].includes(n - 2 * pad)) throw new Error('This save looks damaged');
+  const t = genTerrainP(+d.seed, n, d.isle, pad);
   d.ter = Array.from(d.ter, Number);
   d.elev = t.elev;
   for (const c of (d.p3 && d.p3.coast) || []) d.elev[c[0]] = c[1];
