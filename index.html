@@ -741,7 +741,7 @@ body.sandbox .bt em{visibility:hidden}
         <label class="vol"><span><b>Volume</b><small>How loud the whole game is.</small></span><input type="range" id="sVol" min="0" max="100" step="5" value="60" aria-label="Volume"></label>
         <label><input type="checkbox" id="sFx" checked><span><b>Sound effects</b><small>Building, crafts, beasts and battle.</small></span></label>
         <label><input type="checkbox" id="sMusic" checked><span><b>Lyre music</b><small>Each patron has a tune of their own.</small></span></label>
-        <label><input type="checkbox" id="sAmb" checked><span><b>Ambience</b><small>Wind, waves, birds and cicadas.</small></span></label>
+        <label><input type="checkbox" id="sAmb" checked><span><b>Ambience</b><small>Wind, waves, birds, and the sounds of each land.</small></span></label>
       </div>
     </section>
   </div>
@@ -5524,10 +5524,10 @@ function ambience(){
   const c = SND.ctx;
   const sea = c.createBufferSource(); sea.buffer = SND.noise; sea.loop = true;
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
-  const g = c.createGain(); g.gain.value = .1;
+  const g = c.createGain(); g.gain.value = .1; SND.seaG = c.createGain(); SND.seaG.gain.value = 1;
   const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .11; lg.gain.value = .07; lfo.connect(lg); lg.connect(g.gain);
   const lfo2 = c.createOscillator(), lg2 = c.createGain(); lfo2.frequency.value = .11; lg2.gain.value = 160; lfo2.connect(lg2); lg2.connect(lp.frequency);
-  sea.connect(lp); lp.connect(g); g.connect(SND.amb); sea.start(); lfo.start(); lfo2.start();
+  sea.connect(lp); lp.connect(g); g.connect(SND.seaG); SND.seaG.connect(SND.amb); sea.start(); lfo.start(); lfo2.start();
   const wind = c.createBufferSource(); wind.buffer = SND.noise; wind.loop = true;
   const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = .8;
   SND.wind = c.createGain(); SND.wind.gain.value = 0;
@@ -5557,6 +5557,35 @@ function ambience(){
   const cv = c.createGain(); cv.gain.value = .6; sg.connect(cv.gain);
   cic.connect(cb); cb.connect(pulse); pulse.connect(cv); cv.connect(SND.cicG); SND.cicG.connect(SND.amb);
   cic.start(.7); po.start(); sw.start();
+  // each land's own sound beneath the rest: the volcano's deep growl, the delta's running water
+  const vol = c.createBufferSource(); vol.buffer = SND.noise; vol.loop = true;
+  const vlp = c.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 70; vlp.Q.value = .7;
+  const vsw = c.createOscillator(), vsg = c.createGain(); vsw.frequency.value = .05; vsg.gain.value = 25; vsw.connect(vsg); vsg.connect(vlp.frequency);
+  SND.volcG = c.createGain(); SND.volcG.gain.value = 0;
+  vol.connect(vlp); vlp.connect(SND.volcG); SND.volcG.connect(SND.amb); vol.start(.4); vsw.start();
+  const brook = c.createBufferSource(); brook.buffer = SND.noise; brook.loop = true;
+  const bb = c.createBiquadFilter(); bb.type = 'bandpass'; bb.frequency.value = 1100; bb.Q.value = 1.6;
+  const bw = c.createOscillator(), bwg = c.createGain(); bw.type = 'triangle'; bw.frequency.value = 3.3; bwg.gain.value = 380; bw.connect(bwg); bwg.connect(bb.frequency);
+  const bw2 = c.createOscillator(), bwg2 = c.createGain(); bw2.frequency.value = 7.9; bwg2.gain.value = 160; bw2.connect(bwg2); bwg2.connect(bb.frequency);
+  SND.brookG = c.createGain(); SND.brookG.gain.value = 0;
+  brook.connect(bb); bb.connect(SND.brookG); SND.brookG.connect(SND.amb); brook.start(.9); bw.start(); bw2.start();
+}
+// the creatures and sounds of each kind of land
+function goatBells(at){const n = 3 + (Math.random() * 4 | 0), p = (Math.random() - .5) * 1.2; for (let k = 0; k < n; k++){const f = 1750 + Math.random() * 500; tone(f, .5, {vol:.014, at:at + k * (.12 + Math.random() * .2), dest:SND.amb, pan:p, wet:.4}); tone(f * 2.76, .25, {vol:.005, at:at + k * (.12 + Math.random() * .2), dest:SND.amb, pan:p, wet:.4});}}
+function eagle(){const p = (Math.random() - .5) * 1.4; tone(2500, .9, {to:1500, vol:.022, a:.08, dest:SND.amb, pan:p, wet:.7}); tone(2350, .5, {to:1700, vol:.014, a:.05, at:1, dest:SND.amb, pan:p, wet:.7});}
+function raven(){const p = (Math.random() - .5) * 1.4, n = 2 + (Math.random() * 2 | 0); for (let k = 0; k < n; k++) tone(520 + Math.random() * 60, .2, {type:'sawtooth', to:430, vol:.02, a:.02, at:k * .32, lp:1400, dest:SND.amb, pan:p, wet:.5});}
+function frogs(){const p = (Math.random() - .5) * 1.4, f = 150 + Math.random() * 70, n = 2 + (Math.random() * 3 | 0); for (let k = 0; k < n; k++){const at = k * (.35 + Math.random() * .1); tone(f, .07, {type:'sawtooth', to:f * 1.4, vol:.03, at, lp:700, dest:SND.amb, pan:p, wet:.3}); tone(f * 1.2, .06, {type:'sawtooth', to:f * .9, vol:.025, at:at + .08, lp:700, dest:SND.amb, pan:p, wet:.3});}}
+function shipBell(){const p = (Math.random() - .5) * 1.6; for (let k = 0; k < 2; k++){tone(880, 1.6, {vol:.016, at:k * .45, dest:SND.amb, pan:p, wet:.8}); tone(880 * 2.4, .8, {vol:.006, at:k * .45, dest:SND.amb, pan:p, wet:.8});}}
+function lavaCrackle(n){for (let k = 0; k < n; k++) burst(.025, {at:Math.random() * 1.6, f:1800 + Math.random() * 2400, q:3, vol:.02 + Math.random() * .02, dest:SND.amb, wet:.2});}
+function landSounds(night, winter){
+  const m = S.isle, r = Math.random();
+  if (m === 'mountain'){if (!night && !winter && r < .35) goatBells(0); else if (!night && r < .5) eagle(); return r < .5;}
+  if (m === 'volcano'){if (r < .45){lavaCrackle(3 + (Math.random() * 5 | 0)); if (S.lava && S.lava.warn || Math.random() < .25) rumble(0, 1.6, S.lava && S.lava.warn ? .14 : .06, SND.amb);} return r < .3;}
+  if (m === 'hyperborea'){if (r < .4 && !night) raven(); return r < .4;}
+  if (m === 'delta'){if (r < (night ? .7 : .35)) frogs(); return r < .35;}
+  if (m === 'archipelago'){if (r < .12) shipBell(); else if (r < .4){const f = 1100 + Math.random() * 300; tone(f, .3, {to:f * .7, vol:.02, dest:SND.amb, wet:.5, pan:-.6});} return r < .4;}
+  if (r < .2){const f = 1100 + Math.random() * 300; tone(f, .3, {to:f * .7, vol:.02, dest:SND.amb, wet:.5, pan:(Math.random() - .5) * 1.4});} // the island: gulls along its long coasts
+  return r < .2;
 }
 function bird(at){
   const A = SND.amb, f = 2600 + Math.random() * 1400, n = 2 + (Math.random() * 4 | 0), pan = (Math.random() - .5) * 1.4;
@@ -5598,9 +5627,13 @@ function soundTick(dt){
   if (!S) return;
   pitSoundTick(dt);
   const night = isNight(), winter = season() === 3, t = SND.ctx.currentTime, A = SND.amb;
-  SND.wind.gain.setTargetAtTime(winter ? .16 : .02 + WX.fog * .03, t, 2);
+  const isl = S.isle, amb = SND.prefs.amb ? 1 : 0;
+  SND.wind.gain.setTargetAtTime(winter || isl === 'hyperborea' ? .16 : isl === 'mountain' ? .09 : .02 + WX.fog * .03, t, 2); // the high wind on the mountain, the cold wind of the north
+  SND.seaG.gain.setTargetAtTime(isl === 'archipelago' ? 1.3 : isl === 'mountain' ? .6 : 1, t, 3);
+  SND.volcG.gain.setTargetAtTime(amb * (isl === 'volcano' ? (S.lava && S.lava.warn ? .5 : .16) : 0), t, 2);
+  SND.brookG.gain.setTargetAtTime(amb * (isl === 'delta' ? .016 : 0), t, 2);
   SND.rainG.gain.setTargetAtTime(SND.prefs.amb ? WX.rain * .085 : 0, t, 4);
-  SND.cicG.gain.setTargetAtTime(SND.prefs.amb && !night ? .05 * WX.heat + (season() === 1 ? .012 : 0) : 0, t, 2);
+  SND.cicG.gain.setTargetAtTime(SND.prefs.amb && !night && isl !== 'hyperborea' ? (.05 * WX.heat + (season() === 1 ? .012 : 0)) * (isl === 'mountain' || isl === 'delta' ? .5 : 1) : 0, t, 2);
   if (WX.rain > .7 && season() >= 2 && Math.random() < dt / 40000){if (Math.random() < .35) summonSky('zeus');for (let k = 0; k < 3; k++) burst(1.8 + k * .5, {ft:'lowpass', f:160 - k * 30, q:.5, vol:.11 - k * .025, a:.25 + k * .1, at:k * .3, dest:A, wet:.5});}
   if (!SND.prefs.amb){wasNight = night; return;}
   // dawn: a cockerel greets the day
@@ -5611,7 +5644,8 @@ function soundTick(dt){
   ambT -= dt;
   if (ambT <= 0){
     ambT = 900 + Math.random() * 2400;
-    if (night){
+    if (landSounds(night, winter)){}
+    else if (night){
       for (let k = 0; k < 4; k++) tone(4400 + Math.random() * 150, .04, {at:k * .06, vol:.02, dest:A, pan:-.5});
       if (Math.random() < .12){const p = (Math.random() - .5) * 1.2; tone(380, .4, {to:350, vol:.05, a:.06, dest:A, wet:.6, pan:p}); tone(400, .25, {to:360, vol:.04, a:.04, at:.7, dest:A, wet:.6, pan:p}); tone(380, .5, {to:340, vol:.05, a:.06, at:.95, dest:A, wet:.6, pan:p});}
     } else if (!winter && Math.random() < .7) bird(0);
