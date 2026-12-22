@@ -7288,15 +7288,38 @@ function setupFar(){
     const ring = 12;
     for (let q = 0; q < ring; q++){const t = q / ring * 6.283, rr = big * (.86 + rnd() * .14); P(g, GEO.blob, hz(q % 2 ? rock : rock2, f), Math.cos(t) * rr * len, 0, Math.sin(t) * rr * .8, big * (.45 + rnd() * .25), big * (.28 + rnd() * .2), big * (.4 + rnd() * .2), rnd() * 3);}
     const hills = 2 + (rnd() * 2 | 0);
-    let peak = [0, 0, 0];
+    let peak = [0, 0, 0]; const HL = [];
     for (let q = 0; q < hills; q++){
       const hx = (rnd() - .5) * big * .9 * len, hzz = (rnd() - .5) * big * .6, sz = big * (.8 + rnd() * .5), ht = big * (.45 + rnd() * .55);
-      P(g, GEO.blob, hz(q % 2 ? green : green2, f), hx, 0, hzz, sz * 1.5, ht * 1.4, sz * 1.2, rnd() * 3);
+      const hr = rnd() * 3; P(g, GEO.blob, hz(q % 2 ? green : green2, f), hx, 0, hzz, sz * 1.5, ht * 1.4, sz * 1.2, hr).userData.hill = true; HL.push([hx, hzz, sz, ht, hr]);
       if (rnd() < .6) P(g, GEO.blob, hz(rock2, f), hx + sz * .35, ht * .55, hzz - sz * .2, sz * .55, ht * .5, sz * .45, rnd() * 3);
       if (ht * .7 > peak[1]) peak = [hx, ht * .7, hzz];
     }
     // dark trees dotted over the green
     for (let q = 0; q < 10; q++){const t = rnd() * 6.283, rr = big * (.2 + rnd() * .55); const tx = Math.cos(t) * rr * len, tz = Math.sin(t) * rr * .7; P(g, GEO.cone6, hz(HD ? '#3a3430' : cold ? '#c8d0d4' : '#2f5a3c', f), tx, big * (.35 + rnd() * .25), tz, .22, .5 + rnd() * .3, .22);}
+    {
+      const lr = mulberry((S.seed || 1) * 13 + k * 101 + 7);
+      // find the green ground itself: drop a ray onto the hills from above
+      g.updateMatrixWorld(true);
+      const hillM = g.children.filter(o => o.userData.hill), ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+      const ground = (x, z) => {const o = g.localToWorld(new THREE.Vector3(x, 30, z)); ray.set(o, dn); const h = ray.intersectObjects(hillM)[0]; return h ? g.worldToLocal(h.point.clone()) : null;};
+      const spot = () => {for (let t = 0; t < 8; t++){const H = HL[lr() * HL.length | 0], a = lr() * 6.283, r = Math.sqrt(lr()) * H[2] * .7, p = ground(H[0] + Math.cos(a) * r, H[1] + Math.sin(a) * r * .8); if (p && p.y > .25) return p;} return null;};
+      if (!cold){
+        // meadows of flowers in drifts of one colour: poppies, broom, daisies and anemones (pale asphodel in the underworld)
+        const FL = HD ? ['#d8d4c8', '#c4c0b4'] : ['#e8452e', '#f2c230', '#f6f2e8', '#b86ad0', '#f08ab0'];
+        for (let d = 0; d < 9; d++){
+          const c0 = spot(); if (!c0) continue;
+          const col = hz(FL[lr() * FL.length | 0], f * .5);
+          for (let q = 0; q < 14; q++){const p = ground(c0.x + (lr() - .5) * .9, c0.z + (lr() - .5) * .7); if (p) P(g, GEO.dot, col, p.x, p.y + .01, p.z, .075, .05, .075, lr() * 3);}
+        }
+        // round olive and fig trees among the dark cypresses, a few of them in blossom
+        for (let q = 0; q < 6; q++){const p = spot(); if (!p) continue; const sc = .3 + lr() * .14; P(g, GEO.cyl6, hz('#6a5038', f), p.x, p.y - .04, p.z, .06, .24, .06); P(g, GEO.sphL, hz(lr() < .3 ? '#f0b8c8' : q % 2 ? '#7aa04a' : '#8aac58', f), p.x, p.y + .3, p.z, sc, sc * .85, sc, lr() * 3);}
+        // a flock of sheep grazing on the slope
+        if (!HD){const c0 = spot(); if (c0) for (let q = 0; q < 7; q++){const p = ground(c0.x + (lr() - .5) * .8, c0.z + (lr() - .5) * .6); if (p) P(g, GEO.sphL, hz('#f4f0e6', f * .5), p.x, p.y + .05, p.z, .13, .1, .18, lr() * 6);}}
+      }
+      // fishing boats with bright sails in the shallows
+      for (let q = 0; q < 2; q++){const t = lr() * 6.283, rr = big * 1.25, bx = Math.cos(t) * rr * len, bz = Math.sin(t) * rr * .85; P(g, GEO.box, hz('#6a4a30', f), bx, .2, bz, .24, .12, .62, t); P(g, GEO.box, hz('#c8a070', f), bx, .3, bz, .18, .02, .52, t); P(g, GEO.cyl6, hz('#5a4030', f), bx, .3, bz, .03, .55, .03); P(g, GEO.pyr, hz(['#f4ead8', '#d8583a', '#e8b840'][q + (lr() * 2 | 0)], f * .5), bx, .34, bz, .03, .5, .4, t); /* the island sits a quarter below the waterline: the boats float on it */}
+    }
     const kind = rnd();
     if (kind < .55){
       // a white harbour town climbing from the shore
