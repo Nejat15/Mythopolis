@@ -6662,7 +6662,7 @@ function applyStyle(p){
   setBase(mm('stone'), S && S.tech && S.tech.masonry ? '#fbf6ec' : '#ffffff');
   retint();
   if (floor) floor.material.color.set(TART ? 0x160403 : 0x1d5a78);
-  if (water) water.material.specular.set(TART ? 0x3a1206 : 0xcfefff);
+  if (water) water.material.specular.set(TART ? 0x3a1206 : 0x000000);
 }
 // a small sign of the patron beside a house door (s: the house group, w/d/h its size, k its seed)
 function patronDoor(s, w, d, h, k){
@@ -7151,10 +7151,11 @@ function buildTerrain(){
   }
   terrain.receiveShadow = true; terrain.castShadow = true;
   scene.add(terrain);
-  // the sea, with a rippling sheen, and a deep floor beyond the island
+  // the sea, and a deep floor beyond the island. It has no mirror shine: seen from straight-on parallel rays the whole sea would catch the sun
+  // at once and turn to a sheet of white, embossed ice. Its sparkle comes from the glints in shoreWater. Only Tartarus's molten sea keeps a sheen
   TX.ripple.repeat.set((N + 80) / 5, (N + 80) / 5);
   water = new THREE.Mesh(new THREE.PlaneGeometry(N + 80, N + 80).rotateX(-Math.PI / 2),
-    new THREE.MeshPhongMaterial({color:0x1e8fca, transparent:true, opacity:.8, shininess:90, specular:TART ? 0x3a1206 : 0xcfefff, bumpMap:TX.ripple, bumpScale:TART ? .004 : .04, depthWrite:false}));
+    new THREE.MeshPhongMaterial({color:0x1e8fca, transparent:true, opacity:.8, shininess:90, specular:TART ? 0x3a1206 : 0x000000, bumpMap:TART ? TX.ripple : null, bumpScale:.004, depthWrite:false}));
   water.position.y = WATER_Y; water.renderOrder = 2;
   shoreWater(water.material);
   scene.add(water);
