@@ -2912,6 +2912,8 @@ function shapeLand(ter, elev, e, n, isle, seed, vh, crater, rivers){
   // a river runs by turns through a gorge and over open shallows, and comes out low to the sea
   const deep = new Uint8Array(NN), [gA, gB, sA, sB] = isle === 'delta' ? [3, 2, 4, 3] : isle === 'mountain' ? [5, 4, 3, 1] : [4, 3, 3, 2];
   for (const r of rivers){let k = 0, g = rg() < .6; while (k < r.length){const m = g ? gA + (rg() * gB | 0) : sA + (rg() * sB | 0); for (let q = 0; q < m && k < r.length; q++, k++) if (g && k < r.length - 2) deep[r[k]] = 1; g = !g;}}
+  // where a river has been let spread, the pool is as deep-set as the reach it lies on
+  {const known2 = new Uint8Array(NN); for (const r of rivers) for (const i of r) known2[i] = 1; for (let pass = 0; pass < 4; pass++) for (let i = 0; i < NN; i++) if (ter[i] === 3 && !known2[i]) for (const [dx, dy] of D4){const x = i % n + dx, y = (i / n | 0) + dy; if (x >= 0 && y >= 0 && x < n && y < n && ter[y * n + x] === 3 && deep[y * n + x]){deep[i] = 1; break;}}}
   const riv = reach(i => ter[i] === 3, 3);
   for (const i of land){
     if (ter[i] === 3) continue;
@@ -2924,6 +2926,32 @@ function shapeLand(ter, elev, e, n, isle, seed, vh, crater, rivers){
   for (let pass = 0; pass < 8; pass++){let any = false; for (const i of land){if (ter[i] === 3) continue; const x = i % n, y = i / n | 0, by = d2(x, y); let lo = 9; for (const [dx, dy] of D4){const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= n || b >= n) continue; const j = b * n + a; if (ter[j] < 2 && free(j)) lo = Math.min(lo, L[j]);} if (L[i] > lo + by){L[i] = lo + by; any = true;}} if (!any) break;}
   function d2(x, y){return a4(x, y) > .6 && riv.d[y * n + x] > 2 ? 2 : 1;}
   for (const i of land) elev[i] = L[i];
+}
+// land one tile wide is no use to anyone: a sliver between two arms of a river goes under, as does a spit too narrow to stand on;
+// a neck that joins two parts of the island is kept, and made broader where the sea lies beside it
+function trimThin(ter, elev, n, vh){
+  const L = (x, y) => x >= 0 && y >= 0 && x < n && y < n && ter[y * n + x] < 2, at = (x, y) => x < 0 || y < 0 || x >= n || y >= n ? 2 : ter[y * n + x];
+  const broad = (x, y) => {for (const a of [-1, 1]) for (const b of [-1, 1]) if (L(x + a, y) && L(x, y + b) && L(x + a, y + b)) return true; return false;};
+  const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const loose = (x, y) => {let c = 0; for (let k = 0; k < 8; k += 2){if (!L(x + RING[k][0], y + RING[k][1])) continue; const a = RING[k + 1], b = RING[(k + 2) % 8]; if (!(L(x + a[0], y + a[1]) && L(x + b[0], y + b[1]))) c++;} return c <= 1;}; // can it go without cutting the land in two?
+  for (let pass = 0; pass < 16; pass++){
+    let any = false;
+    for (let i = 0; i < n * n; i++){
+      const x = i % n, y = i / n | 0; if (!L(x, y) || vh && vh[i] > 0 || broad(x, y)) continue;
+      let riv = 0, sea = 0; for (const [dx, dy] of D4){const t = at(x + dx, y + dy); if (t === 3) riv++; else if (t === 2) sea++;}
+      if (loose(x, y)){ter[i] = riv && riv >= sea ? 3 : 2; if (ter[i] === 2) elev[i] = 0; any = true; continue;}
+      // a neck of land: fill in beside it
+      for (const [dx, dy] of D4){const a = x + dx, b = y + dy; if (a < 1 || b < 1 || a >= n - 1 || b >= n - 1 || at(a, b) !== 2) continue; ter[b * n + a] = 0; elev[b * n + a] = 1; const ok = broad(x, y); if (ok){any = true; break;} ter[b * n + a] = 2; elev[b * n + a] = 0;}
+    }
+    if (!any) break;
+  }
+  // and scraps of land cut off by water, too small to settle
+  const seen = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++){
+    if (seen[i] || ter[i] > 1) continue; const q = [i]; seen[i] = 1; let riv = 0, sea = 0;
+    for (let h = 0; h < q.length; h++){const x = q[h] % n, y = q[h] / n | 0; for (const [dx, dy] of D4){const t = at(x + dx, y + dy), j = (y + dy) * n + x + dx; if (t === 3) riv++; else if (t === 2) sea++; else if (!seen[j]){seen[j] = 1; q.push(j);}}}
+    if (q.length < 8 && !(vh && q.some(j => vh[j] > 0))) for (const j of q){ter[j] = riv > sea ? 3 : 2; if (ter[j] === 2) elev[j] = 0;}
+  }
 }
 function genTerrain(seed, n, isle, shaped){
   isle = ISLES[isle] ? isle : 'classic';
@@ -3003,6 +3031,7 @@ function genTerrain(seed, n, isle, shaped){
     made++;
   }
   if (isle === 'archipelago') joinIslands(ter, n);
+  if (shaped >= 2) trimThin(ter, elev, n, vh);
   if (shaped) shapeLand(ter, elev, e, n, isle, seed, vh, crater, rivers);
   return {ter, elev, fo, rng, e, crater, vh};
 }
@@ -3082,9 +3111,9 @@ function genWorld(seed, n, patron, isle){
   const core = n, pad = SEA_PAD; n = core + 2 * pad;
   N = n;
   isle = ISLES[isle] ? isle : 'classic';
-  const t = genTerrainP(seed, n, isle, pad, 1), rng = t.rng;
+  const t = genTerrainP(seed, n, isle, pad, 2), rng = t.rng;
   VOLH = t.vh || null; LAND_H = LAND_2;
-  S = {v:4, land:1, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
+  S = {v:4, land:2, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
        res:{food:200, wood:160, stone:0, coins:50, favour:0}, fame:0, favourTotal:0, labours:{}, month:0, festival:0, mods:{drought:0, storm:0},
        spawnT:0, raidT:0, auto:true, nextId:1, won:null, lost:false, dayCycle:S ? S.dayCycle !== false : true, scoutQ:[], starve:0, freeze:0, lastHappy:0};
   // territories: random flood fill from spaced seeds
@@ -7078,6 +7107,7 @@ const topAt = (x, y) => {
     }
   }
   if (rx >= 0 && ry >= 0 && rx < N && ry < N && seaOwned(ry * N + rx)) return WATER_Y + .06; // on the boards, or in a boat
+  if (FLIGHT_T.size && rx >= 0 && ry >= 0 && rx < N && ry < N){const q = stepAt(ry * N + rx, x, y); if (q !== null) return Math.max(q, sampleH(x, y));}
   return Math.max(sampleH(x, y), WATER_Y - .12);
 };
 // smooth value noise, 0..1
@@ -7213,7 +7243,7 @@ function sites(){SITE = new Map(); if (S.land) for (const b of S.blds) if ((b.si
 const builtOn = i => occ[i] >= 0 || deco.has(i) || MON_T.has(i);
 function siteSig(){
   if (!S.land) return '';
-  let a = 7, n = 0; for (let i = 0; i < N * N; i++){if (S.ter[i] > 1 || !builtOn(i)) continue; const x = i % N, y = i / N | 0; for (let q = 0; q < 8; q++){const u = x + D8[q][0], v = y + D8[q][1]; if (inb(u, v) && S.ter[v * N + u] < 2 && S.elev[v * N + u] !== S.elev[i]){a = Math.imul(a ^ i, 16777619); n++; break;}}}
+  let a = 7, n = 0; for (let i = 0; i < N * N; i++){if (S.ter[i] > 1 || !builtOn(i)) continue; const x = i % N, y = i / N | 0; for (let q = 0; q < 8; q++){const u = x + D8[q][0], v = y + D8[q][1]; if (inb(u, v) && (S.ter[v * N + u] === 3 || S.ter[v * N + u] < 2 && S.elev[v * N + u] !== S.elev[i])){a = Math.imul(a ^ i, 16777619); n++; break;}}}
   return '/' + n + '/' + a;
 }
 function beachSig(){return beachSig0() + siteSig();}
@@ -7233,7 +7263,7 @@ function shapeField(){
     const nz = Math.sin(vx * 12.9898 + vy * 78.233 + S.seed) * 43758.5453;
     if (land) h += (nz - Math.floor(nz) - .5) * .035;
     if (land && VOLH && S.crater && S.crater.foot){const c = S.crater, ch = coneH(c, vx / RES - .5 - c.x, vy / RES - .5 - c.y); if (ch > 0 && list.every(i => VOLH[i] > 0 || S.ter[i] !== 2)) h = Math.max(h - .035, ch) + (nz - Math.floor(nz) - .5) * .02;}
-    H0[vy * V + vx] = h; if (land){const c = cutAt(list); if (c !== null) h = c + (nz - Math.floor(nz) - .5) * .02;}
+    H0[vy * V + vx] = h; if (land || riv && !sea && S.land){const c = cutAt(list); if (c !== null) h = c + (nz - Math.floor(nz) - .5) * .02;}
     hField[vy * V + vx] = h;
     VK[vy * V + vx] = riv ? 3 : land ? 1 : list.every(i => S.ter[i] === 2) ? 0 : 2;
     if (PIT_V && PIT_V[vy * V + vx] >= 0){
@@ -7245,7 +7275,7 @@ function shapeField(){
   }
   organicCoast();
   beaches();
-  for (let k = 0; k < V * V; k++) if (VK[k] === 1){vertTiles(k % V, k / V | 0, list); if (cutAt(list) === null) H0[k] = hField[k];} // the ground as it lies where nothing is built
+  for (let k = 0; k < V * V; k++) if (VK[k] === 1 || VK[k] === 3){vertTiles(k % V, k / V | 0, list); if (cutAt(list) === null) H0[k] = hField[k];} // the ground as it lies where nothing is built
 }
 // the level of the ground at a corner shared with something built, or null where it is left as it lies
 let H0 = new Float32Array(0);
@@ -7253,15 +7283,15 @@ function cutAt(list){
   if (!S.land || !list.length) return null;
   if (list.length === 1){const q = SITE.get(list[0]); return q === undefined ? null : q;}
   let n = 0, t = 0, big = -9;
-  for (const i of list){const q = SITE.get(i); if (q !== undefined && q > big) big = q; if (builtOn(i)){n++; t += siteTop(i);}}
+  for (const i of list){if (S.ter[i] > 1) continue; const q = SITE.get(i); if (q !== undefined && q > big) big = q; if (builtOn(i)){n++; t += siteTop(i);}}
   return big > -9 ? big : n && n < list.length ? t / n : null;
 }
 function recut(){
   sites();
   const list = [], ch = [], P = terrain.geometry.attributes.position, Q = terrain.geometry.attributes.normal, img = AO_U.uAOH.value && AO_U.uAOH.value.image, D = img && img.data;
   for (let k = 0; k < V * V; k++){
-    if (VK[k] !== 1) continue; const vx = k % V, vy = k / V | 0;
-    vertTiles(vx, vy, list); const c = cutAt(list); let h = H0[k];
+    if (VK[k] !== 1 && VK[k] !== 3) continue; const vx = k % V, vy = k / V | 0;
+    vertTiles(vx, vy, list); const c = VK[k] === 3 && list.some(i => S.ter[i] === 2) ? null : cutAt(list); let h = H0[k];
     if (c !== null){const nz = Math.sin(vx * 12.9898 + vy * 78.233 + S.seed) * 43758.5453; h = c + (nz - Math.floor(nz) - .5) * .02;}
     if (Math.abs(h - hField[k]) > 1e-4){hField[k] = h; P.setY(k, h); ch.push(k);}
   }
@@ -7468,7 +7498,70 @@ function paintWays(){
   }
   WAYU.uPath.value.needsUpdate = true;
 }
-function computeLayout(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); bendWays(); paintWays(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){const shore = sg.split('/')[0] !== BEACH_SIG.split('/')[0]; BEACH_SIG = sg; if (shore || H0.length !== V * V) reshapeTerrain(); else recut();}}}
+// where a path climbs from one level to the next there are steps: cut into the slope and edged with logs where it is gentle,
+// and where it is steep a stair standing on legs, with a rail. Masons lay them again in stone
+let FLIGHTS = [], FLIGHT_T = new Map();
+function hillSteps(){
+  FLIGHTS = []; FLIGHT_T = new Map(); if (!S.land || TART || !roads.size || !hField.length) return;
+  const add2 = (i, j, A, B, hA, hB, door) => {
+    const lowT = hB < hA ? j : i;
+    if (hB < hA){[A, B] = [B, A]; [hA, hB] = [hB, hA]; [i, j] = [j, i];} // always told from the foot to the head
+    const rise = hB - hA; if (rise <= PASS.step) return;
+    const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy); if (len < .2) return;
+    const g = s => sampleH(A[0] + dx * s, A[1] + dy * s), m = 24; let a = 0, b = 1;
+    for (let k = 0; k <= m; k++) if (g(k / m) < hA + .05) a = k / m;
+    for (let k = m; k >= 0; k--) if (g(k / m) > hB - .05) b = k / m;
+    if (b <= a) return; b = Math.min(1, b + .03 / len);
+    let run = (b - a) * len; const want = Math.min(b * len, rise * 1.05); if (run < want) a = b - want / len; run = (b - a) * len; // a stair no steeper than a stair should be, reaching out over the lower ground
+    if (feet.get(lowT) > 1){const a0 = Math.min(.31 / len, b - .3 / len); if (a < a0){a = a0; run = (b - a) * len;}} // where two flights come down to one spot, each stops short of the other
+    const f = {i, j, x:A[0] + dx * a, y:A[1] + dy * a, ux:dx / len, uy:dy / len, run, hA:Math.max(hA, Math.min(hB, g(a))), hB, rise, door};
+    let gap = 0; for (let k = 1; k < 8; k++) gap = Math.max(gap, f.hA + (hB - f.hA) * k / 8 - g(a + (b - a) * k / 8)); f.tall = gap > .07;
+    f.laid = crossKind(i, true) === 'stone' || roadsOn() && S.p5 && Math.max(roads.has(i) ? roadGrade(i) : 0, roads.has(j) ? roadGrade(j) : 0) > 0;
+    FLIGHTS.push(f); for (const t of [i, j]){const l = FLIGHT_T.get(t); if (l) l.push(f); else FLIGHT_T.set(t, [f]);}
+  };
+  const todo = [], feet = new Map();
+  for (const i of roads){
+    if (S.ter[i] > 1) continue; const x = i % N, y = i / N | 0, P = wayPt(i);
+    for (const [dx, dy, j] of wayLinks(i)){
+      if (S.ter[j] > 1) continue;
+      const door = occ[j] >= 0; if (!door && j < i) continue;
+      const hA = top(i), hB = door ? siteTop(j) : top(j); if (Math.abs(hA - hB) <= PASS.step) continue;
+      todo.push([i, j, P, door ? [x + dx * .52 + (dx ? 0 : RPX[i] * .5), y + dy * .52 + (dy ? 0 : RPY[i] * .5)] : wayPt(j), hA, hB, door]);
+      const l = hB < hA ? j : i; feet.set(l, (feet.get(l) || 0) + 1);
+    }
+  }
+  for (const q of todo) add2(...q);
+}
+// the height of the steps underfoot at a spot, or null where there are none
+function stepAt(k, x, y){
+  const l = FLIGHT_T.get(k); if (!l) return null;
+  for (const f of l){const px = x - f.x, py = y - f.y, s = px * f.ux + py * f.uy; if (s < -.02 || s > f.run + .02 || Math.abs(px * f.uy - py * f.ux) > .27) continue; return f.hA + (f.hB - f.hA) * Math.max(0, Math.min(1, s / f.run));}
+  return null;
+}
+function drawFlight(add, f, sn){
+  const n = Math.max(3, Math.round(f.rise / .062)), st = f.run / n, r = (f.hB - f.hA) / n, yaw2 = Math.atan2(-f.uy, f.ux), cold = sn === 3, id = f.i * 3 + f.j;
+  const at = (s, o) => [wx(f.x + f.ux * s - f.uy * o), wx(f.y + f.uy * s + f.ux * o)], G = (s, o) => sampleH(f.x + f.ux * s - f.uy * o, f.y + f.uy * s + f.ux * o);
+  const beam = (s, t, o, y0, w, th, colr) => {const [x0, z0] = at(s, o), [x1, z1] = at(t, o), h0 = f.hA + (f.hB - f.hA) * s / f.run + y0, h1 = f.hA + (f.hB - f.hA) * t / f.run + y0, len = Math.hypot(x1 - x0, z1 - z0); add('prop', (x0 + x1) / 2, (h0 + h1) / 2 - th / 2, (z0 + z1) / 2, Math.hypot(len, h1 - h0) + .02, th, w, yaw2, colr, 0, 0, Math.atan2(h1 - h0, len));};
+  const w = f.laid ? .44 : f.tall ? .42 : .4;
+  for (let k = 0; k < n; k++){
+    const s = (k + .5) * st, h0 = f.hA + (k + 1) * r, [x, z] = at(s, 0), c = hash(id, 540 + k);
+    if (f.laid){const t = Math.max(.1, h0 - G(s, 0) + .06); add('prop', x, h0 - t, z, st + .015, t, w, yaw2, cold ? c > .5 ? '#e6e2da' : '#dcd8d0' : c > .5 ? '#d9cfb8' : '#cdc2a8');}
+    else if (f.tall) add('prop', x, h0 - .035, z, st * .95, .035, w, yaw2, c > .5 ? '#a8855a' : '#94744c');
+    else { // earth treads, each held by a log
+      const t = r + .05; add('prop', x, h0 - t - .004, z, st + .01, t, w * .94, yaw2, cold ? '#d6d2c8' : c > .5 ? '#b89a6a' : '#ae9062');
+      const [lx, lz] = at(k * st + .012, 0); add('prop', lx, h0 - r - .02, lz, .035, r + .03, w + .04, yaw2 + (c - .5) * .05, c > .4 ? '#7a5a3c' : '#6b4e34');
+    }
+  }
+  if (f.laid){
+    for (const o of [-.25, .25]){beam(0, f.run, o, .07, .06, .2, cold ? '#ddd9d0' : '#cfc3a8'); beam(0, f.run, o, .095, .08, .028, cold ? '#f0ede6' : '#e8e0cc'); for (const s of [0, f.run]){const [x, z] = at(s, o), h0 = s ? f.hB : f.hA; add('prop', x, h0 - .12, z, .09, .27, .09, yaw2, cold ? '#efebe4' : '#e0d6c0');}}
+  } else if (f.tall){
+    for (const o of [-.19, .19]) beam(-.02, f.run + .02, o, -.03, .04, .08, '#6f5036');
+    const m = Math.max(1, Math.round(f.run / .34));
+    for (const o of [-.23, .23]){for (let k = 0; k <= m; k++){const s = f.run * k / m, [x, z] = at(s, o), h0 = f.hA + (f.hB - f.hA) * k / m, g = Math.min(G(s, o), h0) - .05; add('prop', x, g, z, .042, h0 + .25 - g, .042, 0, '#6b4a30');} beam(0, f.run, o, .245, .032, .03, '#7a5236');}
+  } else for (const o of [-.23, .23]) for (let k = 0; k <= n; k += 2){const [x, z] = at(Math.min(f.run, k * st), o); add('prop', x, G(Math.min(f.run, k * st), o) - .05, z, .035, .1 + hash(id, 560 + k + (o > 0 ? 1 : 0)) * .03, .035, 0, '#6b4e34');} // short stakes at the ends of the logs
+}
+function computeLayout(){computeLayout1(); hillSteps();}
+function computeLayout1(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); bendWays(); paintWays(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){const shore = sg.split('/')[0] !== BEACH_SIG.split('/')[0]; BEACH_SIG = sg; if (shore || H0.length !== V * V) reshapeTerrain(); else recut();}}}
 // every river is crossed somewhere: a fallen trunk in the wild, and where people have settled a rope bridge,
 // then planks on posts, then stone; roads build their own. Nobody wades or jumps in.
 let CROSS = new Map(), CAX = new Uint8Array(0), APPROACH = new Map(), SPANS = [];
@@ -10526,7 +10619,8 @@ function stepCarts(dt){
   return true;
 }
 // how a road of each grade is laid
-function roadStones(add, i, x, y, X, Z, h, sn){
+function roadStones(add0, i, x, y, X, Z, h, sn){
+  const add = !S.land ? add0 : (k, a, y0, b, ...q) => {const u = a + N / 2 - .5, v = b + N / 2 - .5; if (FLIGHT_T.size && (stepAt(i, u, v) !== null)) return; add0(k, a, y0 - h + sampleH(u, v), b, ...q);};
   const g = S.p5 && roadsOn() ? roadGrade(i) : 0, H = k => hash(i, 1700 + k), win = sn === 3, cs = wayCurves(i);
   const spot = (k, side) => {const [a, b, tx, ty] = curveAt(cs[(H(k) * cs.length) | 0], .08 + H(k + 100) * .84), n = Math.hypot(tx, ty) || 1; return [wx(a - ty / n * side), wx(b + tx / n * side)];};
   if (g === 0){
@@ -12036,6 +12130,7 @@ function rebuildStatic(){
   boardwalks(add);
   for (const i of islets()) islet(add, i, sn);
   for (const sp of SPANS) if (sp.tiles.some(known)) drawSpan(add, sp, sn);
+  for (const f of FLIGHTS) if (known(f.i)) drawFlight(add, f, sn);
   if (PIT_V) chasmRock(add);
   // sea stacks: pillars of rock standing off the cliffs
   if (!TART) for (let i = 0; i < N * N; i++){
