@@ -4123,6 +4123,22 @@ function bfsPath(from, to, ok){
   for (let i = to; i !== from && i >= 0; i = bfsPrev[i]) p.push(i);
   return p.reverse();
 }
+// a walk, square by square, turned into one a person would take: along the bends of the path, and straight across open ground
+function wayPts(p, x0, y0){
+  const out = [], open = i => S.ter[i] === 0 && occ[i] < 0 && !roads.has(i) && !deco.has(i) && !S.rock[i] && !APPROACH.has(i);
+  const clear = (x1, y1, x2, y2) => {
+    const d = Math.hypot(x2 - x1, y2 - y1), m = Math.ceil(d / .3), nx = -(y2 - y1) / d * .26, ny = (x2 - x1) / d * .26;
+    for (let k = 1; k <= m; k++) for (const q of [0, -1, 1]){const a = Math.round(x1 + (x2 - x1) * k / m + nx * q), b = Math.round(y1 + (y2 - y1) * k / m + ny * q); if (!inb(a, b) || !open(idx(a, b))) return false;}
+    return true;
+  };
+  let lx = x0, ly = y0;
+  for (let k = 0; k < p.length; k++){
+    let pt = wayPt(p[k]);
+    if (open(p[k])){let m = k; while (m + 1 < p.length && m - k < 8 && open(p[m + 1]) && clear(lx, ly, p[m + 1] % N, p[m + 1] / N | 0)) m++; k = m; pt = [p[k] % N, p[k] / N | 0];}
+    out.push(pt); lx = pt[0]; ly = pt[1];
+  }
+  return out;
+}
 const tileOf = u => idx(Math.max(0, Math.min(N - 1, Math.round(u.x))), Math.max(0, Math.min(N - 1, Math.round(u.y))));
 // the nearest tile a walker can stand on
 function dryNear(tx, ty){
@@ -4137,7 +4153,7 @@ function goTo(u, tx, ty){
   const p = findPath(tileOf(u), idx(Math.round(tx), Math.round(ty)));
   // in the abyss there is no wading across: with no way round over land, they stay where they are
   if (!p && pitOn() && Math.hypot(tx - u.x, ty - u.y) > 1.2){u.path = null; u.dest = null; return;}
-  u.path = p ? p.map(i => [i % N, i / N | 0]) : [];
+  u.path = p ? wayPts(p, u.x, u.y) : [];
   u.dest = [tx, ty];
 }
 function step(u, sp, dt){
@@ -4679,7 +4695,7 @@ function wed(w, m){
   const a = from ? doorOf(from) : null, b2 = nh ? doorOf(nh) : null;
   if (a && b2 && from !== nh){
     const path = findPath(idx(Math.round(a.x), Math.round(a.y)), idx(Math.round(b2.x), Math.round(b2.y)));
-    if (path && path.length > 1 && path.length < 36){WEDS.push({w:w.id, m:m.id, pts:[[a.x, a.y], ...path.map(i => [i % N, i / N | 0]), [b2.x, b2.y]], s:0, wait:0, seed:w.id * 3 + m.id, n:3}); WED_HIDE.add(w.id); WED_HIDE.add(m.id);}
+    if (path && path.length > 1 && path.length < 36){WEDS.push({w:w.id, m:m.id, pts:[[a.x, a.y], ...path.map(wayPt), [b2.x, b2.y]], s:0, wait:0, seed:w.id * 3 + m.id, n:3}); WED_HIDE.add(w.id); WED_HIDE.add(m.id);}
   }
 }
 function wedTick(dt){
@@ -4728,7 +4744,7 @@ function funeral(u){
   const h = homeOf(u), d = h ? doorOf(h) : null, from = walk(tileOf(u)) ? [u.x, u.y] : d ? [d.x, d.y] : null;
   const path = from ? findPath(idx(Math.round(from[0]), Math.round(from[1])), c) : null;
   if (!path || path.length > 40){const g = S.graves[S.graves.length - 1]; g.p = 0; dirty.stat = true; note(`${u.nm} is laid to rest`, undefined, c); return;}
-  const pts = [from, ...path.map(i => [i % N, i / N | 0])];
+  const pts = [from, ...path.map(wayPt)];
   PROCS.push({id:u.id, nm:u.nm, pts, s:0, wait:0, n:Math.min(5, 2 + kin.length), seed:u.id});
   if (kin.length && !(S.boons || []).some(bn => bn.why === 'mourning')) boon(-.5, 1, 'mourning');
   note(`${u.nm} is carried to the burial ground${kin.length ? ', with ' + kin.slice(0, 2).map(v => v.nm).join(' and ') + ' following' : ''}`, undefined, tileOf(u));
@@ -5484,8 +5500,8 @@ function assemblyMonthly(){
     } else A.warn[g] = 0;
   }
   if (lawOn('feasts') && Math.floor(S.month) % 6 === 0 && !S.festival) festival(true);
-  if (lawOn('watch')) S.res.coins -= 15;
-  if (lawOn('pay')) S.res.coins -= S.units.filter(u => u.kind === 'h' && !u.hero && !u.hh).length;
+  if (lawOn('watch')) S.res.coins = Math.max(0, S.res.coins - 15);
+  if (lawOn('pay')) S.res.coins = Math.max(0, S.res.coins - S.units.filter(u => u.kind === 'h' && !u.hero && !u.hh).length);
   if (A.law && A.lawUntil <= S.month){note(`The ${asp('city') ? 'season' : 'year'} of the ${LAWS[A.law].n} is over. The Assembly will meet again ${asp('city') ? 'next season' : 'in summer'}`); A.last = A.law; A.law = null; dirty.panel = true;}
   // once a year, in high summer, the citizens meet on the hill to vote; under Zeus his decree is the only law
   if (S.patron !== 'zeus' && !S.event && S.month >= A.next && S.month >= 6 && Object.keys(GROUPS).reduce((n, g) => n + groupSize(g), 0) < 6) A.next = S.month + 3; // too few citizens yet for an assembly
@@ -6989,11 +7005,13 @@ function sampleH(x, y){
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 const BRIDGES = new Map(); // river tiles a road crosses, and the height of the deck
+const spanOff = (sp, s) => {const u = Math.max(0, Math.min(1, s / (sp.tiles.length + 1))); return sp.oA + (sp.oB - sp.oA) * u;}; // a crossing may run a little aslant
 const spanH = (sp, s) => {
   // height along a crossing, s in tiles from the centre of its first bank
   const L = sp.tiles.length + 1; s = Math.max(0, Math.min(L, s));
   const k = Math.floor(s), f = s - k, h = j => j <= 0 ? sp.hA : j >= L ? sp.hB : sp.d[j - 1];
-  return h(k) + (h(k + 1) - h(k)) * f;
+  const u = s / L;
+  return h(k) + (h(k + 1) - h(k)) * f + (sp.hump || 0) * 4 * u * (1 - u);
 };
 const spanS = (sp, x, y) => sp.dx ? x - sp.a % N : y - (sp.a / N | 0);
 const topAt = (x, y) => {
@@ -7004,7 +7022,7 @@ const topAt = (x, y) => {
     const ap = APPROACH.get(k);
     if (ap) for (let q = 0; q < ap.length; q += 2) if ((x - rx) * ap[q] + (y - ry) * ap[q + 1] > 0){
       const j = k + ap[q] + ap[q + 1] * N, sp2 = CROSS.get(j);
-      if (sp2 && Math.abs((x - rx) * ap[q + 1] + (y - ry) * ap[q]) < .3) return Math.max(sampleH(x, y), spanH(sp2, spanS(sp2, x, y)));
+      if (sp2 && Math.abs((sp2.dx ? y - ry : x - rx) - spanOff(sp2, spanS(sp2, x, y))) < .3) return Math.max(sampleH(x, y), spanH(sp2, spanS(sp2, x, y)));
     }
   }
   if (rx >= 0 && ry >= 0 && rx < N && ry < N && seaOwned(ry * N + rx)) return WATER_Y + .06; // on the boards, or in a boat
@@ -7183,12 +7201,24 @@ function buildTerrain(){
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3));
   PAINT.whole = true; PAINT.row = -1; PAINT.tiles = PAINT.stat = true;
   terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, map:TX.grain}));
-  terrain.material.userData.noAO = true; terrain.material.customProgramCacheKey = () => 'terrain2';
+  terrain.material.userData.noAO = true; terrain.material.customProgramCacheKey = () => 'terrain3';
   // the ground is painted by where it lies: trodden earth and turf on the flat, bare layered rock where it is steep
   terrain.material.onBeforeCompile = sh => {
-    sh.uniforms.uRock = {value:TX.rock};
+    sh.uniforms.uRock = {value:TX.rock}; Object.assign(sh.uniforms, WAYU);
     sh.vertexShader = 'varying vec3 vTW, vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTW = (modelMatrix * vec4(transformed, 1.)).xyz; vTN = normal;');
-    sh.fragmentShader = 'varying vec3 vTW, vTN; uniform sampler2D uRock;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+    sh.fragmentShader = 'varying vec3 vTW, vTN; uniform sampler2D uRock, uPath; uniform float uPathOn, uPathN; uniform vec3 uP0, uP1, uP2;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  if (uPathOn > .5){
+    // the ways: worn into the ground with ragged edges, the grass creeping in between the ruts
+    vec4 way = texture2D(uPath, vTW.xz / uPathN + .5);
+    if (way.r > .02){
+      float rag = texture2D(map, vTW.xz * .9 + .13).g, made = way.g * 2.;
+      float on = smoothstep(.34, .74, way.r + (rag - .93) * mix(1.9, .8, min(1., made)));
+      vec3 dirt = made < 1. ? mix(uP0, uP1, made) : mix(uP1, uP2, made - 1.);
+      dirt *= .9 + .1 * smoothstep(.6, 1., way.r); dirt *= 1. - .2 * way.b;
+      diffuseColor.rgb = mix(diffuseColor.rgb, dirt * vSoil, on * .92);
+    }
+  }`).replace('#include <map_fragment>', `
+  vec3 vSoil = vec3(1.);
   {
     vec3 tn = normalize(vTN), w = abs(tn); vec2 gp = vTW.xz;
     vec3 soil = texture2D(map, vec2(gp.x, -gp.y) / 3.).rgb;
@@ -7199,7 +7229,7 @@ function buildTerrain(){
       face = clamp((face - 1.) * 1.35 + 1.04, .3, 1.7);
       soil = mix(soil, face, steep * .92);
     }
-    diffuseColor.rgb *= soil;
+    vSoil = soil; diffuseColor.rgb *= soil;
   }`);
     nyxHook(sh);
   };
@@ -7263,16 +7293,99 @@ function unstick(u){
 }
 // dirt roads from every finished building back to the oikos, and the yards around buildings
 let roads = new Set(), deco = new Map(), MON_T = new Set();
-function computeLayout(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){BEACH_SIG = sg; reshapeTerrain();}}}
+// where the path runs on each square: it wanders, rounds its corners, keeps off the edge of a drop, and meets each bridge head on
+let RPX = new Float32Array(0), RPY = new Float32Array(0);
+const wayPt = i => RPX.length === N * N ? [i % N + RPX[i], (i / N | 0) + RPY[i]] : [i % N, i / N | 0];
+const bridgeOK = (i, j) => {const ax = Math.abs(j - i) === 1 ? 1 : 2; return (!CAX[i] || CAX[i] === ax) && (!CAX[j] || CAX[j] === ax);}; // onto and off a bridge only at its ends
+function wayLinks(i){
+  const out = [], x = i % N, y = i / N | 0;
+  for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (!(roads.has(j) || occ[j] >= 0 || CROSS.has(j) && CROSS.get(j).road)) continue; if (S.ter[j] === 3 && !CROSS.has(j)) continue; if (!bridgeOK(i, j)) continue; out.push([dx, dy, j]);}
+  // beside a building the path passes by; it turns in only where it ends, or at the door
+  const rd = out.filter(l => occ[l[2]] < 0);
+  return rd.length >= 2 ? out.filter(l => occ[l[2]] < 0 || hash(l[2] * 3 + i, 2320) < .45) : out;
+}
+function bendWays(){
+  if (RPX.length !== N * N){RPX = new Float32Array(N * N); RPY = new Float32Array(N * N);} else {RPX.fill(0); RPY.fill(0);}
+  const sd = (S.seed || 1) % 983, cl = (v, m) => Math.max(-m, Math.min(m, v));
+  for (const i of roads){
+    if (S.ter[i] === 3) continue;
+    const x = i % N, y = i / N | 0, L = wayLinks(i).filter(l => occ[l[2]] < 0);
+    let wx2 = (snoise(x * .55 + 3, y * .55, sd + 5) - .5) * .85, wy2 = (snoise(x * .55, y * .55 + 9, sd + 47) - .5) * .85;
+    if (L.length === 2){
+      const sx = L[0][0] + L[1][0], sy = L[0][1] + L[1][1];
+      if (sx || sy){wx2 = wx2 * .35 + sx * .2; wy2 = wy2 * .35 + sy * .2;} // a corner is cut
+      else if (L[0][0]) wx2 *= .3; else wy2 *= .3;
+    } else if (L.length > 2){wx2 *= .4; wy2 *= .4;}
+    for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (Math.abs(top(j) - top(i)) > .1 || occ[j] >= 0){if (dx) wx2 = dx > 0 ? Math.min(wx2, .07) : Math.max(wx2, -.07); else wy2 = dy > 0 ? Math.min(wy2, .07) : Math.max(wy2, -.07);}}
+    RPX[i] = cl(wx2, .27); RPY[i] = cl(wy2, .27);
+  }
+  for (const sp of SPANS){
+    const P = sp.dx ? RPY : RPX, end = (e, k) => e >= 0 && S.ter[e] < 2 ? roads.has(e) ? P[e] : (hash(sp.tiles[0], 2330 + k) - .5) * .4 : 0;
+    sp.oA = cl(end(sp.a, 0), .26); sp.oB = cl(end(sp.b, 1), .26);
+    // the bank itself is met square on
+    for (const e of [sp.a, sp.b]) if (e >= 0 && roads.has(e) && S.ter[e] < 2){const Q = sp.dx ? RPX : RPY; Q[e] = cl(Q[e], .1);}
+    sp.tiles.forEach((t, k) => {P[t] = spanOff(sp, k + 1);});
+  }
+}
+// the curves over one square, each [start, bend, end], in map squares
+function wayCurves(i){
+  const P = wayPt(i), L = wayLinks(i), M = L.map(([dx, dy, j]) => {
+    if (occ[j] >= 0) return [i % N + dx * .6 + (dx ? 0 : RPX[i] * .5), (i / N | 0) + dy * .6 + (dy ? 0 : RPY[i] * .5)];
+    const Q = wayPt(j); return [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
+  });
+  if (!M.length) return [[P, P, P]];
+  if (M.length === 1) return [[M[0], [(M[0][0] + P[0]) / 2, (M[0][1] + P[1]) / 2], P]];
+  const out = []; for (let a = 0; a < M.length; a++) for (let b = a + 1; b < M.length; b++) if (M.length < 4 || (a + b) % 2) out.push([M[a], P, M[b]]);
+  return out;
+}
+const curveAt = ([a, p, b], t) => {const u = 1 - t; return [a[0] * u * u + 2 * p[0] * u * t + b[0] * t * t, a[1] * u * u + 2 * p[1] * u * t + b[1] * t * t, 2 * (u * (p[0] - a[0]) + t * (b[0] - p[0])), 2 * (u * (p[1] - a[1]) + t * (b[1] - p[1]))];};
+// the ways are painted into a picture laid over the land: red how trodden, green how well made, blue the ruts of carts
+const WAYU = {uPath:{value:null}, uPathOn:{value:0}, uPathN:{value:1}, uP0:{value:new THREE.Color()}, uP1:{value:new THREE.Color()}, uP2:{value:new THREE.Color()}};
+function paintWays(){
+  if (TART || pitOn()){WAYU.uPathOn.value = 0; paintWays.key = ''; return;}
+  let key = N + '/' + WAYS.key + '/' + SPANS.length; const gr = new Map();
+  for (const i of roads){const R = S.regions[S.reg[i]]; const g = Math.max(roadsOn() && S.p5 ? roadGrade(i) : 0, R && R.tier ? R.tier === 2 ? 2 : 1 : 0); gr.set(i, g); key += g;}
+  const cart = new Set(); for (const r of HAULR.values()) if (r.path) for (const t of r.path) cart.add(t);
+  key += '/' + cart.size;
+  WAYU.uPathOn.value = 1; WAYU.uPathN.value = N;
+  if (paintWays.key === key) return;
+  paintWays.key = key;
+  const q = 10, W = N * q; let c = paintWays.c;
+  if (!c || c.width !== W){
+    c = paintWays.c = document.createElement('canvas'); c.width = c.height = W; if (WAYU.uPath.value) WAYU.uPath.value.dispose();
+    const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; WAYU.uPath.value = t;
+  }
+  const g = c.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
+  g.globalCompositeOperation = 'lighten'; g.lineCap = g.lineJoin = 'round';
+  const X = v => (v + .5) * q;
+  for (const i of roads){
+    if (S.ter[i] === 3) continue;
+    const gg = gr.get(i), w = [.27, .34, .42][gg] * (.86 + hash(i, 2340) * .28), cs = wayCurves(i), G2 = gg * 127;
+    for (const [f, l] of [[2, 60], [1.6, 115], [1.25, 185], [.85, 255]]){
+      g.strokeStyle = `rgb(${l},${G2},0)`; g.lineWidth = w * f * q; g.beginPath();
+      for (const [a, p, b] of cs){g.moveTo(X(a[0]), X(a[1])); g.quadraticCurveTo(X(p[0]), X(p[1]), X(b[0]), X(b[1]));}
+      g.stroke();
+    }
+    if (cart.has(i) && gg < 2){
+      g.strokeStyle = 'rgb(0,0,190)'; g.lineWidth = .06 * q; g.beginPath();
+      for (const cv of cs) for (const s2 of [-1, 1]) for (let k = 0; k <= 5; k++){const [x, y, tx, ty] = curveAt(cv, k / 5), n = Math.hypot(tx, ty) || 1, a = X(x - ty / n * s2 * .075), b = X(y + tx / n * s2 * .075); k ? g.lineTo(a, b) : g.moveTo(a, b);}
+      g.stroke();
+    }
+  }
+  WAYU.uPath.value.needsUpdate = true;
+}
+function computeLayout(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); bendWays(); paintWays(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){BEACH_SIG = sg; reshapeTerrain();}}}
 // every river is crossed somewhere: a fallen trunk in the wild, and where people have settled a rope bridge,
 // then planks on posts, then stone; roads build their own. Nobody wades or jumps in.
 let CROSS = new Map(), CAX = new Uint8Array(0), APPROACH = new Map(), SPANS = [];
 function crossKind(r, road){
   const R = S.regions[S.reg[r]];
-  if (tech('masonry') || (R && (R.flour || 0) >= .5) || districtOf(S.reg[r]) === 'harbour') return 'stone';
+  // masons rebuild the bridges that see traffic, and some of the rest; a quiet one stays timber
+  if ((R && (R.flour || 0) >= .5) || districtOf(S.reg[r]) === 'harbour' || tech('masonry') && (!road || roadsOn() && S.p5 && roadGrade(r) > 0 || hash(r, 2310) < .45)) return 'stone';
   if (road || tech('axe') || (R && (R.tier || 0) >= 1)) return 'wood';
   return 'rope';
 }
+const CHOSEN = {key:'', list:[]};
 function computeCrossings(){
   CROSS = new Map(); APPROACH = new Map(); SPANS = []; BRIDGES.clear();
   if (CAX.length !== N * N) CAX = new Uint8Array(N * N); else CAX.fill(0);
@@ -7284,10 +7397,11 @@ function computeCrossings(){
   for (let i = 0; i < N * N; i++){if (!land(i)) continue; const x = i % N, y = i / N | 0; if (x + 1 < N && land(i + 1)) uni(i, i + 1); if (y + 1 < N && land(i + N)) uni(i, i + N);}
   const addSpan = (a, b, tiles, dx, dy, kind, road) => {
     const hA = land(a) ? top(a) : WATER_Y + .26, hB = b >= 0 && land(b) ? top(b) : WATER_Y + .26, L = tiles.length + 1;
-    const sp = {a, b, tiles, dx, dy, kind, road, hA, hB, d:[]};
+    if (!road && kind === 'rope' && tiles.length === 1 && Math.abs(hA - hB) < .12 && Math.max(hA, hB) < WATER_Y + .42 && hash(tiles[0], 2311) < .5) kind = 'stones'; // a brook between low banks: a few flat stones will do
+    const sp = {a, b, tiles, dx, dy, kind, road, hA, hB, d:[], oA:0, oB:0, hump:kind === 'stone' ? .07 + .05 * Math.min(2, tiles.length - 1) : kind === 'wood' ? .035 : 0};
     tiles.forEach((t, k) => {
       const u = (k + 1) / L, sag = kind === 'rope' ? .07 * Math.min(2, tiles.length) * 4 * u * (1 - u) : 0;
-      const d = Math.max(WATER_Y + .12, hA + (hB - hA) * u - sag);
+      const d = kind === 'stones' ? WATER_Y + .07 : Math.max(WATER_Y + .12, hA + (hB - hA) * u - sag);
       sp.d.push(d); BRIDGES.set(t, d); CAX[t] = dx ? 1 : 2; CROSS.set(t, sp);
     });
     for (const [e, sx, sy] of [[a, dx, dy], [b, -dx, -dy]]) if (e >= 0 && land(e)){const l = APPROACH.get(e) || []; l.push(sx, sy); APPROACH.set(e, l);}
@@ -7297,19 +7411,14 @@ function computeCrossings(){
     SPANS.push(sp);
   };
   // the roads' own bridges first
-  const done = new Set();
-  for (let i = 0; i < N * N; i++){
-    if (!riv(i) || !roads.has(i) || occ[i] >= 0 || done.has(i)) continue;
-    const x = i % N, y = i / N | 0;
-    const way = (dx, dy) => {const a = x + dx, c = y + dy; if (!inb(a, c)) return 0; const j = idx(a, c); return roads.has(j) || occ[j] >= 0 ? 2 : S.ter[j] < 2 ? 1 : S.ter[j] === 3 ? .5 : 0;};
-    const ax = way(1, 0) + way(-1, 0), ay = way(0, 1) + way(0, -1);
-    const [dx, dy] = ax > ay || (ax === ay && hash(i, 500) > .5) ? [1, 0] : [0, 1];
-    let s0 = i; while (inb(s0 % N - dx, (s0 / N | 0) - dy) && riv(s0 - dx - dy * N) && roads.has(s0 - dx - dy * N) && !done.has(s0 - dx - dy * N)) s0 -= dx + dy * N;
-    const tiles = []; let t = s0; while (t >= 0 && riv(t) && roads.has(t) && !done.has(t) && tiles.length < 4){tiles.push(t); done.add(t); const nx = t % N + dx, ny = (t / N | 0) + dy; t = inb(nx, ny) ? idx(nx, ny) : -1;}
-    const ax0 = s0 % N - dx, ay0 = (s0 / N | 0) - dy;
-    addSpan(inb(ax0, ay0) ? idx(ax0, ay0) : -1, t, tiles, dx, dy, crossKind(i, true) === 'stone' ? 'stone' : 'wood', true);
-  }
-  // then footbridges and fallen trunks, so that every piece of land can reach every other
+  for (const q of WAYS.spans) if (q.tiles.every(t => roads.has(t) && !CROSS.has(t))) addSpan(q.a, q.b, q.tiles, q.dx, q.dy, crossKind(q.tiles[0], true) === 'stone' ? 'stone' : 'wood', true);
+  // the rest are chosen once, and remembered until the land or the town changes
+  const ck = WAYS.key + '/' + [...MON_T].join();
+  const kindOf = c => c.own ? crossKind(c.tiles[0], false) : c.tiles.length <= 2 ? 'log' : 'rope';
+  if (CHOSEN.key === ck){for (const c of CHOSEN.list) addSpan(c.a, c.b, c.tiles, c.dx, c.dy, kindOf(c), false); return;}
+  CHOSEN.key = ck; CHOSEN.list = [];
+  const pick = c => {addSpan(c.a, c.b, c.tiles, c.dx, c.dy, kindOf(c), false); CHOSEN.list.push(c);};
+  // footbridges and fallen trunks, so that every piece of land can reach every other
   const dist = new Int32Array(N * N).fill(99), q = [];
   for (let i = 0; i < N * N; i++) if (occ[i] >= 0 || roads.has(i)){dist[i] = 0; q.push(i);}
   for (let h = 0; h < q.length; h++){const i = q[h], x = i % N, y = i / N | 0; for (const [dx, dy] of D4){if (!inb(x + dx, y + dy)) continue; const j = idx(x + dx, y + dy); if (dist[j] > dist[i] + 1){dist[j] = dist[i] + 1; q.push(j);}}}
@@ -7330,11 +7439,10 @@ function computeCrossings(){
     }
   }
   cand.sort((p, q2) => p.sc - q2.sc);
-  const kindOf = c => c.own ? crossKind(c.tiles[0], false) : c.tiles.length <= 2 ? 'log' : 'rope';
-  const taken = [];
+  const taken = WAYS.spans.map(q => q.tiles[0]); // the roads' own bridges count too: no footbridge beside them
   for (const c of cand){
     if (c.tiles.some(t => CROSS.has(t)) || find(c.a) === find(c.b)) continue;
-    addSpan(c.a, c.b, c.tiles, c.dx, c.dy, kindOf(c), false); taken.push(c.tiles[0]);
+    pick(c); taken.push(c.tiles[0]);
   }
   // near the settlements, a second bridge where the way round to the one already there is long
   const gdist = (from, to) => {
@@ -7350,45 +7458,174 @@ function computeCrossings(){
     if (tries > 160) break;
     if (c.tiles.some(t => CROSS.has(t))) continue;
     const near = c.own && Math.min(dist[c.a], dist[c.b]) <= 4;
-    if (taken.some(t => Math.max(Math.abs(t % N - c.tiles[0] % N), Math.abs((t / N | 0) - (c.tiles[0] / N | 0))) < (near ? 3 : 5))) continue;
+    if (taken.some(t => Math.max(Math.abs(t % N - c.tiles[0] % N), Math.abs((t / N | 0) - (c.tiles[0] / N | 0))) < (near ? 4 : 6))) continue;
     tries++;
-    if (gdist(c.a, c.b) >= (near ? 4 : 7)){addSpan(c.a, c.b, c.tiles, c.dx, c.dy, kindOf(c), false); taken.push(c.tiles[0]);}
+    if (gdist(c.a, c.b) >= (near ? 6 : 9) + (c.tiles.length - 1) * 4){pick(c); taken.push(c.tiles[0]);}
   }
+  // and no part of your own land, nor of the wild land bordering it, is left a long walk from the hearth when it lies close by: the ground worst off
+  // gets the crossing that helps it most, and so on until every corner has a fair way to it
+  const o = oikos(); if (!o || pitOn()) return;
+  const flood = from => {
+    const dd = new Int16Array(N * N).fill(-1), qq = [from]; dd[from] = 0;
+    for (let h = 0; h < qq.length; h++){const i = qq[h], x = i % N, y = i / N | 0;
+      for (const [dx, dy] of D4){if (!inb(x + dx, y + dy)) continue; const j = idx(x + dx, y + dy), ax = dx ? 1 : 2; if (dd[j] >= 0 || !(land(j) || CAX[j] === ax) || CAX[i] && CAX[i] !== ax) continue; dd[j] = dd[i] + 1; qq.push(j);}}
+    return dd;
+  };
+  const hold = new Set(), edge = new Set();
+  for (let i = 0; i < N * N; i++) if (owned(i)) hold.add(S.reg[i]);
+  for (let i = 0; i < N * N; i++) if (hold.has(S.reg[i])) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [3, 0], [-3, 0], [0, 3], [0, -3]]){const a = i % N + dx, c = (i / N | 0) + dy; if (inb(a, c) && S.reg[idx(a, c)] >= 0) edge.add(S.reg[idx(a, c)]);}
+  const mine = cand.filter(c => edge.has(S.reg[c.a]) || edge.has(S.reg[c.b]));
+  // first from the hearth, over all of it; then from the outlying neighbourhoods, over what lies just across the water from them
+  const hubs = [[o.x, o.y]], bl = S.blds.filter(b => b.prog >= 1 && S.ter[idx(b.x, b.y)] < 2);
+  while (hubs.length < 6){let far = null, fd = 5; for (const b of bl){const d = Math.min(...hubs.map(h => Math.abs(h[0] - b.x) + Math.abs(h[1] - b.y))); if (d > fd){fd = d; far = b;}} if (!far) break; hubs.push([far.x, far.y]);}
+  if (mine.length) hubs.forEach(([hx, hy], hub) => {
+  const home = idx(hx, hy), given = new Set();
+  for (let round = 0; round < (hub ? 3 : 14); round++){
+    const D = flood(home); let worst = -1, wv = 0;
+    for (let i = 0; i < N * N; i++){
+      if (!land(i) || !edge.has(S.reg[i]) || D[i] < 0 || given.has(i)) continue;
+      const near = Math.abs(i % N - hx) + Math.abs((i / N | 0) - hy); if (hub && near > 9) continue;
+      const v = hub ? D[i] - near * 1.9 - 5 : owned(i) ? D[i] - near * 1.3 - 4 : (D[i] - near * 1.45 - 6) * .8; if (v > wv){wv = v; worst = i;}
+    }
+    if (worst < 0) break;
+    const E = flood(worst); let best = null, bv = D[worst] - 5; // it has to save a real stretch of the way
+    for (const c of mine){
+      if (c.tiles.some(t => CROSS.has(t)) || D[c.a] < 0 || D[c.b] < 0) continue;
+      let by = 9; for (const sp of SPANS) for (const t of sp.tiles) for (const u of c.tiles) by = Math.min(by, Math.max(Math.abs(t % N - u % N), Math.abs((t / N | 0) - (u / N | 0))));
+      if (by < 2) continue;
+      const L = c.tiles.length + 1, v = Math.min(D[c.a] + L + E[c.b], D[c.b] + L + E[c.a]) + c.sc * .35 + (c.tiles.length - 1) * 2 + (by < 4 ? 3 : 0);
+      if (v < bv){bv = v; best = c;}
+    }
+    if (best) pick(best);
+    else for (let i = 0; i < N * N; i++) if (E[i] >= 0 && E[i] <= 3) given.add(i); // nothing helps here: look elsewhere
+  }
+  });
+  // two banks of your land that face each other over a narrow water are joined, unless the way round is short. A bridge
+  // that carries on from one already there, straight over a spit or an islet, is liked best
+  const tip = i => D4.reduce((n, [dx, dy]) => n + (inb(i % N + dx, (i / N | 0) + dy) && land(i + dy * N + dx) ? 1 : 0), 0) < 2; // the bare point of a spit is no place for one
+  const face = cand.filter(c => c.tiles.length <= 2 && owned(c.a) && owned(c.b) && !tip(c.a) && !tip(c.b));
+  for (let round = 0; round < 12; round++){
+    let best = null, bv = 0;
+    for (const c of face){
+      if (c.tiles.some(t => CROSS.has(t))) continue;
+      let by = 9, on = 0; // side by side they need room between them; round a corner they may stand closer
+      for (const sp of SPANS){
+        const side = sp.dx === c.dx && sp.dy === c.dy ? 0 : 1;
+        for (const t of sp.tiles) for (const u of c.tiles) by = Math.min(by, side + Math.max(Math.abs(t % N - u % N), Math.abs((t / N | 0) - (u / N | 0))));
+        if (sp.dx === c.dx && sp.dy === c.dy && (sp.a === c.b || sp.b === c.a)) on = 1;
+      }
+      if (by < 2 || by < 3 && !on) continue;
+      const g = Math.min(15, gdist(c.a, c.b)); if (g < 6 + c.tiles.length * 2) continue;
+      const v = 20 + g - c.sc * .5 - c.tiles.length * 2 + on * 3; if (v > bv){bv = v; best = c;}
+    }
+    if (!best) break;
+    pick(best);
+  }
+}
+// ---------- how the ways are laid ----------
+// Each building looks for the easiest way to the hearth, as people would: round a slope rather than over it, off the wet
+// river bank, wandering a little with the ground, and falling in with a way already trodden when that is no great detour.
+// A river is crossed where it is narrow and its banks are level, and one good bridge is shared rather than built twice.
+const WAYS = {key:'', roads:new Set(), spans:[]};
+const PLAN = {n:0, g:null, pv:null, st:null, sp:null, stamp:0};
+function layRoads(o, okT){
+  // nothing that matters has changed: keep the ways as they are
+  let h1 = 7, h2 = 13;
+  for (let i = 0; i < N * N; i++){const v = (occ[i] + 2) * 31 + S.ter[i] * 7 + (S.rock[i] > 0 ? 3 : 0) + (okT(i) ? 1 : 0); h1 = Math.imul(h1 ^ v, 16777619); h2 = Math.imul(h2 + v + i, 2246822519) ^ h2 >>> 13;}
+  for (const b of S.blds) h1 = Math.imul(h1 ^ (b.id * 2 + (b.prog >= 1 ? 1 : 0)), 16777619);
+  const key = N + '/' + S.seed + '/' + h1 + '/' + h2;
+  if (WAYS.key === key){roads = WAYS.roads; return;}
+  const n = N * N, sd = (S.seed || 1) % 991, spans = [], net = new Map();
+  if (PLAN.n !== n){PLAN.n = n; PLAN.g = new Float32Array(n); PLAN.pv = new Int32Array(n); PLAN.st = new Int32Array(n); PLAN.sp = new Array(n); PLAN.stamp = 0;}
+  const {g, pv, st, sp} = PLAN, ox = o.x, oy = o.y;
+  const ease = new Float32Array(n).fill(-1);
+  const ground = j => {
+    if (ease[j] >= 0) return ease[j];
+    const x = j % N, y = j / N | 0;
+    let c = 1 + snoise(x * .3, y * .3, sd + 71) * 1.3 + hash(j, 2301) * .25 + (S.ter[j] === 1 ? .55 : 0);
+    for (const [dx, dy] of D4) if (inb(x + dx, y + dy) && S.ter[idx(x + dx, y + dy)] >= 2){c += .35; break;}
+    return ease[j] = c;
+  };
+  // the easiest way from one building: to the ways already there, or straight to a given goal
+  const plan = (own, from, goal, maxC) => {
+    const stamp = ++PLAN.stamp, heap = [], hk = [];
+    const push = (i, k) => {let c = heap.length; heap.push(i); hk.push(k); while (c > 0){const q = c - 1 >> 1; if (hk[q] <= k) break; heap[c] = heap[q]; hk[c] = hk[q]; c = q;} heap[c] = i; hk[c] = k;};
+    const pop = () => {const i = heap[0], li = heap.pop(), lk = hk.pop(), m = heap.length; if (m){let c = 0; for (;;){let q = c * 2 + 1; if (q >= m) break; if (q + 1 < m && hk[q + 1] < hk[q]) q++; if (hk[q] >= lk) break; heap[c] = heap[q]; hk[c] = hk[q]; c = q;} heap[c] = li; hk[c] = lk;} return i;};
+    const fx = from % N, fy = from / N | 0, lx = ox - fx, ly = oy - fy, ll = Math.hypot(lx, ly) || 1;
+    let best = maxC, hit = -1, hitP = -1, hitS = null;
+    const reach = (j, i, c, span) => {
+      const isGoal = goal ? goal.has(j) : net.has(j) && S.ter[j] !== 3;
+      if (isGoal){const t = c + (goal ? 0 : net.get(j) * .28); if (t < best){best = t; hit = j; hitP = i; hitS = span;} return;}
+      if (!okT(j) || S.ter[j] === 3 || S.rock[j] > 0 || (occ[j] >= 0 && occ[j] !== own)) return;
+      if (st[j] === stamp && g[j] <= c) return;
+      st[j] = stamp; g[j] = c; pv[j] = i; sp[j] = span; push(j, c);
+    };
+    st[from] = stamp; g[from] = 0; pv[from] = -1; sp[from] = null; push(from, 0);
+    const done = new Set();
+    while (heap.length){
+      const i = pop(); if (done.has(i)) continue; done.add(i);
+      const gi = g[i]; if (gi >= best) break;
+      const x = i % N, y = i / N | 0;
+      for (const [dx, dy] of D4){
+        const a = x + dx, c = y + dy; if (!inb(a, c)) continue;
+        const j = idx(a, c);
+        if (S.ter[j] === 3){
+          if (goal) continue;
+          // a bridge, bank to bank: dear, dearer when long, on uneven banks, or hard by another
+          const tiles = [j]; let bx = a + dx, by = c + dy;
+          while (inb(bx, by) && S.ter[idx(bx, by)] === 3 && tiles.length < 5){tiles.push(idx(bx, by)); bx += dx; by += dy;}
+          if (tiles.length > 4 || !inb(bx, by)) continue;
+          const b = idx(bx, by); if (S.ter[b] > 1) continue;
+          if (tiles.some(t => net.has(t))) continue;
+          let near = 0; for (let q = -3; q <= 3; q++) if (q) for (const t of tiles){const nx = t % N + dy * q, ny = (t / N | 0) + dx * q; if (inb(nx, ny) && net.has(idx(nx, ny)) && S.ter[idx(nx, ny)] === 3){near = 4; break;}}
+          reach(b, i, gi + 3.4 + tiles.length * 1.7 + (tiles.length > 3 ? 8 : 0) + Math.abs(top(i) - top(b)) * 5 + near + (occ[i] >= 0 ? 2 : 0) + (net.has(b) && occ[b] >= 0 ? 2.5 : 0) + hash(j, 2302) * .8, {a:i, b, tiles, dx, dy});
+          continue;
+        }
+        const old = goal && roads.has(j) ? .4 : occ[j] === own ? .15 : ground(j);
+        const off = Math.abs((a - fx) * ly - (c - fy) * lx) / ll;
+        reach(j, i, gi + old + Math.abs(top(j) - top(i)) * 7 + (goal ? 0 : Math.min(1, off * .07)), null);
+      }
+    }
+    if (hit < 0) return null;
+    const way = []; let i = hitP; if (hitS) way.push({span:hitS});
+    for (; i >= 0; i = pv[i]){if (i !== from && occ[i] !== own) way.push({t:i}); if (sp[i]) way.push({span:sp[i]});}
+    return {way, hit, cost:best};
+  };
+  roads = new Set();
+  for (const t of tilesOf(o)) net.set(t, 0);
+  const list = S.blds.filter(b => b !== o && b.prog >= 1).sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy) || a.id - b.id);
+  const lay = r => {
+    let d = net.get(r.hit) || 0;
+    for (const w of r.way){
+      if (w.t !== undefined){d++; roads.add(w.t); if (!net.has(w.t)) net.set(w.t, d);}
+      else {const q = w.span; spans.push(q.dx < 0 || q.dy < 0 ? {a:q.b, b:q.a, tiles:q.tiles.slice().reverse(), dx:-q.dx || 0, dy:-q.dy || 0} : q); for (const t of q.tiles){d++; roads.add(t); net.set(t, d);}}
+    }
+    return d;
+  };
+  for (const b of list){
+    const r = plan(b.id, idx(b.x, b.y), null, 1e9), d = r ? lay(r) : 0;
+    for (const t of tilesOf(b)) if (!net.has(t)) net.set(t, d + 1);
+  }
+  // where neighbours would have to walk a long way round to each other, feet wear a short cut
+  let cuts = Math.min(8, Math.floor(list.length / 5));
+  for (const b of list){
+    if (cuts <= 0) break;
+    const dist = new Map([[idx(b.x, b.y), 0]]), q = [idx(b.x, b.y)];
+    for (let h = 0; h < q.length; h++){const i = q[h], d = dist.get(i); if (d > 22) break; for (const [dx, dy] of D4){const a = i % N + dx, c = (i / N | 0) + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (dist.has(j) || !(roads.has(j) || occ[j] >= 0)) continue; dist.set(j, d + 1); q.push(j);}}
+    let to = null, bw = 0;
+    for (const c of list){if (c.id <= b.id) continue; const d = Math.abs(c.x - b.x) + Math.abs(c.y - b.y); if (d < 3 || d > 7) continue; const w = Math.min(40, dist.get(idx(c.x, c.y)) ?? 40); if (w > d * 2.2 + 3 && w - d > bw){bw = w - d; to = c;}}
+    if (!to) continue;
+    const d = Math.abs(to.x - b.x) + Math.abs(to.y - b.y), r = plan(b.id, idx(b.x, b.y), new Set(tilesOf(to)), d * 2.3 + 3);
+    if (r){for (const w of r.way) if (w.t !== undefined) roads.add(w.t); cuts--;}
+  }
+  WAYS.key = key; WAYS.roads = roads; WAYS.spans = spans;
 }
 function computeLayout0(){
   roads = new Set(); deco = new Map(); cropMemo = new Map();
   const o = oikos(); if (!o) return;
   if (S.cem != null && cemOK(S.cem)) deco.set(S.cem, 'cemetery');
   const okT = i => {const r = S.reg[i]; return r >= 0 && S.regions[r].owned && S.ter[i] !== 2 && !(S.lava && scarSet().has(i));};
-  const hub = new Set([idx(o.x, o.y)]);
-  const list = S.blds.filter(b => b !== o && b.prog >= 1).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
-  // a road keeps to dry land where it can; only when a river is in the way does it cross, and a bridge goes up
-  const route = (start, wet) => {
-    const prev = new Map([[start, -1]]), q = [start];
-    let hit = -1;
-    for (let h = 0; h < q.length && hit < 0 && q.length < 3000; h++){
-      const i = q[h], x = i % N, y = i / N | 0;
-      for (const [dx, dy] of D4){
-        const a = x + dx, c = y + dy;
-        if (!inb(a, c)) continue;
-        const j = idx(a, c);
-        if (prev.has(j)) continue;
-        if (hub.has(j) || roads.has(j)){prev.set(j, i); hit = j; break;}
-        const river = wet && S.ter[j] === 3 && S.ter[i] !== 3 || wet && S.ter[j] === 3 && S.ter[i] === 3 && prev.get(i) >= 0 && S.ter[prev.get(i)] !== 3;
-        if (!(okT(j) || river) || occ[j] >= 0 || S.rock[j] > 0) continue;
-        prev.set(j, i); q.push(j);
-      }
-    }
-    return hit >= 0 ? [hit, prev] : null;
-  };
-  for (const b of list){
-    const start = idx(b.x, b.y);
-    const len = r => {if (!r) return 1e9; let n = 0; for (let i = r[1].get(r[0]); i !== start && i >= 0; i = r[1].get(i)) n++; return n;};
-    const dry = route(start, false), wet = route(start, true);
-    const r = !dry ? wet : wet && len(dry) > len(wet) + 5 ? wet : dry; // a long way round? build a bridge instead
-    if (r){const [hit, prev] = r; for (let i = prev.get(hit); i !== start && i >= 0; i = prev.get(i)) roads.add(i);}
-    hub.add(start);
-  }
+  layRoads(o, okT);
   for (const b of S.blds){
     const D = DECO[b.type];
     if (!D || b.prog < 1) continue;
@@ -7481,6 +7718,7 @@ function tileCol(i, sn, out){
   else if (S.patron === 'aphrodite' && S.ter[i] !== 1) out.lerp(LUSH[sn], .3);
   const b = occ[i] >= 0 ? bById(occ[i]) : null;
   if (b) out.copy(b.type === 'farm' ? FARM[sn] : PAVE);
+  else if (roads.has(i) && !TART){out.lerp(ROAD[sn], .3); if (R && R.tier) out.lerp(CC(R.tier === 2 ? '#cfc9bb' : '#d9cfb6'), .35);} // the trodden verge; the way itself is drawn over it
   else if (roads.has(i)){out.copy(ROAD[sn]); if (R && R.tier) out.lerp(CC(R.tier === 2 ? '#cfc9bb' : '#d9cfb6'), .7); if (S.p5 && roadsOn()){const g = roadGrade(i); if (g) out.lerp(CC(g === 2 ? '#d4ccbc' : '#c9bfa9'), g === 2 ? .55 : .35);}} // towns and cities pave their streets
   else if (deco.get(i) === 'farm'){const cs = CROP_SOIL[cropAt(i)]; if (cs && sn !== 3) out.copy(CC(cs)); else out.copy(FARM[sn]);}
   else if (deco.get(i) === 'plaza') out.copy(PAVE);
@@ -7543,6 +7781,7 @@ function paintTiles(from, upto){
   const sn = season(), list = [], ca = terrain.geometry.attributes.color;
   // each tile's colour is worked out once per repaint, not once for every vertex that touches it
   const gk = V + '/' + (S.seed || 1); if (GRAIN.key !== gk){GRAIN.key = gk; GRAIN.a = new Float64Array(V * V * 3).fill(NaN);}
+  WAYU.uP0.value.copy(ROAD[sn]).lerp(CC('#8f7350'), sn === 3 ? .34 : .5); WAYU.uP1.value.copy(CC(sn === 3 ? '#cdc7bb' : '#c2b496')); WAYU.uP2.value.copy(CC(sn === 3 ? '#d6d2ca' : '#cfc5b0'));
   const TC = paintTiles.tc && paintTiles.tc.length === N * N * 3 ? paintTiles.tc : (paintTiles.tc = new Float32Array(N * N * 3)), TD = paintTiles.td && paintTiles.td.length === N * N ? (from ? paintTiles.td : paintTiles.td.fill(0)) : (paintTiles.td = new Uint8Array(N * N));
   const RCC = paintTiles.rc && paintTiles.rc.length === N * N ? (from ? paintTiles.rc : paintTiles.rc.fill(0)) : (paintTiles.rc = new Uint8Array(N * N)), rcC = (x, y) => {if (x < 0 || y < 0 || x >= N || y >= N) return rockyCoast(x, y); const j = y * N + x; if (!RCC[j]) RCC[j] = rockyCoast(x, y) ? 2 : 1; return RCC[j] === 2;};
   for (let vy = from; vy < upto; vy++) for (let vx = 0; vx < V; vx++){
@@ -9082,13 +9321,12 @@ function stepFolk(dt){
     c.t += dt * .3;
     if (c.t >= 1){
       c.t = 0; const cur = c.to, cx = cur % N, cy = cur / N | 0;
-      const nb = D4.map(([dx, dy]) => inb(cx + dx, cy + dy) ? idx(cx + dx, cy + dy) : -1).filter(j => j >= 0 && roads.has(j)), fwd = nb.filter(j => j !== c.from);
+      const nb = D4.map(([dx, dy]) => inb(cx + dx, cy + dy) ? idx(cx + dx, cy + dy) : -1).filter(j => j >= 0 && roads.has(j) && bridgeOK(cur, j)), fwd = nb.filter(j => j !== c.from);
       c.from = cur; c.to = (fwd.length ? fwd : nb.length ? nb : [cur])[Math.random() * (fwd.length || nb.length || 1) | 0];
       if (Math.random() < .1) c.pause = 3 + Math.random() * 5;
       continue;
     }
-    const fx = c.from % N, fy = c.from / N | 0, tx = c.to % N, ty = c.to / N | 0;
-    const ox = (ty - fy) * -.16, oy = -(tx - fx) * -.16;
+    const [fx, fy] = wayPt(c.from), [tx, ty] = wayPt(c.to), ox = (ty - fy) * -.08, oy = -(tx - fx) * -.08;
     c.x = fx + (tx - fx) * c.t + ox; c.y = fy + (ty - fy) * c.t + oy;
     if (tx !== fx || ty !== fy) c.face = Math.atan2(tx - fx, ty - fy);
     c.moving = tx !== fx || ty !== fy;
@@ -9097,10 +9335,10 @@ function stepFolk(dt){
   for (const f of FOLK){
     if (f.pause > 0){f.pause -= dt; f.moving = false; continue;}
     f.t += dt * (f.kid ? .9 : .6);
-    const fx = f.from % N, fy = f.from / N | 0, tx = f.to % N, ty = f.to / N | 0;
+    const [fx, fy] = wayPt(f.from), [tx, ty] = wayPt(f.to);
     if (f.t >= 1){
       f.t = 0; const cur = f.to, cx = cur % N, cy = cur / N | 0;
-      const nb = D4.map(([dx, dy]) => inb(cx + dx, cy + dy) ? idx(cx + dx, cy + dy) : -1).filter(j => j >= 0 && nodes.has(j));
+      const nb = D4.map(([dx, dy]) => inb(cx + dx, cy + dy) ? idx(cx + dx, cy + dy) : -1).filter(j => j >= 0 && nodes.has(j) && bridgeOK(cur, j));
       const fwd = nb.filter(j => j !== f.from);
       f.from = cur; f.to = (fwd.length ? fwd : nb.length ? nb : [cur])[Math.random() * (fwd.length || nb.length || 1) | 0];
       if (MON_T.has(cur)) f.pause = 4 + Math.random() * 6; // a prayer, an offering, a while in the shade
@@ -10118,7 +10356,7 @@ function haulRoutes(){
   for (const s of stores) for (const t of tilesOf(s)) if (!dist.has(t)){dist.set(t, 0); par.set(t, -1); q.push(t);}
   for (let h = 0; h < q.length; h++){
     const i = q[h], x = i % N, y = i / N | 0;
-    for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (dist.has(j) || !(roads.has(j) || occ[j] >= 0)) continue; dist.set(j, dist.get(i) + 1); par.set(j, i); q.push(j);}
+    for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c); if (dist.has(j) || !(roads.has(j) || occ[j] >= 0) || !bridgeOK(i, j)) continue; dist.set(j, dist.get(i) + 1); par.set(j, i); q.push(j);}
   }
   for (const b of S.blds){
     if (!HAUL[b.type] || b.prog < 1 || B[b.type].sea) continue;
@@ -10179,8 +10417,7 @@ function stepCarts(dt){
       c.from = c.path[c.k]; c.k = nk; c.to = c.path[c.k];
       continue;
     }
-    const fx = c.from % N, fy = c.from / N | 0, tx = c.to % N, ty = c.to / N | 0;
-    const ox = (ty - fy) * -.16, oy = -(tx - fx) * -.16;
+    const [fx, fy] = wayPt(c.from), [tx, ty] = wayPt(c.to), ox = (ty - fy) * -.08, oy = -(tx - fx) * -.08;
     c.x = fx + (tx - fx) * c.t + ox; c.y = fy + (ty - fy) * c.t + oy;
     if (tx !== fx || ty !== fy) c.face = Math.atan2(tx - fx, ty - fy);
     c.moving = tx !== fx || ty !== fy;
@@ -10189,23 +10426,29 @@ function stepCarts(dt){
 }
 // how a road of each grade is laid
 function roadStones(add, i, x, y, X, Z, h, sn){
-  const g = S.p5 && roadsOn() ? roadGrade(i) : 0;
-  if (!g) return false;
-  const H = k => hash(i, 1700 + k), win = sn === 3;
+  const g = S.p5 && roadsOn() ? roadGrade(i) : 0, H = k => hash(i, 1700 + k), win = sn === 3, cs = wayCurves(i);
+  const spot = (k, side) => {const [a, b, tx, ty] = curveAt(cs[(H(k) * cs.length) | 0], .08 + H(k + 100) * .84), n = Math.hypot(tx, ty) || 1; return [wx(a - ty / n * side), wx(b + tx / n * side)];};
+  if (g === 0){
+    // a footpath: now and then a flat stone trodden into it, small ones kicked to its edge
+    for (let k = 0; k < 2; k++) if (H(k) < .6){const [a, b] = spot(k + 1, (H(5 + k) - .5) * .2); add('pave', a, h - .008, b, .1 + H(6 + k) * .05, .014, .08, H(9 + k) * 3, win ? '#d4cfc3' : '#bfb08c', (H(12 + k) - .5) * .06);}
+    for (let k = 0; k < 2; k++) if (H(20 + k) < .5){const [a, b] = spot(k + 22, (k ? 1 : -1) * (.2 + H(24 + k) * .06)); add('rock', a, h - .015, b, .06 + H(26 + k) * .04, .04, .05, H(28 + k) * 3, win ? '#cfcac0' : '#a89c84');}
+    return;
+  }
   if (g === 1){
     // gravel: a scatter of small pale stones
-    for (let k = 0; k < 7; k++) add('pave', X + (H(k) - .5) * .7, h - .008, Z + (H(10 + k) - .5) * .7, .05 + H(20 + k) * .04, .012, .04 + H(30 + k) * .03, H(40 + k) * 3, win ? '#dcd8cc' : ['#cfc6b2', '#bdb4a0', '#d8d0bc'][k % 3]);
-    return true;
+    for (let k = 0; k < 9; k++){const [a, b] = spot(30 + k, (H(40 + k) - .5) * .36); add('pave', a, h - .008, b, .05 + H(20 + k) * .04, .012, .04 + H(50 + k) * .03, H(60 + k) * 3, win ? '#dcd8cc' : ['#cfc6b2', '#bdb4a0', '#d8d0bc'][k % 3]);}
+    return;
   }
-  // paved: slabs from the middle out to every neighbour on the road, with a kerb along the open sides
-  const slab = (px, pz, sx, sz, k) => add('pave', px, h - .006, pz, sx, .016, sz, 0, win ? '#e0dcd2' : ['#d8d0be', '#cfc6b2', '#e0d8c6', '#c8bea8'][(H(k) * 4) | 0]);
-  slab(X - .1, Z - .1, .195, .195, 50); slab(X + .1, Z - .1, .195, .195, 51); slab(X - .1, Z + .1, .195, .195, 52); slab(X + .1, Z + .1, .195, .195, 53);
-  D4.forEach(([dx, dy], q) => {
-    const a = x + dx, c = y + dy, j = inb(a, c) ? idx(a, c) : -1, link = j >= 0 && (roads.has(j) || occ[j] >= 0);
-    if (link) for (const s of [-1, 1]) slab(X + dx * .35 + (dy ? s * .1 : 0), Z + dy * .35 + (dx ? s * .1 : 0), dx ? .3 : .195, dy ? .3 : .195, 60 + q * 2 + (s > 0));
-    else add('pave', X + dx * .21, h - .004, Z + dy * .21, dx ? .03 : .42, .03, dy ? .03 : .42, 0, '#a8a090');
+  // paved: rows of slabs that turn with the way, with kerbstones along the edge
+  const col2 = k => win ? '#e0dcd2' : ['#d8d0be', '#cfc6b2', '#e0d8c6', '#c8bea8'][(H(k) * 4) | 0];
+  cs.slice(0, 3).forEach((cv, q) => {
+    const len = Math.hypot(cv[1][0] - cv[0][0], cv[1][1] - cv[0][1]) + Math.hypot(cv[2][0] - cv[1][0], cv[2][1] - cv[1][1]), m = Math.max(1, Math.round(len / .2));
+    for (let k = 0; k < m; k++){
+      const [a, b, tx, ty] = curveAt(cv, (k + .5) / m), n = Math.hypot(tx, ty) || 1, nx = -ty / n, ny = tx / n, ry = Math.atan2(-ty, tx), sh = (k % 2 ? .02 : -.02);
+      for (const s2 of [-1, 1]) add('pave', wx(a + nx * (s2 * .1 + sh)), h - .006 + q * .001, wx(b + ny * (s2 * .1 + sh)), len / m * .94, .016, .188, ry, col2(70 + q * 20 + k * 2 + (s2 > 0)));
+      if (!q || cs.length < 3) for (const s2 of [-1, 1]) if (H(150 + k * 2 + s2) < .8) add('pave', wx(a + nx * s2 * .225), h - .004, wx(b + ny * s2 * .225), len / m * .8, .03, .035, ry, '#a8a090');
+    }
   });
-  return true;
 }
 // ================= the far isles of myth: misty islands in the sea, reached by costly expeditions =================
 const ISLES4 = {
@@ -11311,13 +11554,12 @@ function bridge(add, i, X, Z, sn){
 // a crossing drawn from bank to bank: it starts a little way up each bank, where the ground is still level
 function drawSpan(add, sp, sn){
   const L = sp.tiles.length + 1, ax = sp.a % N, ay = sp.a / N | 0, dx = sp.dx, dy = sp.dy, px = dy, py = dx; // across the span
-  const at = (s, o) => [wx(ax + dx * s + px * o), wx(ay + dy * s + py * o)];
+  const at = (s, o) => {const f = o + spanOff(sp, s); return [wx(ax + dx * s + px * f), wx(ay + dy * s + py * f)];}, yawS = Math.atan2(-(dy * L + py * (sp.oB - sp.oA)), dx * L + px * (sp.oB - sp.oA)); // which way it runs
   const H = s => spanH(sp, s), s0 = sp.endA ? .5 : .2, s1 = L - (sp.endB ? .5 : .2);
   // a beam from s to t, off to one side, tilting with the deck
   const beam = (s, t, o, y0, w, th, colr) => {
-    const [x0, z0] = at(s, o), [x1, z1] = at(t, o), h0 = H(s) + y0, h1 = H(t) + y0, len = t - s, mid = (h0 + h1) / 2, ang = Math.atan2(h1 - h0, len);
-    if (dx) add('prop', (x0 + x1) / 2, mid - th / 2, z0, len + .02, th, w, 0, colr, 0, 0, ang);
-    else add('prop', x0, mid - th / 2, (z0 + z1) / 2, w, th, len + .02, 0, colr, 0, -ang, 0);
+    const [x0, z0] = at(s, o), [x1, z1] = at(t, o), h0 = H(s) + y0, h1 = H(t) + y0, len = Math.hypot(x1 - x0, z1 - z0);
+    add('prop', (x0 + x1) / 2, (h0 + h1) / 2 - th / 2, (z0 + z1) / 2, Math.hypot(len, h1 - h0) + .02, th, w, yawS, colr, 0, 0, Math.atan2(h1 - h0, len));
   };
   const ground = (s, o) => {const [x, z] = at(s, o); return sampleH(x + N / 2 - .5, z + N / 2 - .5);};
   const post = (s, o, h2, w, colr) => {const [x, z] = at(s, o), g = Math.min(ground(s, o), H(s)) - .05; add('prop', x, g, z, w, H(s) + h2 - g, w, 0, colr);};
@@ -11326,17 +11568,23 @@ function drawSpan(add, sp, sn){
     // a great trunk fallen across the stream, its bark worn smooth where feet pass, a broken limb still on it
     const [x0, z0] = at(.05, 0), [x1, z1] = at(L - .05, 0), h0 = H(.05) - .1, h1 = H(L - .05) - .1, len = Math.hypot(L - .1, h1 - h0);
     const tilt = Math.atan2(L - .1, h1 - h0);
-    if (dx) add('log', x0, h0, z0, .2, len, .2, 0, '#6a5240', 0, 0, -tilt); else add('log', x0, h0, z0, .2, len, .2, 0, '#6a5240', 0, tilt, 0);
+    add('log', x0, h0, z0, .2, len, .2, yawS, '#6a5240', 0, 0, -tilt);
     const [bx, bz] = at(L * .35, .06); add('log', bx, H(L * .35) - .02, bz, .05, .22, .05, 0, '#5e4636', 0, dx ? .9 : 0, dx ? 0 : -.9);
     const [mx, mz] = at(L * .62, -.05); add('flower', mx, H(L * .62) - .01, mz, .08, .02, .06, 0, sn === 3 ? '#e8ece8' : '#5f7a3a');
     const [rx2, rz2] = at(-.05, .12); add('rock', rx2, ground(-.05, .12) - .05, rz2, .16, .12, .14, hash(id, 7) * 3, '#8a8478');
+    return;
+  }
+  if (sp.kind === 'stones'){
+    // stepping stones across a brook, flat-topped and worn, none quite in line
+    const m = Math.round((L - .7) / .24);
+    for (let k = 0; k <= m; k++){const s = .35 + (L - .7) * k / m, [x, z] = at(s, (hash(id, 40 + k) - .5) * .16), w = .17 + hash(id, 50 + k) * .07; add('basalt', x, WATER_Y - .09, z, w, .14 + hash(id, 60 + k) * .03, w * (.75 + hash(id, 70 + k) * .3), hash(id, 80 + k) * 3, sn === 3 ? '#c4c6c6' : ['#9c9484', '#a8a090', '#8e8676'][k % 3]);}
     return;
   }
   if (sp.kind === 'rope'){
     // a rope bridge: slats lashed side by side, rope rails from post to post, sagging over the water
     for (let s = s0 + .04; s < s1; s += .13){
       if (hash(id, s * 100 | 0) < .06) continue; // a slat gone here and there
-      const [x, z] = at(s, (hash(id, s * 77 | 0) - .5) * .03); add('prop', x, H(s) - .025, z, dx ? .09 : .44, .025, dx ? .44 : .09, (hash(id, s * 53 | 0) - .5) * .12, hash(id, s * 31 | 0) > .5 ? '#a8855a' : '#94744c');
+      const [x, z] = at(s, (hash(id, s * 77 | 0) - .5) * .03); add('prop', x, H(s) - .025, z, .09, .025, .44, yawS + (hash(id, s * 53 | 0) - .5) * .12, hash(id, s * 31 | 0) > .5 ? '#a8855a' : '#94744c');
     }
     for (const o of [-.24, .24]){
       for (const s of [s0 - .05, s1 + .05]) post(s, o, .34, .05, '#6b4a30');
@@ -11359,7 +11607,7 @@ function drawSpan(add, sp, sn){
   const c1 = sn === 3 ? '#e6e2da' : '#d9cfb8';
   for (let s = s0; s < s1 - .01; s += .2) beam(s, Math.min(s1, s + .2), 0, -.1, .52, .1, c1);
   for (const o of [-.24, .24]) for (let s = s0; s < s1 - .01; s += .2){beam(s, Math.min(s1, s + .2), o, 0, .06, .1, '#cfc3a8'); beam(s, Math.min(s1, s + .2), o, .1, .08, .025, '#e8e0cc');}
-  sp.tiles.forEach((t, k) => {const [x, z] = at(k + 1, 0), dk = sp.d[k]; add('arch', x, WATER_Y - .12, z, 1.0, (dk - WATER_Y + .02) / .62, 2.05, dx ? 0 : Math.PI / 2, '#cbbf9f');});
+  sp.tiles.forEach((t, k) => {const [x, z] = at(k + 1, 0), dk = H(k + 1); add('arch', x, WATER_Y - .12, z, 1.0, (dk - WATER_Y - .02) / .62, 2.05, yawS, '#cbbf9f');});
   for (const s of [s0, s1]) for (const o of [-.24, .24]){const [x, z] = at(s, o); add('prop', x, H(s) - .02, z, .09, .2, .09, 0, '#e0d6c0');}
 }
 function islet(add, i, sn){
@@ -11853,7 +12101,7 @@ function rebuildStatic(){
         if (hash(i, 721) < .5) LIGHTS.push([X, h + .52, Z, .5, 2]);
         for (let k = 0; k < 6; k++) add('flower', X + (hash(i, 730 + k) - .5) * .8, h, Z + (hash(i, 740 + k) - .5) * .8, .05, .01, .05, 0, cols[(hash(i, 750 + k) * cols.length) | 0]);
       }
-      if (!roadStones(add, i, x, y, X, Z, h, sn)) for (let t = 0; t < 3; t++) add('pave', X + (hash(i, 100 + t) - .5) * .6, h - .008, Z + (hash(i, 103 + t) - .5) * .6, .1 + hash(i, 106 + t) * .05, .014, .08, hash(i, 109 + t) * 3, sn === 3 ? '#d4cfc3' : '#bfb08c', (hash(i, 112 + t) - .5) * .06);
+      roadStones(add, i, x, y, X, Z, h, sn);
     } else if (dk) yard(add, i, X, Z, h, dk, sn);
     if (!b && !dk && !road && S.ter[i] !== 3){
       const wild = hash(i, 400);
