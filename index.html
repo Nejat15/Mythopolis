@@ -2890,7 +2890,42 @@ function vnoise(rng, cell, n){
 }
 
 // ================= world generation =================
-function genTerrain(seed, n, isle){
+// hills, valleys and high flat ground. It works only on what the island already has (its coast, rivers and lands stay where they are)
+const RELIEF = { // how much of the land lies at each height, lowest first, and how far the middle of the island is its high part
+  classic:[.27, .5, .74, .93, .35], archipelago:[.34, .64, .88, 1, .3], delta:[.44, .74, .93, 1, .2], mountain:[.16, .36, .6, .82, .75], volcano:[.3, .6, .88, 1, .2], hyperborea:[.3, .58, .84, .96, .45]};
+function shapeLand(ter, elev, e, n, isle, seed, vh, crater, rivers){
+  const rg = mulberry(seed ^ 0x5ee1d), a1 = vnoise(rg, 7.5, n), a2 = vnoise(rg, 4, n), a3 = vnoise(rg, 5, n), a4 = vnoise(rg, 3.4, n), P = RELIEF[isle] || RELIEF.classic, NN = n * n;
+  const free = i => ter[i] !== 2 && !(vh && vh[i] > 0), land = []; for (let i = 0; i < NN; i++) if (free(i)) land.push(i);
+  const reach = (from, max) => { // how many tiles away, corners counting as touching
+    const d = new Int8Array(NN).fill(99), own = new Int32Array(NN).fill(-1), q = []; for (let i = 0; i < NN; i++) if (from(i)){d[i] = 0; own[i] = i; q.push(i);}
+    for (let h = 0; h < q.length; h++){const i = q[h]; if (d[i] >= max) continue; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){const x = i % n + dx, y = (i / n | 0) + dy; if (x < 0 || y < 0 || x >= n || y >= n) continue; const j = y * n + x; if (d[j] > d[i] + 1){d[j] = d[i] + 1; own[j] = own[i]; q.push(j);}}}
+    return {d, own};
+  };
+  const rank = f => {const v = land.map(i => [f(i), i]).sort((p, q) => p[0] - q[0]), r = new Float32Array(NN); v.forEach(([, i], k) => {r[i] = k / v.length;}); return r;};
+  const hill = rank(i => a1(i % n, i / n | 0) * .62 + a2(i % n, i / n | 0) * .38), dome = rank(i => e[i]), both = rank(i => hill[i] * (1 - P[4]) + dome[i] * P[4]);
+  const L = new Uint8Array(NN); for (const i of land){const v = both[i]; L[i] = v < P[0] ? 1 : v < P[1] ? 2 : v < P[2] ? 3 : v < P[3] ? 4 : 5;}
+  // no lone bumps: each tile falls in with those about it, so the heights lie in broad steps
+  for (let pass = 0; pass < 2; pass++){const was = L.slice(); for (const i of land){const near = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){const x = i % n + dx, y = (i / n | 0) + dy; if (x >= 0 && y >= 0 && x < n && y < n && was[y * n + x]) near.push(was[y * n + x]);} near.sort(); L[i] = near[near.length >> 1];}}
+  // the shore is mostly beach, with a rocky headland here and there
+  const sea = reach(i => ter[i] === 2, 3).d;
+  for (const i of land){const bold = a3(i % n, i / n | 0) > .63; if (sea[i] === 1) L[i] = bold ? Math.max(2, Math.min(3, L[i])) : 1; else if (sea[i] === 2) L[i] = Math.min(L[i], bold ? 4 : 2); else if (sea[i] === 3) L[i] = Math.min(L[i], bold ? 5 : 3);}
+  // a river runs by turns through a gorge and over open shallows, and comes out low to the sea
+  const deep = new Uint8Array(NN), [gA, gB, sA, sB] = isle === 'delta' ? [3, 2, 4, 3] : isle === 'mountain' ? [5, 4, 3, 1] : [4, 3, 3, 2];
+  for (const r of rivers){let k = 0, g = rg() < .6; while (k < r.length){const m = g ? gA + (rg() * gB | 0) : sA + (rg() * sB | 0); for (let q = 0; q < m && k < r.length; q++, k++) if (g && k < r.length - 2) deep[r[k]] = 1; g = !g;}}
+  const riv = reach(i => ter[i] === 3, 3);
+  for (const i of land){
+    if (ter[i] === 3) continue;
+    const d = riv.d[i], g = deep[riv.own[i]], hi = a4(i % n, i / n | 0) > .55 ? 4 : 3;
+    if (d === 1) L[i] = g ? Math.max(hi, Math.min(4, L[i])) : 1; else if (d === 2) L[i] = g ? Math.max(3, Math.min(4, L[i])) : Math.min(2, L[i]); else if (d === 3) L[i] = g ? Math.max(2, L[i]) : Math.min(3, L[i]);
+  }
+  // round the volcano the ground keeps low, so the mountain stands clear of it
+  if (crater) for (const i of land) if (Math.hypot(i % n - crater.x, (i / n | 0) - crater.y) < crater.r + (crater.foot || 0) + 2.5) L[i] = Math.min(L[i], 2);
+  // and one step leads to the next: only a few places are left as sheer scarps
+  for (let pass = 0; pass < 8; pass++){let any = false; for (const i of land){if (ter[i] === 3) continue; const x = i % n, y = i / n | 0, by = d2(x, y); let lo = 9; for (const [dx, dy] of D4){const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= n || b >= n) continue; const j = b * n + a; if (ter[j] < 2 && free(j)) lo = Math.min(lo, L[j]);} if (L[i] > lo + by){L[i] = lo + by; any = true;}} if (!any) break;}
+  function d2(x, y){return a4(x, y) > .6 && riv.d[y * n + x] > 2 ? 2 : 1;}
+  for (const i of land) elev[i] = L[i];
+}
+function genTerrain(seed, n, isle, shaped){
   isle = ISLES[isle] ? isle : 'classic';
   const rng = mulberry(seed), n1 = vnoise(rng, 9, n), n2 = vnoise(rng, 4, n), fn = vnoise(rng, 6, n);
   const ter = [], elev = [], e = [], fo = [];
@@ -2935,14 +2970,14 @@ function genTerrain(seed, n, isle){
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
       const i = y * n + x; if (ter[i] === 2) continue;
       const h = coneH(crater, x - cx, y - cy); if (h <= 0) continue;
-      const base = LAND_H[Math.max(1, elev[i])], v = Math.max(base, h);
+      const base = (shaped ? LAND_2 : LAND_1)[Math.max(1, elev[i])], v = Math.max(base, h);
       if (v <= base + .02) continue;
       vh[i] = v; ter[i] = 0; elev[i] = v > 1.6 ? 5 : v > 1.05 ? 4 : v > .73 ? 3 : Math.max(2, elev[i]);
     }
   }
   const want = {classic:[1, 2, 3], archipelago:[1, 1, 2], mountain:[2, 3, 4], delta:[3, 5, 7], volcano:[1, 1, 2], hyperborea:[1, 2, 3]}[isle][n < 40 ? 0 : n < 56 ? 1 : 2], id = (x, y) => y * n + x;
   const srcMin = isle === 'delta' ? .42 : isle === 'mountain' || isle === 'volcano' ? .6 : .56;
-  let made = 0;
+  let made = 0; const rivers = [];
   for (let tries = 0; tries < 60 && made < want; tries++){
     const sx = 4 + (rng() * (n - 8) | 0), sy = 4 + (rng() * (n - 8) | 0);
     if (ter[id(sx, sy)] >= 2 || e[id(sx, sy)] < srcMin) continue;
@@ -2964,10 +2999,11 @@ function genTerrain(seed, n, isle){
     }
     if (!ok || path.length < 6) continue;
     if (crater && path.some(i => Math.hypot(i % n - crater.x, (i / n | 0) - crater.y) < crater.r + (crater.foot ? crater.foot * .8 : 2))) continue; // no river runs out of the fire, or down the mountain
-    for (const i of path) ter[i] = 3;
+    for (const i of path) ter[i] = 3; rivers.push(path);
     made++;
   }
   if (isle === 'archipelago') joinIslands(ter, n);
+  if (shaped) shapeLand(ter, elev, e, n, isle, seed, vh, crater, rivers);
   return {ter, elev, fo, rng, e, crater, vh};
 }
 // the islands of an archipelago are joined by shallow fords you can wade across
@@ -3029,9 +3065,9 @@ const inCrater = i => !!(S.crater && S.crater.foot && Math.hypot(i % N - S.crate
 // The island itself is made just as before, then laid in the middle of the larger sea
 const SEA_PAD = 10;
 const NC = () => S && S.pad ? S.N - 2 * S.pad : N; // the island's own size, for rules that scale with it
-function genTerrainP(seed, n, isle, pad){
-  if (!pad) return genTerrain(seed, n, isle);
-  const c = n - 2 * pad, t = genTerrain(seed, c, isle);
+function genTerrainP(seed, n, isle, pad, shaped){
+  if (!pad) return genTerrain(seed, n, isle, shaped);
+  const c = n - 2 * pad, t = genTerrain(seed, c, isle, shaped);
   let deep = Infinity; for (const v of t.e) if (v < deep) deep = v;
   const ter = [], elev = [], fo = [], e = [];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
@@ -3046,9 +3082,9 @@ function genWorld(seed, n, patron, isle){
   const core = n, pad = SEA_PAD; n = core + 2 * pad;
   N = n;
   isle = ISLES[isle] ? isle : 'classic';
-  const t = genTerrainP(seed, n, isle, pad), rng = t.rng;
-  VOLH = t.vh || null;
-  S = {v:4, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
+  const t = genTerrainP(seed, n, isle, pad, 1), rng = t.rng;
+  VOLH = t.vh || null; LAND_H = LAND_2;
+  S = {v:4, land:1, seed, N:n, pad, patron, isle, crater:t.crater || null, ter:t.ter, elev:t.elev, reg:Array(n * n).fill(-1), rock:Array(n * n).fill(0), regions:[], blds:[], units:[], mons:[],
        res:{food:200, wood:160, stone:0, coins:50, favour:0}, fame:0, favourTotal:0, labours:{}, month:0, festival:0, mods:{drought:0, storm:0},
        spawnT:0, raidT:0, auto:true, nextId:1, won:null, lost:false, dayCycle:S ? S.dayCycle !== false : true, scoutQ:[], starve:0, freeze:0, lastHappy:0};
   // territories: random flood fill from spaced seeds
@@ -3309,6 +3345,10 @@ function addBuilding(type, x, y, done){
   return b;
 }
 function addUnit(kind, x, y){
+  if (kind === 'v' || kind === 'h' || kind === 's'){ // beside a river, they come in on the bank
+    const cx = Math.round(x), cy = Math.round(y);
+    if (inb(cx, cy) && S.ter[idx(cx, cy)] === 3){let bd = 9, to = null; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){const a = cx + dx, c = cy + dy; if (!inb(a, c) || S.ter[idx(a, c)] > 1) continue; const px = Math.max(a - .38, Math.min(a + .38, x)), py = Math.max(c - .38, Math.min(c + .38, y)), d = Math.hypot(px - x, py - y); if (d < bd){bd = d; to = [px, py];}} if (to) [x, y] = to;}
+  }
   const u = {id:S.nextId++, kind, x, y, hp:UNIT[kind].hp, job:null, sick:0, st:'idle', t:0, path:null, order:null};
   S.units.push(u);
   if (kind === 'v' || kind === 'h' || kind === 's') makeCitizen(u);
@@ -6780,6 +6820,11 @@ const GEO = {
   cylD: flat(new THREE.CylinderGeometry(.5, .5, 1, 6).translate(0, -.5, 0)),
   taper: flat(new THREE.CylinderGeometry(.36, .5, 1, 8).translate(0, .5, 0)),
   disc: flat(new THREE.CylinderGeometry(.5, .5, 1, 16).translate(0, .5, 0)),
+  slab: (() => { // a worn flat stone: no two sides alike, its top a little smaller than its foot
+    const r = [.5, .43, .49, .4, .47, .5, .42, .46, .39], m = r.length, v = [], pt = (k, f, y) => {const a = k % m / m * 6.2832 + (k % 3 - 1) * .1; return [Math.cos(a) * r[k % m] * f, y, Math.sin(a) * r[k % m] * f];};
+    for (let k = 0; k < m; k++){const a = pt(k, 1, 0), b = pt(k + 1, 1, 0), c = pt(k, .97, .72), d = pt(k + 1, .97, .72), e = pt(k, .8, 1), f = pt(k + 1, .8, 1); v.push(...a, ...c, ...b, ...b, ...c, ...d, ...c, ...e, ...d, ...d, ...e, ...f, ...e, 0, 1.03, 0, ...f);}
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(v.length / 3 * 2), 2)); g.computeVertexNormals(); return g;
+  })(),
   ring: flat(new THREE.TorusGeometry(.5, .05, 3, 12)),
   link: flat(new THREE.TorusGeometry(.5, .2, 4, 10)),
   cone6: flat(new THREE.ConeGeometry(.5, 1, 6).translate(0, .5, 0)),
@@ -6956,7 +7001,7 @@ function mark(g, x, y, z, kind){const o = new THREE.Object3D(); o.position.set(x
 // ---------- instanced things ----------
 let terrain = null, water = null, floor = null, M = {};
 const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sphL, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['grass', GEO.grass, 5, null, false], ['flower', GEO.blob, 2.5, null, false],
-  ['rock', GEO.blob, 3], ['edge', GEO.box, 4, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3], ['link', GEO.link, .5]];
+  ['rock', GEO.blob, 3], ['edge', GEO.box, 4, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['slab', GEO.slab, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3], ['link', GEO.link, .5]];
 const LIVE = [['leg', GEO.leg2, 800], ['torso', GEO.chiton, 400], ['arm', GEO.arm2, 800], ['belt', GEO.ring, 900], ['foot', GEO.boxC, 900], ['hand', GEO.blob, 900], ['eye', GEO.dot, 900], ['nose', GEO.boxC, 450], ['hairx', GEO.sphL, 700], ['hat', GEO.cone8, 300], ['brim', GEO.disc, 300], ['drape', GEO.boxC, 400], ['beard', GEO.sphC, 300], ['head', GEO.sphL, 400], ['hair', GEO.sphL, 400], ['helm', GEO.sphL, 200], ['crest', GEO.boxC, 200], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sphL, 500], ['ahead', GEO.sphL, 900], ['aleg', GEO.boxD, 2400], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
 let clouds = null, smoke = null, snow = null;
 const smokeP = [], snowP = [];
@@ -6988,7 +7033,13 @@ function setInst(m, k, x, y, z, sx, sy, sz, ry, hex, light, rx, rz){
 
 // ---------- terrain: one smooth heightfield, cliffs where heights step ----------
 const RES = 3;
-const LAND_H = [-.45, .4, .62, .84, 1.3, 1.85];
+const LAND_1 = [-.45, .4, .62, .84, 1.3, 1.85], LAND_2 = [-.45, .32, .68, 1.1, 1.6, 2.2]; // islands made since the land was given its hills step up more boldly
+let LAND_H = LAND_1;
+// what goes over a river is settled by its banks: stones only where both lie low and level; a level bridge where they are high but alike;
+// steps, up or down, where one stands above the other; and nothing at all where the climb would be too tall or too steep
+const PASS = {low:.42, level:.12, step:.2, tall:1, steep:.4};
+const lowPair = (a, b) => !!S.land && S.ter[a] < 2 && S.ter[b] < 2 && Math.max(top(a), top(b)) <= PASS.low && Math.abs(top(a) - top(b)) <= PASS.level;
+const tooSteep = (a, b, n) => {if (!S.land) return false; const d = Math.abs(top(a) - top(b)); return d > PASS.tall || d / (n + 1) > PASS.steep;};
 let hField = new Float32Array(0), V = 0;
 const top = i => S.ter[i] === 2 ? -.45 : S.ter[i] === 3 ? -.06 : VOLH && VOLH[i] > 0 ? VOLH[i] : LAND_H[S.elev[i]];
 const wx = v => v - N / 2 + .5;
@@ -7009,6 +7060,7 @@ const spanOff = (sp, s) => {const u = Math.max(0, Math.min(1, s / (sp.tiles.leng
 const spanH = (sp, s) => {
   // height along a crossing, s in tiles from the centre of its first bank
   const L = sp.tiles.length + 1; s = Math.max(0, Math.min(L, s));
+  if (sp.kind === 'cause' || sp.kind === 'ford' || S.land && sp.kind === 'stones'){const h = s < L / 2 ? sp.hA : sp.hB; return sp.d[0] + (h - sp.d[0]) * (1 - smooth(.14, .46, Math.min(s, L - s)));} // down the bank, then level across
   const k = Math.floor(s), f = s - k, h = j => j <= 0 ? sp.hA : j >= L ? sp.hB : sp.d[j - 1];
   const u = s / L;
   return h(k) + (h(k + 1) - h(k)) * f + (sp.hump || 0) * 4 * u * (1 - u);
@@ -7150,15 +7202,26 @@ function beaches(){
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){const x = vx + dx, y = vy + dy; if (x < 0 || y < 0 || x >= V || y >= V) continue; const j = y * V + x; if (VK[j] === 0 || VK[j] === 2) dv = Math.min(dv, Math.max(Math.abs(dx), Math.abs(dy)));}
     if (dv > 2) continue;
     vertTiles(vx, vy, list);
-    if (!list.every(beachFree)) continue;
+    if (!list.every(beachFree) || cutAt(list) !== null) continue;
     raw[k] = raw[k] + (WATER_Y + .05 - raw[k]) * (dv === 1 ? .62 : .26);
   }
 }
-function beachSig(){let s2 = ''; for (let i = 0; i < N * N; i++) if (S.ter[i] < 2 && S.elev[i] <= 1 && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dy]) => inb(i % N + dx, (i / N | 0) + dy) && S.ter[idx(i % N + dx, (i / N | 0) + dy)] === 2)) s2 += beachFree(i) ? '1' : '0'; return s2;}
+// what stands on a slope stands on a terrace: the ground under it is cut level out to its edge, and falls away beyond
+let SITE = new Map();
+const siteTop = i => {const h = SITE.get(i); return h === undefined ? top(i) : h;};
+function sites(){SITE = new Map(); if (S.land) for (const b of S.blds) if ((b.size || 1) > 1){const h = baseH(b); for (const i of tilesOf(b)) if (S.ter[i] < 2) SITE.set(i, h);}}
+const builtOn = i => occ[i] >= 0 || deco.has(i) || MON_T.has(i);
+function siteSig(){
+  if (!S.land) return '';
+  let a = 7, n = 0; for (let i = 0; i < N * N; i++){if (S.ter[i] > 1 || !builtOn(i)) continue; const x = i % N, y = i / N | 0; for (let q = 0; q < 8; q++){const u = x + D8[q][0], v = y + D8[q][1]; if (inb(u, v) && S.ter[v * N + u] < 2 && S.elev[v * N + u] !== S.elev[i]){a = Math.imul(a ^ i, 16777619); n++; break;}}}
+  return '/' + n + '/' + a;
+}
+function beachSig(){return beachSig0() + siteSig();}
+function beachSig0(){let s2 = ''; for (let i = 0; i < N * N; i++) if (S.ter[i] < 2 && S.elev[i] <= 1 && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dy]) => inb(i % N + dx, (i / N | 0) + dy) && S.ter[idx(i % N + dx, (i / N | 0) + dy)] === 2)) s2 += beachFree(i) ? '1' : '0'; return s2;}
 // heights only: used when building and when the shore changes
 function shapeField(){
-  hField = new Float32Array(V * V); VK = new Uint8Array(V * V);
-  chasmDepths();
+  hField = new Float32Array(V * V); VK = new Uint8Array(V * V); H0 = new Float32Array(V * V);
+  chasmDepths(); sites();
   const list = [];
   for (let vy = 0; vy < V; vy++) for (let vx = 0; vx < V; vx++){
     vertTiles(vx, vy, list);
@@ -7170,6 +7233,7 @@ function shapeField(){
     const nz = Math.sin(vx * 12.9898 + vy * 78.233 + S.seed) * 43758.5453;
     if (land) h += (nz - Math.floor(nz) - .5) * .035;
     if (land && VOLH && S.crater && S.crater.foot){const c = S.crater, ch = coneH(c, vx / RES - .5 - c.x, vy / RES - .5 - c.y); if (ch > 0 && list.every(i => VOLH[i] > 0 || S.ter[i] !== 2)) h = Math.max(h - .035, ch) + (nz - Math.floor(nz) - .5) * .02;}
+    H0[vy * V + vx] = h; if (land){const c = cutAt(list); if (c !== null) h = c + (nz - Math.floor(nz) - .5) * .02;}
     hField[vy * V + vx] = h;
     VK[vy * V + vx] = riv ? 3 : land ? 1 : list.every(i => S.ter[i] === 2) ? 0 : 2;
     if (PIT_V && PIT_V[vy * V + vx] >= 0){
@@ -7181,6 +7245,36 @@ function shapeField(){
   }
   organicCoast();
   beaches();
+  for (let k = 0; k < V * V; k++) if (VK[k] === 1){vertTiles(k % V, k / V | 0, list); if (cutAt(list) === null) H0[k] = hField[k];} // the ground as it lies where nothing is built
+}
+// the level of the ground at a corner shared with something built, or null where it is left as it lies
+let H0 = new Float32Array(0);
+function cutAt(list){
+  if (!S.land || !list.length) return null;
+  if (list.length === 1){const q = SITE.get(list[0]); return q === undefined ? null : q;}
+  let n = 0, t = 0, big = -9;
+  for (const i of list){const q = SITE.get(i); if (q !== undefined && q > big) big = q; if (builtOn(i)){n++; t += siteTop(i);}}
+  return big > -9 ? big : n && n < list.length ? t / n : null;
+}
+function recut(){
+  sites();
+  const list = [], ch = [], P = terrain.geometry.attributes.position, Q = terrain.geometry.attributes.normal, img = AO_U.uAOH.value && AO_U.uAOH.value.image, D = img && img.data;
+  for (let k = 0; k < V * V; k++){
+    if (VK[k] !== 1) continue; const vx = k % V, vy = k / V | 0;
+    vertTiles(vx, vy, list); const c = cutAt(list); let h = H0[k];
+    if (c !== null){const nz = Math.sin(vx * 12.9898 + vy * 78.233 + S.seed) * 43758.5453; h = c + (nz - Math.floor(nz) - .5) * .02;}
+    if (Math.abs(h - hField[k]) > 1e-4){hField[k] = h; P.setY(k, h); ch.push(k);}
+  }
+  if (!ch.length) return;
+  const seen = new Set(), st = 1 / RES;
+  for (const k of ch) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+    const x = k % V + dx, y = (k / V | 0) + dy, j = y * V + x; if (x < 1 || y < 1 || x >= V - 1 || y >= V - 1 || seen.has(j)) continue; seen.add(j);
+    const H = hField, h = H[j], l = H[j - 1], r = H[j + 1], u = H[j - V], d = H[j + V], ur = H[j - V + 1], dl = H[j + V - 1]; // the six faces that meet here
+    let nx = (l - h) + (h - r) + (u - ur) + (dl - d) + (l - h) + (h - r), nz = (u - h) + (h - d) + (u - h) + (h - d) + (l - dl) + (ur - r); const ny = 6 * st, m = Math.hypot(nx, ny, nz);
+    Q.setXYZ(j, nx / m, ny / m, nz / m);
+  }
+  P.needsUpdate = Q.needsUpdate = true; terrainBounds();
+  if (D){for (const k of ch){const q = Math.round(Math.max(0, Math.min(1, (hField[k] + 2) / 8)) * 65535); D[k * 4] = q >> 8; D[k * 4 + 1] = q & 255;} AO_U.uAOH.value.needsUpdate = true;}
 }
 function reshapeTerrain(){
   if (!terrain) return;
@@ -7374,7 +7468,7 @@ function paintWays(){
   }
   WAYU.uPath.value.needsUpdate = true;
 }
-function computeLayout(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); bendWays(); paintWays(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){BEACH_SIG = sg; reshapeTerrain();}}}
+function computeLayout(){islets(); computeLayout0(); computeCrossings(); haulRoutes(); bendWays(); paintWays(); if (terrain){const sg = beachSig(); if (sg !== BEACH_SIG){const shore = sg.split('/')[0] !== BEACH_SIG.split('/')[0]; BEACH_SIG = sg; if (shore || H0.length !== V * V) reshapeTerrain(); else recut();}}}
 // every river is crossed somewhere: a fallen trunk in the wild, and where people have settled a rope bridge,
 // then planks on posts, then stone; roads build their own. Nobody wades or jumps in.
 let CROSS = new Map(), CAX = new Uint8Array(0), APPROACH = new Map(), SPANS = [];
@@ -7398,10 +7492,14 @@ function computeCrossings(){
   const addSpan = (a, b, tiles, dx, dy, kind, road) => {
     const hA = land(a) ? top(a) : WATER_Y + .26, hB = b >= 0 && land(b) ? top(b) : WATER_Y + .26, L = tiles.length + 1;
     if (!road && kind === 'rope' && tiles.length === 1 && Math.abs(hA - hB) < .12 && Math.max(hA, hB) < WATER_Y + .42 && hash(tiles[0], 2311) < .5) kind = 'stones'; // a brook between low banks: a few flat stones will do
-    const sp = {a, b, tiles, dx, dy, kind, road, hA, hB, d:[], oA:0, oB:0, hump:kind === 'stone' ? .07 + .05 * Math.min(2, tiles.length - 1) : kind === 'wood' ? .035 : 0};
+    // where the river runs low and open there is no bridge: a road goes over on a causeway of stones, a footpath by stepping stones or a pebbly ford
+    let laid = 0;
+    if (b >= 0 && lowPair(a, b)){laid = kind === 'stone' ? 1 : 0; kind = road ? 'cause' : hash(tiles[0], 2311) < .5 ? 'stones' : 'ford';}
+    else if (S.land && Math.abs(hA - hB) > PASS.step){laid = kind === 'stone' ? 1 : 0; kind = 'stair';}
+    const sp = {a, b, tiles, dx, dy, kind, laid, road, hA, hB, d:[], oA:0, oB:0, hump:kind === 'stone' ? .07 + .05 * Math.min(2, tiles.length - 1) : kind === 'wood' ? .035 : 0};
     tiles.forEach((t, k) => {
       const u = (k + 1) / L, sag = kind === 'rope' ? .07 * Math.min(2, tiles.length) * 4 * u * (1 - u) : 0;
-      const d = kind === 'stones' ? WATER_Y + .07 : Math.max(WATER_Y + .12, hA + (hB - hA) * u - sag);
+      const d = kind === 'stones' ? WATER_Y + .07 : kind === 'cause' ? WATER_Y + .1 : kind === 'ford' ? WATER_Y - .015 : Math.max(WATER_Y + .12, hA + (hB - hA) * u - sag);
       sp.d.push(d); BRIDGES.set(t, d); CAX[t] = dx ? 1 : 2; CROSS.set(t, sp);
     });
     for (const [e, sx, sy] of [[a, dx, dy], [b, -dx, -dy]]) if (e >= 0 && land(e)){const l = APPROACH.get(e) || []; l.push(sx, sy); APPROACH.set(e, l);}
@@ -7434,8 +7532,8 @@ function computeCrossings(){
       if (dx < 0 || dy < 0 || tiles.some(t => CROSS.has(t))) continue; // each span once, from its west or north end
       if (occ[i] >= 0 || occ[b] >= 0 || MON_T.has(i) || MON_T.has(b)) continue; // never into a wall: both ends open ground
       const own = owned(i) || owned(b), dh = Math.abs(top(i) - top(b));
-      const sc = tiles.length * 3 + dh * 5 + (own ? 0 : 3) + Math.min(dist[i], dist[b]) * .45 + (occ[i] >= 0 || occ[b] >= 0 ? 6 : 0) + hash(tiles[0], 520 + dx) * 1.2;
-      cand.push({a:i, b, tiles, dx, dy, own, sc});
+      const sc = tiles.length * 3 + dh * 5 + (own ? 0 : 3) + Math.min(dist[i], dist[b]) * .45 + (occ[i] >= 0 || occ[b] >= 0 ? 6 : 0) + hash(tiles[0], 520 + dx) * 1.2 - (lowPair(i, b) ? 2 : 0);
+      cand.push({a:i, b, tiles, dx, dy, own, sc:sc + (tooSteep(i, b, tiles.length) ? 1000 : 0)}); // too steep: only if there is no other way over at all
     }
   }
   cand.sort((p, q2) => p.sc - q2.sc);
@@ -7444,6 +7542,7 @@ function computeCrossings(){
     if (c.tiles.some(t => CROSS.has(t)) || find(c.a) === find(c.b)) continue;
     pick(c); taken.push(c.tiles[0]);
   }
+  while (cand.length && cand[cand.length - 1].sc > 500) cand.pop();
   // near the settlements, a second bridge where the way round to the one already there is long
   const gdist = (from, to) => {
     const dd = new Int16Array(N * N).fill(-1), qq = [from]; dd[from] = 0;
@@ -7533,7 +7632,7 @@ function layRoads(o, okT){
   let h1 = 7, h2 = 13;
   for (let i = 0; i < N * N; i++){const v = (occ[i] + 2) * 31 + S.ter[i] * 7 + (S.rock[i] > 0 ? 3 : 0) + (okT(i) ? 1 : 0); h1 = Math.imul(h1 ^ v, 16777619); h2 = Math.imul(h2 + v + i, 2246822519) ^ h2 >>> 13;}
   for (const b of S.blds) h1 = Math.imul(h1 ^ (b.id * 2 + (b.prog >= 1 ? 1 : 0)), 16777619);
-  const key = N + '/' + S.seed + '/' + h1 + '/' + h2;
+  const key = N + '/' + S.seed + '/' + (S.land || 0) + '/' + h1 + '/' + h2;
   if (WAYS.key === key){roads = WAYS.roads; return;}
   const n = N * N, sd = (S.seed || 1) % 991, spans = [], net = new Map();
   if (PLAN.n !== n){PLAN.n = n; PLAN.g = new Float32Array(n); PLAN.pv = new Int32Array(n); PLAN.st = new Int32Array(n); PLAN.sp = new Array(n); PLAN.stamp = 0;}
@@ -7576,9 +7675,9 @@ function layRoads(o, okT){
           while (inb(bx, by) && S.ter[idx(bx, by)] === 3 && tiles.length < 5){tiles.push(idx(bx, by)); bx += dx; by += dy;}
           if (tiles.length > 4 || !inb(bx, by)) continue;
           const b = idx(bx, by); if (S.ter[b] > 1) continue;
-          if (tiles.some(t => net.has(t))) continue;
+          if (tiles.some(t => net.has(t)) || tooSteep(i, b, tiles.length)) continue;
           let near = 0; for (let q = -3; q <= 3; q++) if (q) for (const t of tiles){const nx = t % N + dy * q, ny = (t / N | 0) + dx * q; if (inb(nx, ny) && net.has(idx(nx, ny)) && S.ter[idx(nx, ny)] === 3){near = 4; break;}}
-          reach(b, i, gi + 3.4 + tiles.length * 1.7 + (tiles.length > 3 ? 8 : 0) + Math.abs(top(i) - top(b)) * 5 + near + (occ[i] >= 0 ? 2 : 0) + (net.has(b) && occ[b] >= 0 ? 2.5 : 0) + hash(j, 2302) * .8, {a:i, b, tiles, dx, dy});
+          reach(b, i, gi + (lowPair(i, b) ? 2 + tiles.length * 1.3 : 3.4 + tiles.length * 1.7) + (tiles.length > 3 ? 8 : 0) + Math.abs(top(i) - top(b)) * 5 + near + (occ[i] >= 0 ? 2 : 0) + (net.has(b) && occ[b] >= 0 ? 2.5 : 0) + hash(j, 2302) * .8, {a:i, b, tiles, dx, dy});
           continue;
         }
         const old = goal && roads.has(j) ? .4 : occ[j] === own ? .15 : ground(j);
@@ -7707,7 +7806,9 @@ const CCACHE = new Map(), CC = h => {let c = CCACHE.get(h); if (!c){c = new THRE
 function tileCol(i, sn, out){
   const R = S.regions[S.reg[i]];
   if (S.ter[i] === 1) out.copy(FOREST[sn]);
-  else out.copy(GROUND[sn][Math.max(1, S.elev[i])]);
+  else if (S.land && S.isle !== 'mountain' && !(S.isle === 'hyperborea' && S.elev[i] >= 4)){ // the high ground stays grassy, only drier the higher it lies
+    const q = [1, 1, 1.55, 2.1, 2.6, 3.1][S.elev[i]], k = q | 0; out.copy(GROUND[sn][k]); if (q > k) out.lerp(GROUND[sn][k + 1], q - k);
+  } else out.copy(GROUND[sn][Math.max(1, S.elev[i])]);
   if (S.isle === 'volcano') volcCol(i, sn, out, R);
   else if (S.isle === 'delta' && sn < 3 && S.ter[i] !== 1) out.lerp(CC(sn === 2 ? '#7f9a40' : '#5fa23a'), .22); /* rich silt: the greenest grass of any map */
   else if (S.isle === 'mountain' && S.ter[i] !== 1 && S.elev[i] >= 2 && sn !== 3) out.lerp(CC('#8a8676'), S.elev[i] >= 3 ? .3 : .14); /* thin soil over stone */
@@ -11577,7 +11678,50 @@ function drawSpan(add, sp, sn){
   if (sp.kind === 'stones'){
     // stepping stones across a brook, flat-topped and worn, none quite in line
     const m = Math.round((L - .7) / .24);
-    for (let k = 0; k <= m; k++){const s = .35 + (L - .7) * k / m, [x, z] = at(s, (hash(id, 40 + k) - .5) * .16), w = .17 + hash(id, 50 + k) * .07; add('basalt', x, WATER_Y - .09, z, w, .14 + hash(id, 60 + k) * .03, w * (.75 + hash(id, 70 + k) * .3), hash(id, 80 + k) * 3, sn === 3 ? '#c4c6c6' : ['#9c9484', '#a8a090', '#8e8676'][k % 3]);}
+    for (let k = 0; k <= m; k++){const s = .35 + (L - .7) * k / m, [x, z] = at(s, (hash(id, 40 + k) - .5) * .16), w = .17 + hash(id, 50 + k) * .07; add(S.land ? 'slab' : 'basalt', x, WATER_Y - .09, z, w * (S.land ? 1.2 : 1), .14 + hash(id, 60 + k) * .03, w * (.75 + hash(id, 70 + k) * .3), hash(id, 80 + k) * 3, sn === 3 ? '#c4c6c6' : ['#9c9484', '#a8a090', '#8e8676'][k % 3]);}
+    return;
+  }
+  if (sp.kind === 'cause'){
+    // a causeway: at first great rough stones heaped across the shallows; once there are masons, laid flat and true between low kerbs
+    const cold = sn === 3, m = Math.max(3, Math.round((L - .5) / .3));
+    for (let k = 0; k <= m; k++) for (const o of [-.27, .27]){const s = .3 + (L - .6) * k / m, [x, z] = at(s + (hash(id, k * 7 + (o > 0 ? 3 : 0)) - .5) * .1, o + (hash(id, 90 + k) - .5) * .06), w = .2 + hash(id, 95 + k + (o > 0 ? 40 : 0)) * .1; add('rock', x, WATER_Y - .01, z, w, sp.laid ? .18 : .22 + hash(id, 120 + k) * .08, w * .85, hash(id, 130 + k) * 3, cold ? '#c4c6c6' : ['#9c9484', '#a8a090', '#8a8376'][(k + (o > 0 ? 1 : 0)) % 3]);}
+    if (sp.laid){
+      // it dips from each bank to lie level, just clear of the water
+      const c1 = cold ? '#e2ded6' : '#cfc4aa', c2 = cold ? '#d6d2ca' : '#c0b596', n2 = Math.round((L - .3) / .21), st = (L - .3) / n2;
+      for (let k = 0; k < n2; k++){const s = .15 + k * st, j = k % 2 ? .05 : -.05; beam(s, s + st - .015, -.12 + j / 2, .005 + hash(id, 180 + k) * .012, .2 + j, .26, hash(id, 190 + k) < .5 ? c1 : c2); beam(s, s + st - .015, .12 + j / 2, .005 + hash(id, 310 + k) * .012, .2 - j, .26, hash(id, 320 + k) < .5 ? c1 : c2);}
+      for (const e of [.42, L - .42]) for (const o of [-.27, .27]){const [x, z] = at(e, o); add('prop', x, WATER_Y - .1, z, .07, H(e) - WATER_Y + .17, .07, yawS, cold ? '#ece8e0' : '#ddd3ba');}
+    } else for (let k = 0; k <= m; k++) for (const o of [-.13, .13]){const s = .3 + (L - .6) * k / m + (o > 0 ? .1 : 0), [x, z] = at(s, o + (hash(id, 140 + k) - .5) * .07), w = .3 + hash(id, 150 + k + (o > 0 ? 9 : 0)) * .08, h0 = H(s); add('slab', x, h0 - .24, z, w, .23 + hash(id, 160 + k + (o > 0 ? 30 : 0)) * .035, w * (.75 + hash(id, 165 + k) * .25), hash(id, 170 + k + (o > 0 ? 9 : 0)) * 6, cold ? '#cfd0ce' : ['#aca38e', '#9f9580', '#b6ac96'][(k * 2 + (o > 0 ? 1 : 0)) % 3]);}
+    return;
+  }
+  if (sp.kind === 'ford'){
+    // a ford: the bed comes up in bars of sand and pebbles, and the water runs thin over them
+    const cold = sn === 3, m = Math.round((L - .8) * 5);
+    for (let k = 0; k < m; k++){const s = .32 + (L - .64) * (k + .5) / m, [x, z] = at(s, (hash(id, 205 + k) - .5) * .5), w = .3 + hash(id, 210 + k) * .22; add('rock', x, WATER_Y - .02, z, w * 1.7, .1 + hash(id, 215 + k) * .025, w, yawS + (hash(id, 220 + k) - .5) * 1.2, cold ? '#dbe4e4' : ['#eadcb0', '#dccfa6', '#efe3bc'][k % 3]);}
+    for (let k = 0; k < L * 16; k++){const s = .28 + (L - .56) * hash(id, 230 + k), o = (hash(id, 280 + k) + hash(id, 340 + k) - 1) * .6, [x, z] = at(s, o), w = .05 + hash(id, 380 + k) ** 2 * .12; add('rock', x, WATER_Y + .012, z, w, .06 + w * .5, w * .85, k, cold ? '#d4d6d4' : ['#c4bba8', '#d8ccb2', '#aea696', '#e6dcc4'][k % 4]);}
+    return;
+  }
+  if (sp.kind === 'stair'){
+    // a stepped bridge from the low bank to the high one: level treads, one above the next, with a rail each side
+    const n2 = Math.max(4, Math.round(Math.hypot(s1 - s0, H(s1) - H(s0)) / .13)), st = (s1 - s0) / n2, cold = sn === 3, up = H(s1) > H(s0) ? 1 : -1, rise = Math.abs(H(s1) - H(s0)) / n2;
+    if (sp.laid){
+      const c1 = cold ? '#e6e2da' : '#d9cfb8', c2 = cold ? '#dcd8d0' : '#cdc2a8';
+      for (let k = 0; k < n2; k++){const s = s0 + (k + .5) * st, [x, z] = at(s, 0), h0 = H(s), t = .12 + rise; add('prop', x, h0 - t, z, st + .02, t, .52, yawS, k % 2 ? c1 : c2);}
+      beam(s0, s1, 0, -.1, .46, .14, '#cbbf9f');
+      for (const o of [-.25, .25]){beam(s0, s1, o, .06, .07, .16, '#cfc3a8'); beam(s0, s1, o, .09, .09, .03, '#e8e0cc');}
+      for (let k = 0; k <= sp.tiles.length; k++){const s = k + .5, [x, z] = at(s, 0), g = Math.min(ground(s, 0), WATER_Y) - .15; add('prop', x, g, z, .2, Math.max(.05, H(s) - .16 - g), .44, yawS, '#cbbf9f');}
+      sp.tiles.forEach((t, k) => {const [x, z] = at(k + 1, 0), dk = Math.min(H(k + .6), H(k + 1.4)) - .2; if (dk > WATER_Y + .1) add('arch', x, WATER_Y - .12, z, .8, (dk - WATER_Y + .1) / .62, 1.9, yawS, '#cbbf9f');});
+      for (const s of [s0, s1]) for (const o of [-.25, .25]){const [x, z] = at(s, o); add('prop', x, H(s) - .1, z, .1, .3, .1, yawS, '#e0d6c0');}
+      return;
+    }
+    for (let k = 0; k < n2; k++){const s = s0 + (k + .5) * st, [x, z] = at(s, 0), c = hash(id, 500 + k); add('prop', x, H(s) - .035 + rise * .5 * up * 0, z, st * .92, .035, .46, yawS, c > .5 ? '#a8855a' : '#94744c');}
+    for (const o of [-.2, .2]) beam(s0 - .04, s1 + .04, o, -.03, .045, .09, '#6f5036');
+    const pn = Math.max(2, Math.round((s1 - s0) / .5));
+    for (const o of [-.25, .25]){
+      for (let k = 0; k <= pn; k++){const s = s0 + (s1 - s0) * k / pn, [x, z] = at(s, o), g = Math.min(ground(s, o), k && k < pn ? WATER_Y - .25 : 9) - .04; add('prop', x, g, z, .05, H(s) + .3 - g, .05, 0, '#6b4a30');}
+      beam(s0, s1, o, .29, .035, .035, '#7a5236'); beam(s0, s1, o, .17, .022, .022, '#7a5236');
+    }
+    // cross timbers hold the legs where they stand tall
+    for (let k = 1; k < pn; k++){const s = s0 + (s1 - s0) * k / pn, h0 = H(s); if (h0 < WATER_Y + .42) continue; const [x, z] = at(s, 0); add('prop', x, WATER_Y + (h0 - WATER_Y) * .5, z, .035, .035, .52, yawS, '#6b4a30');}
     return;
   }
   if (sp.kind === 'rope'){
@@ -15726,6 +15870,15 @@ function pick(ev){
   const r = canvas.getBoundingClientRect();
   ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  // down the line of sight until it meets the ground, so a hillside in front is what is touched, not the land behind it
+  if (S.land && ray.ray.direction.y < -.01 && hField.length === V * V){
+    const O = ray.ray.origin, D = ray.ray.direction, hi = (VOLH ? VOL_TOP : LAND_H[5]) + .3, t0 = Math.max(0, (hi - O.y) / D.y), t1 = (WATER_Y - O.y) / D.y, n = Math.min(400, Math.ceil((t1 - t0) * Math.hypot(D.x, D.z) / .08) + 1);
+    for (let k = 0; k <= n; k++){
+      const t = t0 + (t1 - t0) * k / n, x = O.x + D.x * t + N / 2 - .5, y = O.z + D.z * t + N / 2 - .5, a = Math.round(x), b = Math.round(y);
+      if (inb(a, b) && O.y + D.y * t <= Math.max(sampleH(x, y), WATER_Y) + .001) return [a, b];
+    }
+    return null;
+  }
   // intersect the ground plane twice: once at mid height, then at the height of the tile found
   let h = .5, res = null;
   for (let k = 0; k < 3; k++){
@@ -16697,7 +16850,7 @@ function decode(o){
   if (!PATRONS[d.patron]) throw new Error('This run’s patron is no longer in the game');
   const n = +d.N, pad = +d.pad || 0;
   if (![32, 48, 64].includes(n - 2 * pad)) throw new Error('This save looks damaged');
-  const t = genTerrainP(+d.seed, n, d.isle, pad);
+  const t = genTerrainP(+d.seed, n, d.isle, pad, d.land); LAND_H = d.land ? LAND_2 : LAND_1; // an older save keeps the land it was built on
   VOLH = t.vh || null; if (t.crater) d.crater = t.crater; // the mountain, as the island was made
   d.ter = Array.from(d.ter, Number);
   d.elev = t.elev;
@@ -16849,7 +17002,7 @@ function frameStep(now){
   }
   animateWorld(now, dt);
   updateMonsterGroups(now);
-  renderUnits(now);
+  renderUnits(now); wadeFrame(now);
   if ((topT += dt) > 250){topT = 0; updateTop(); refreshBuildBar(); hotkeys(); drawPower(); $('sbBar').hidden = !(S.sandbox && S.sandbox.phase === 'found') || menuOpen;}
   if ((panelT += dt) > 700 || dirty.panel){const forced = dirty.panel; panelT = 0; dirty.panel = false; if (forced || !document.activeElement || !$('panel').contains(document.activeElement)) renderPanelKeepFocus();}
   updateLabels(); updateTags();
@@ -16859,6 +17012,24 @@ function frameStep(now){
   cullScenery(); shadowTurn(dt);
   renderer.render(scene, camera);
   skyTick(); drawSky(dt);
+}
+const WADE = {ring:null, drop:null, max:20};
+function wadeFrame(now){
+  const any = !calm && SPANS.some(q => q.kind === 'ford');
+  if (!any){if (WADE.ring) WADE.ring.count = WADE.drop.count = 0; return;}
+  if (!WADE.ring){
+    const mk = (g, o) => {const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({color:'#f2fbfb', transparent:true, opacity:o, depthWrite:false}), WADE.max * 3); m.frustumCulled = false; m.count = 0; scene.add(m); return m;};
+    WADE.ring = mk(new THREE.RingGeometry(.4, .5, 12).rotateX(-Math.PI / 2), .5); WADE.drop = mk(new THREE.OctahedronGeometry(.5, 0), .85);
+  }
+  let r = 0, d = 0, n = 0; const mt = new THREE.Matrix4();
+  const at = (x, y, id) => {
+    if (n >= WADE.max) return; const cx = Math.round(x), cy = Math.round(y), q = inb(cx, cy) && CROSS.get(idx(cx, cy)); if (!q || q.kind !== 'ford') return; n++;
+    for (const o of [0, .5]){const t = (now * .0016 + id * .37 + o) % 1, w = .14 + t * .34; mt.makeScale(w * (1 - t * .2), 1, w).setPosition(wx(x), WATER_Y + .05, wx(y)); WADE.ring.setMatrixAt(r++, mt);}
+    for (let k = 0; k < 3; k++){const t = (now * .0024 + id * .61 + k * .33) % 1, a = id * 2.4 + k * 2.1 + Math.floor(now * .0024 + id * .61 + k * .33) * 1.7, g = .03 + t * .11, w = .034 * (1 - t * .5); mt.makeScale(w, w, w).setPosition(wx(x) + Math.cos(a) * g, WATER_Y + .05 + .42 * t * (1 - t), wx(y) + Math.sin(a) * g); WADE.drop.setMatrixAt(d++, mt);}
+  };
+  for (const u of S.units) if (u.moving) at(u.x, u.y, u.id);
+  for (const f of FOLK) if (f.moving) at(f.x, f.y, f.id);
+  WADE.ring.count = r; WADE.drop.count = d; WADE.ring.instanceMatrix.needsUpdate = WADE.drop.instanceMatrix.needsUpdate = true;
 }
 // one bad moment must never freeze the game: whatever goes wrong in a frame is caught, and the next frame still comes
 function frame(now){
