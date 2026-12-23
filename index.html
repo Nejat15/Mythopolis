@@ -827,7 +827,7 @@ const MAPTRAIT = {
 };
 const mapT = () => MAPTRAIT[S && S.isle] || MAPTRAIT.classic;
 const SIZES = [{n:32, name:'Small', sub:'~14 lands · 3 labours'}, {n:48, name:'Medium', sub:'~30 lands · 4 labours'}, {n:64, name:'Large', sub:'~55 lands · 6 labours'}];
-const WIN = {fame:1000, wisdom:875, beauty:100};
+const WIN = {fame:1500, wisdom:1500, beauty:100};
 const ICON = {
   food:'<svg viewBox="0 0 20 20"><path d="M10 18V5" stroke="#8a6a1e" stroke-width="1.4"/><g fill="#e0b43a"><ellipse cx="7.5" cy="7" rx="2" ry="3.2" transform="rotate(-25 7.5 7)"/><ellipse cx="12.5" cy="7" rx="2" ry="3.2" transform="rotate(25 12.5 7)"/><ellipse cx="7.5" cy="12" rx="2" ry="3.2" transform="rotate(-25 7.5 12)"/><ellipse cx="12.5" cy="12" rx="2" ry="3.2" transform="rotate(25 12.5 12)"/><ellipse cx="10" cy="3" rx="1.8" ry="2.8"/></g></svg>',
   wood:'<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="7" rx="3.5" fill="#9a6b45"/><ellipse cx="16" cy="10.5" rx="2.5" ry="3.5" fill="#d8b27a" stroke="#9a6b45"/></svg>',
@@ -3702,7 +3702,7 @@ function growLands(f){
     if (!R.owned || (R.flour || 0) >= 1 || usedSlots(R.id) < slotsOf(R)) continue;
     const before = Math.floor((R.flour || 0) * 10);
     R.flour = Math.min(1, (R.flour || 0) + f / (hasAqueduct(R.id) ? 2 : 4));
-    if (Math.floor(R.flour * 10) !== before){dirty.tiles = dirty.stat = true; if (before < 5 && R.flour >= .5) dirty.blds = true;}
+    if (Math.floor(R.flour * 10) !== before){soon(); if (before < 5 && R.flour >= .5) dirty.blds = true;}
     if (R.flour >= 1) note(`${R.name} is flourishing`);
   }
 }
@@ -3733,7 +3733,7 @@ function growYards(f){
     if (B[b.type].workers && !S.units.some(u => u.job === b.id && u.st === 'work')) continue;
     const before = Math.round((b.dev || 0) * D.n);
     b.dev = Math.min(1, (b.dev || 0) + f / 4);
-    if (Math.round(b.dev * D.n) !== before) dirty.tiles = dirty.stat = true;
+    if (Math.round(b.dev * D.n) !== before) soon();
   }
 }
 // idle mode: villagers take open jobs on their own, filling what the island needs most
@@ -4250,7 +4250,7 @@ function update(dtMs){
   S.lastHappy = H;
   // newcomers
   if (H >= -2 && pop.length < cap() && !S.starve){
-    S.spawnT += f;
+    S.spawnT += f * (scenOn('troy') && S.month >= 6 && S.month < 120 ? .25 : 1); // Troy besieged: few newcomers slip past the black ships, and few dare to come until the ten years are out
     if (S.spawnT >= Math.max(.35, 1.2 - H * .12) * (S.patron === 'hades' ? 1.35 : 1) * (S.patron === 'aphrodite' ? 1 / (1 + beauty() / 15) : 1) * (sb() ? .35 : 1) * (decree('xenia') ? .5 : 1)){
       S.spawnT = 0;
       const o = oikos();
@@ -4288,6 +4288,8 @@ function killUnit(u, cause){
   dirty.panel = true;
 }
 // villagers next to the oikos are sheltered from beasts
+// at Troy the hearth is safe only while it is guarded: each hoplite holds the door against three Achaeans
+const doorsBroken = () => S.mons.filter(m => m.kind === 'achaean' && m.st === 'raid').length > 3 * S.units.filter(u => u.kind === 'h' && u.hp > 0).length;
 function sheltered(u){const o = oikos(); return o && u.kind !== 'h' && Math.hypot(u.x - o.x, u.y - o.y) < 1.1;}
 function monthly(){
   const m = Math.floor(S.month) % 12, s = season(), y = year();
@@ -4793,7 +4795,7 @@ function updateMonsters(dt){
       m.t += dt;
       if (calmed){m.st = 'home'; continue;}
       if (M.thief && !m.stole){const B2 = S.blds.find(b => b.reg === m.raid && (b.type === 'agora' || b.type === 'treasury' || b.type === 'oikos') && b.prog >= 1); if (B2){if (stepDirect(m, B2.x, B2.y, M.sp, dt) || Math.hypot(B2.x - m.x, B2.y - m.y) < .9){const take = Math.min(60, Math.floor(S.res.coins * .08)); S.res.coins -= take; m.stole = 1; m.st = 'home'; if (take) note(`A griffin snatches ${take} drachmae from the ${B[B2.type].name.toLowerCase()} in ${S.regions[m.raid].name} and flies off with it!`, 'bad', idx(B2.x, B2.y)); dirty.stat = true;} continue;}}
-      const inR = S.units.filter(u => (M.titan ? Math.hypot(u.x - m.x, u.y - m.y) < 2.5 : S.reg[tileOf(u)] === m.raid) && !sheltered(u) && !(M.titan && u.kind === 'v' && !u.fight));
+      const inR = S.units.filter(u => (M.titan ? Math.hypot(u.x - m.x, u.y - m.y) < 2.5 : S.reg[tileOf(u)] === m.raid) && (!sheltered(u) || M.sailor && doorsBroken()) && !(M.titan && u.kind === 'v' && !u.fight));
       prey = nearest(m, inR.length ? inR : []);
       if (!prey){if (M.titan) titanSmash(m, dt); else {const R = S.regions[m.raid]; stepDirect(m, R.c % N, R.c / N | 0, M.sp, dt);}}
       if (!M.titan && (m.t > 30 || m.hp < M.hp * .4)){m.st = 'home';}
@@ -5243,12 +5245,12 @@ const SCEN = {
   flood:{n:'Deucalion’s Flood', icon:'🌊', patron:'zeus', isle:'mountain', size:48, seed:41117, goal:'Survive ten years with at least ten people',
     tale:'Zeus has tired of mortals and opened the sluices of heaven. Every winter the sea climbs higher up the mountain. Prometheus has warned his son Deucalion: build on the heights, and endure.',
     steps:[['🌊', 'The sea rises', 'Each spring the lowest land by the shore goes under. In winter the ground that will flood glows blue: move off it in time.'], ['⛰', 'Build high', 'Whatever stands on flooded ground is lost. Your hearth, on its hill, is spared.'], ['🏆', 'Endure', 'Survive ten years with at least ten people.']]},
-  athens:{n:'The Contest for Athens', icon:'🦉', patron:'hestia', isle:'classic', size:48, seed:22031, goal:'Raise your chosen god’s goodwill to 95 and keep it there for three months',
+  athens:{n:'The Contest for Athens', icon:'🦉', patron:'hestia', isle:'classic', size:48, seed:22031, goal:'Raise your chosen god’s goodwill to 95 and keep it there for eight months',
     tale:'Athena and Poseidon both claim your young city. Each offers a gift, and the one you honour will give the city its name. The other will not forgive easily.',
-    steps:[['🎁', 'Choose a gift', 'Athena’s olive tree or Poseidon’s spring: the god you choose is the one you must raise.'], ['📈', 'Raise your god', 'Dedicate shrines and make offerings. Bring their goodwill to 95 and hold it three months.'], ['⚠', 'Mind the other', 'Pleasing one cools the other. Each month the slighted god stays below 25, their anger grows. At 100 they win, and you lose.']]},
-  troy:{n:'The Last Years of Troy', icon:'🐴', patron:'apollo', isle:'classic', size:48, seed:11840, goal:'Hold out for ten years',
+    steps:[['🎁', 'Choose a gift', 'Athena’s olive tree or Poseidon’s spring: the god you choose is the one you must raise.'], ['📈', 'Raise your god', 'Dedicate shrines and make offerings. Bring their goodwill to 95 and hold it eight months. An offering moves them less here than elsewhere: both gods are proud.'], ['⚠', 'Mind the other', 'Pleasing one cools the other. Each month the slighted god stays below 25, their anger grows. At 100 they win, and you lose.']]},
+  troy:{n:'The Last Years of Troy', icon:'🐴', patron:'apollo', isle:'classic', size:48, seed:11840, goal:'Hold out for ten years with at least twenty people',
     tale:'The black ships of the Achaeans lie off your shore. Again and again they land, burn and kill, then fall back to their camp. Apollo watches over the city. Hold the walls for ten years.',
-    steps:[['⛵', 'The landings', 'Every few months a war-band lands on the beach near your lands and marches in with torches. Each is larger than the last.'], ['🛡', 'Defend', 'Train hoplites at a barracks and keep people near shelter. Burnt buildings need repairs.'], ['🐴', 'Beware of Greeks bearing gifts', 'In the last year something will be left on the beach.']]},
+    steps:[['⛵', 'The landings', 'Every few months a war-band lands on the beach near your lands and marches in with torches. Each is larger than the last.'], ['🛡', 'Under siege', 'Until the ten years are out, few newcomers dare to come: everyone you lose is hard to replace. Train hoplites: each one holds the hearth against three Achaeans, and with too few they break in.'], ['🐴', 'Beware of Greeks bearing gifts', 'In the last year something will be left on the beach. With fewer than twenty people at the end, the city falls.']]},
   thebes:{n:'Cadmus Founds Thebes', icon:'🐉', patron:'dionysus', isle:'classic', size:32, seed:30071, goal:'Slay the dragon, then grow to 40 people while Ares’ anger lasts',
     tale:'The oracle told Cadmus to follow a cow and found a city where she lay down. But the only spring is guarded by a dragon sacred to Ares.',
     steps:[['🐉', 'The dragon at the spring', 'Until it dies the water is fouled: spirits −1. You begin with two companions in arms.'], ['🦷', 'Sow its teeth', 'From the dragon’s teeth spring armed men: the Spartoi, the first Thebans.'], ['⚔', 'Ares’ penance', 'Ares does not forgive. After the dragon dies, beasts raid twice as often for six years. Reach 40 people to win.']]}
@@ -5319,10 +5321,11 @@ function scenCheck(){
   let w = null, l = null;
   if (C.id === 'flood' && S.month >= 120){if (pop >= 10) w = ['The Waters Recede', 'For ten years the sea climbed the mountain, and for ten years your people climbed higher. Now the waters fall back, and Deucalion’s children walk down into a washed new world.']; else l = ['Too Few Remain', 'The waters fall back at last, but too few of your people are left to begin again.'];}
   if (C.id === 'athens'){
-    if (C.hold >= 3) w = [C.side === 'athena' ? 'Athens' : 'Poseidonia', C.side === 'athena' ? 'The olive takes root on the rock, and the city takes Athena’s name. Wisdom will be its glory.' : 'The salt spring flows from the rock, and the city takes Poseidon’s name. Its ships will rule the sea.'];
+    if (C.hold >= 8) w = [C.side === 'athena' ? 'Athens' : 'Poseidonia', C.side === 'athena' ? 'The olive takes root on the rock, and the city takes Athena’s name. Wisdom will be its glory.' : 'The salt spring flows from the rock, and the city takes Poseidon’s name. Its ships will rule the sea.'];
     else if (C.anger >= 100){const r = C.side === 'athena' ? 'poseidon' : 'athena'; l = [`${GODS4[r].n} Prevails`, r === 'poseidon' ? 'The sea rises over the plain in Poseidon’s fury, and the city is his now, not yours.' : 'Athena turns the people against you, and the city chooses her without you.'];}
   }
-  if (C.id === 'troy' && S.month >= 120 && oikos()) w = ['Troy Endures', 'Ten years the Achaeans tried, and ten years the walls held. The black ships will not come back. Apollo’s city stands.'];
+  if (C.id === 'troy' && S.month >= 120 && oikos() && pop < 20) l = ['Troy Falls', 'The Achaeans sail at last, but too few are left to guard the walls or to light the hearths. The city is empty by spring.'];
+  else if (C.id === 'troy' && S.month >= 120 && oikos()) w = ['Troy Endures', 'Ten years the Achaeans tried, and ten years the walls held. The black ships will not come back. Apollo’s city stands.'];
   if (C.id === 'thebes' && C.slain != null && pop >= (C.heroic ? 60 : 40)) w = ['Thebes of the Seven Gates', 'From a dragon’s teeth and a wandering cow, a great city has risen. Ares has had his due, and gives Cadmus Harmonia, his daughter, for a bride.'];
   if (w){S.won = 'scen'; showEnd(w[0] + (C.heroic ? ' · Heroic' : ''), w[1] + recordScen(C.id, C.heroic), true); sfx('labour');}
   else if (l){S.lost = true; showEnd(l[0], l[1], false);}
@@ -5417,11 +5420,11 @@ function scenFrame(now){if (SCEN_VIS) for (const m of SCEN_VIS.children) if (m.u
 function scenHTML(){
   const C = S.scen; if (!C) return '';
   const D = SCEN[C.id], yrs0 = Math.max(0, Math.ceil((120 - S.month) / 12)), yrs = `${yrs0} year${yrs0 === 1 ? '' : 's'}`;
-  let t = `<h3>${D.icon} ${esc(D.n)}</h3><p class="sub"><b>Goal:</b> ${esc(D.goal)}.</p>`;
+  let t = `<h3>${D.icon} ${esc(D.n)}</h3><p class="sub"><b>Goal:</b> ${esc(C.heroic && C.id === 'thebes' ? D.goal.replace('40', '60') : D.goal)}.</p>`;
   if (C.id === 'flood') t += `<p class="sub">${yrs} to endure · ${people().length} people · the sea has risen ${C.lvl} time${C.lvl === 1 ? '' : 's'}.</p>`;
-  if (C.id === 'athens'){if (!C.side) t += '<p class="sub">Choose a gift first.</p>'; else {const P = P4(), r = C.side === 'athena' ? 'poseidon' : 'athena'; t += `<p class="sub">${GODS4[C.side].icon} ${GODS4[C.side].n}: goodwill ${Math.round(P.gw[C.side])} / 95${C.hold ? ` (held ${C.hold} of 3 months)` : ''}<br>${GODS4[r].icon} ${GODS4[r].n}’s anger: ${Math.round(C.anger)} / 100 (rises while their goodwill is under 25: now ${Math.round(P.gw[r])})</p>`;}}
-  if (C.id === 'troy') t += `<p class="sub">${yrs} to hold · landings so far: ${C.wave}${C.horse === 'in' ? ' · the Achaeans are inside the walls!' : ''}</p>`;
-  if (C.id === 'thebes') t += `<p class="sub">${C.slain == null ? 'The dragon still guards the spring.' : `Ares’ penance: ${Math.max(0, Math.ceil((72 - (S.month - C.slain)) / 12))} more years of raids`} · ${people().length} / 40 people</p>`;
+  if (C.id === 'athens'){if (!C.side) t += '<p class="sub">Choose a gift first.</p>'; else {const P = P4(), r = C.side === 'athena' ? 'poseidon' : 'athena'; t += `<p class="sub">${GODS4[C.side].icon} ${GODS4[C.side].n}: goodwill ${Math.round(P.gw[C.side])} / 95${C.hold ? ` (held ${C.hold} of 8 months)` : ''}<br>${GODS4[r].icon} ${GODS4[r].n}’s anger: ${Math.round(C.anger)} / 100 (rises while their goodwill is under 25: now ${Math.round(P.gw[r])})</p>`;}}
+  if (C.id === 'troy') t += `<p class="sub">${yrs} to hold · ${people().length} people (20 needed at the end) · landings so far: ${C.wave}${C.horse === 'in' ? ' · the Achaeans are inside the walls!' : ''}</p>`;
+  if (C.id === 'thebes') t += `<p class="sub">${C.slain == null ? 'The dragon still guards the spring.' : `Ares’ penance: ${Math.max(0, Math.ceil((72 - (S.month - C.slain)) / 12))} more years of raids`} · ${people().length} / ${C.heroic ? 60 : 40} people</p>`;
   return t;
 }
 // ================= the Assembly: four kinds of citizen, each with its wants and its mood; once a year, a law put to the vote =================
@@ -5690,7 +5693,7 @@ function orderHTML(){
   return `<h3>${R.icon} ${esc(R.ship)} order</h3><p class="sub">Wants ${Object.entries(O.want).map(([k, v]) => `<b class="${have(k) >= v ? 'ok' : ''}">${fmt(Math.min(have(k), v))} / ${v} ${isGood(k) ? GOODS[k].n : k}</b>`).join(' and ')}. Pays ${O.pay} drachmae and ${O.n} ${esc(R.l)}. The ship waits ${left} more month${left === 1 ? '' : 's'}.</p><button class="act" id="deliver" ${canDeliver() ? '' : 'disabled'}>${canDeliver() ? 'Deliver the order' : 'Not enough goods yet'}</button>`;
 }
 // how to play each patron: shown the first time you play them, and from the overview at any time
-const STD_GOAL = 'Win by fame (1,000), wisdom, a wonder, or Heracles’ labours.';
+const STD_GOAL = 'Win by fame (1,500), wisdom, a wonder, or Heracles’ labours.';
 const GUIDES = {
   hestia:{goal:STD_GOAL, steps:[
     ['🔥', 'The city’s flame', 'The hearth never needs wood: the city keeps it. Every house keeps a fire that feeds it, and the brighter it burns, the further its warmth reaches.'],
@@ -6437,7 +6440,7 @@ renderer.localClippingEnabled = true;
 const GFX = {edge:(() => {try {return localStorage.getItem('mythopolis.edge') !== '0';} catch (e){return true;}})()};
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 const scene = new THREE.Scene();
 // a texture holds how dark each tile is; every lit material reads it and sinks toward moonlit indigo
 const NYX_U = {uNyxMap:{value:new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat)}, uNyxOn:{value:0}, uNyxN:{value:48}, uNyxFlash:{value:0}};
@@ -6539,6 +6542,13 @@ function tex(size, draw, rep){
   t.anisotropy = 4;
   return t;
 }
+// shifts a texture so its average is exactly mid-grey: laid over the land it adds detail without changing the land's colour
+function level(g, s){
+  const d = g.getImageData(0, 0, s, s), a = d.data, m = [0, 0, 0], n = s * s;
+  for (let i = 0; i < a.length; i += 4) for (let c = 0; c < 3; c++) m[c] += a[i + c];
+  for (let i = 0; i < a.length; i += 4) for (let c = 0; c < 3; c++) a[i + c] += 127.5 - m[c] / n;
+  g.putImageData(d, 0, 0);
+}
 function drawRoof(g, s, cols, line){
   drawRoofOld(g, s, cols, line);
   for (let k = 0; k < 14; k++){g.fillStyle = tr() < .5 ? 'rgba(60,40,30,.16)' : 'rgba(150,160,90,.18)'; g.beginPath(); g.ellipse(tr() * s, tr() * s, 3 + tr() * 8, 2 + tr() * 4, 0, 0, 7); g.fill();}
@@ -6583,9 +6593,30 @@ const TX = {
   awning: tex(64, (g, s) => drawAwning(g, s, '#c4452b')),
   awning2: tex(64, (g, s) => {for (let x = 0; x < s; x += 16){g.fillStyle = '#2f6fa8'; g.fillRect(x, 0, 8, s); g.fillStyle = '#f4efe4'; g.fillRect(x + 8, 0, 8, s);}}),
   thatch: tex(64, (g, s) => {g.fillStyle = '#c9a65e'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(110,80,30,.45)'; for (let k = 0; k < 120; k++){const x = tr() * s, y = tr() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (tr() - .5) * 3, y + 8); g.stroke();}}),
-  grain: tex(256, (g, s) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, s, s);
-    for (let k = 0; k < 2600; k++){g.fillStyle = `rgba(${tr() < .5 ? '90,80,40' : '255,255,230'},${.05 + tr() * .08})`; g.beginPath(); g.arc(tr() * s, tr() * s, 1 + tr() * 5, 0, 7); g.fill();}
+  // the ground's own grain, mid-grey so it can both lighten and darken: soft patches, and thousands of short blades of grass. It wraps without a seam
+  grain: tex(512, (g, s) => {
+    const r = mulberry(911), wrap = (x, y, m, f) => {for (const a of [0, x < m ? s : x > s - m ? -s : 0]) for (const b of [0, y < m ? s : y > s - m ? -s : 0]){if ((a || !b || 1)) f(x + a, y + b); if (!a && !b) continue;}};
+    g.fillStyle = '#828282'; g.fillRect(0, 0, s, s);
+    for (let k = 0; k < 90; k++){const x = r() * s, y = r() * s, q = 24 + r() * 60, c = r() < .5 ? '60,62,40' : '220,214,170'; wrap(x, y, q, (a, b) => {const gr = g.createRadialGradient(a, b, 0, a, b, q); gr.addColorStop(0, `rgba(${c},.13)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(a - q, b - q, q * 2, q * 2);});}
+    g.lineCap = 'round';
+    for (let k = 0; k < 7000; k++){const x = r() * s, y = r() * s, l = 3 + r() * 6, a = -1.57 + (r() - .5) * 1.3, dk = r() < .5; g.strokeStyle = dk ? `rgba(70,80,58,${.06 + r() * .13})` : `rgba(206,212,176,${.06 + r() * .13})`; g.lineWidth = .7 + r() * .8; wrap(x, y, 12, (p, q) => {g.beginPath(); g.moveTo(p, q); g.lineTo(p + Math.cos(a) * l, q + Math.sin(a) * l); g.stroke();});}
+    level(g, s);
+  }),
+  // a weathered rock face: beds that swell and thin along their length, runnels where rain has worn them, and a few deep crooked cracks
+  rock: tex(256, (g, s) => {
+    const r = mulberry(377), d = g.createImageData(s, s), a = d.data, T = 6.2832 / s;
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++){
+      const u = x * T, v = y * T;
+      const warp = Math.sin(u * 2 + 1.3) * .5 + Math.sin(u * 5 + v + .4) * .22 + Math.sin(u * 11 - v * 2) * .1;
+      const b1 = Math.sin(v * 3 + warp * 2.1), b2 = Math.sin(v * 7 + warp * 3.3 + 1.9), b3 = Math.sin(v * 17 + warp * 4 + Math.sin(u * 3) * 1.2);
+      const ledge = Math.pow(Math.max(0, b1), 3) * 26 - Math.pow(Math.max(0, -b1), 6) * 46;
+      const run = (Math.sin(u * 9 + Math.sin(v * 2 + 1) * .9) * .5 + Math.sin(u * 23 + Math.sin(v * 3) * .7) * .35 + Math.sin(u * 41 + 2.) * .2) * 11;
+      const l = 128 + ledge + b2 * 7 + b3 * 5 + run + (r() - .5) * 13, i = (y * s + x) * 4;
+      a[i] = l + 4; a[i + 1] = l; a[i + 2] = l - 5; a[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    for (let k = 0; k < 9; k++){let x = r() * s, y = r() * s; const w = 1 + r() * 1.8; for (let q = 0; q < 9; q++){const x2 = x + (r() - .5) * 11, y2 = y + 5 + r() * 9; for (const [c, o] of [['rgba(38,32,26,.5)', 0], ['rgba(255,248,228,.28)', 2]]) for (const ox of [0, -s, s]) for (const oy of [0, -s]){g.strokeStyle = c; g.lineWidth = o ? 1 : w * (1 - q / 10); g.beginPath(); g.moveTo(x + o + ox, y + oy); g.lineTo(x2 + o + ox, y2 + oy); g.stroke();} x = x2; y = y2;}}
+    level(g, s);
   }),
   ripple: tex(128, (g, s) => {
     g.fillStyle = '#808080'; g.fillRect(0, 0, s, s);
@@ -6725,6 +6756,12 @@ const GEO = {
   boxD: flat(new THREE.BoxGeometry(1, 1, 1).translate(0, -.5, 0)),
   gable: flat(new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2).translate(0, .5, 0).scale(1 / Math.sqrt(3), 1 / 1.5, 1)),
   pyr: flat(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, .5, 0)),
+  // a hipped roof: like the pyramid, but with a ridge along the top
+  hip: (() => {
+    const v = [[-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5], [-.5, 0, .5], [0, 1, -.22], [0, 1, .22]], f = [[3, 2, 5], [1, 0, 4], [2, 1, 4], [2, 4, 5], [0, 3, 5], [0, 5, 4], [0, 1, 2], [0, 2, 3]], uv = {}, P2 = [], U2 = [];
+    for (const t of f) for (const q of t){P2.push(...v[q]); const side = t.includes(3) && t.includes(2) && t.includes(5) || t.includes(1) && t.includes(0) && t.includes(4); U2.push(side ? v[q][0] + .5 : v[q][2] + .5, v[q][1]);}
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); g.computeVertexNormals(); return g;
+  })(),
   cyl6: flat(new THREE.CylinderGeometry(.5, .5, 1, 6).translate(0, .5, 0)),
   cyl8: flat(new THREE.CylinderGeometry(.5, .5, 1, 8).translate(0, .5, 0)),
   cyl12: flat(new THREE.CylinderGeometry(.5, .5, 1, 12).translate(0, .5, 0)),
@@ -6741,6 +6778,7 @@ const GEO = {
   dot: flat(new THREE.OctahedronGeometry(.5, 0)),
   sphC: flat(new THREE.IcosahedronGeometry(.5, 1)),
   blob: flat(new THREE.IcosahedronGeometry(.5, 0)),
+  blobC: flat(new THREE.IcosahedronGeometry(.54, 0)), // stands in for sphC far away: a touch larger, so it covers the same ground
   dome: ni(new THREE.SphereGeometry(.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)),
   hull: flat(new THREE.CylinderGeometry(.5, .5, 1, 10, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2)),
   arc: flat(new THREE.TorusGeometry(.5, .12, 5, 12, Math.PI)),
@@ -6752,6 +6790,16 @@ const GEO = {
   plane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 };
 GEO.amph.computeVertexNormals();
+// a clump of grass: seven bent blades, lit like the ground they grow from
+GEO.grass = (() => {
+  const P2 = [];
+  for (let k = 0; k < 7; k++){
+    const a = k * 2.4, r = .08 + (k % 3) * .11, x = Math.cos(a) * r, z = Math.sin(a) * r, lean = .16 + (k % 4) * .07, h = 1 - (k % 3) * .2, wx2 = -Math.sin(a + .6) * .075, wz2 = Math.cos(a + .6) * .075;
+    const A = [x - wx2, 0, z - wz2], B2 = [x + wx2, 0, z + wz2], T = [x + Math.cos(a) * lean, h, z + Math.sin(a) * lean];
+    P2.push(...A, ...B2, ...T, ...B2, ...A, ...T);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P2.map((_, k) => k % 3 === 1 ? 1 : 0), 3)); return g;
+})();
 // a wing: bat-like for the dragon (fingers and a scalloped trailing edge), or feathered for griffin and sphinx; drawn on both sides
 function wingGeo(feather){
   const P2 = [];
@@ -6778,12 +6826,14 @@ GEO.snakeUp = ni(tube('snkU', [[0, 0, 0], [0, .08, .03], [0, .14, .06], [0, .15,
 
 // while a building is being made: its era, which swaps some of its materials
 let ERA = 1, ERA_T = '';
+// a tint of roof tile, and the shade of straw the same house wears before it can afford tiles: fresh, golden, weathered or old
+const ROOF_T = ['ffffff', 'f0dccb', 'dcc4b4', 'fff0dc'], THATCH = {ffffff:'ffffff', f0dccb:'fff6e4', dcc4b4:'cfd0cc', fff0dc:'e9e2d2'};
 const ERA_RUSTIC = new Set(['house', 'farm', 'fishery', 'woodcutter', 'granary', 'stilts', 'quarry']);
 function eraMat(m){
   if (typeof m !== 'string') return m;
   const t = m.split('#')[0];
   if (ERA === 0){
-    if (t === 'roof' && ERA_RUSTIC.has(ERA_T)) return 'thatch';
+    if (t === 'roof' && ERA_RUSTIC.has(ERA_T)){const c = m.split('#')[1]; return c && THATCH[c] ? 'thatch#' + THATCH[c] : 'thatch';}
     if (t === 'marble') return 'plaster#e2d6bc';
     if (m === 'accent') return 'wood#8a6a4a';
   } else if (ERA === 2){
@@ -6893,7 +6943,7 @@ function mark(g, x, y, z, kind){const o = new THREE.Object3D(); o.position.set(x
 
 // ---------- instanced things ----------
 let terrain = null, water = null, floor = null, M = {};
-const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sphL, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['flower', GEO.blob, 2.5, null, false],
+const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sphL, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['grass', GEO.grass, 5, null, false], ['flower', GEO.blob, 2.5, null, false],
   ['rock', GEO.blob, 3], ['edge', GEO.box, 4, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3], ['link', GEO.link, .5]];
 const LIVE = [['leg', GEO.leg2, 800], ['torso', GEO.chiton, 400], ['arm', GEO.arm2, 800], ['belt', GEO.ring, 900], ['foot', GEO.boxC, 900], ['hand', GEO.blob, 900], ['eye', GEO.dot, 900], ['nose', GEO.boxC, 450], ['hairx', GEO.sphL, 700], ['hat', GEO.cone8, 300], ['brim', GEO.disc, 300], ['drape', GEO.boxC, 400], ['beard', GEO.sphC, 300], ['head', GEO.sphL, 400], ['hair', GEO.sphL, 400], ['helm', GEO.sphL, 200], ['crest', GEO.boxC, 200], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sphL, 500], ['ahead', GEO.sphL, 900], ['aleg', GEO.boxD, 2400], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
 let clouds = null, smoke = null, snow = null;
@@ -6932,10 +6982,8 @@ const top = i => S.ter[i] === 2 ? -.45 : S.ter[i] === 3 ? -.06 : VOLH && VOLH[i]
 const wx = v => v - N / 2 + .5;
 function vertTiles(vx, vy, out){
   out.length = 0;
-  const tx = vx / RES, ty = vy / RES;     // in units where tile i spans [i, i+1]
-  const xs = Number.isInteger(tx) ? [tx - 1, tx] : [Math.floor(tx)];
-  const ys = Number.isInteger(ty) ? [ty - 1, ty] : [Math.floor(ty)];
-  for (const a of xs) for (const b of ys) if (a >= 0 && b >= 0 && a < N && b < N) out.push(b * N + a);
+  const a1 = Math.floor(vx / RES), b1 = Math.floor(vy / RES), a0 = vx % RES ? a1 : a1 - 1, b0 = vy % RES ? b1 : b1 - 1; // tile i spans [i, i+1]
+  for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) if (a >= 0 && b >= 0 && a < N && b < N) out.push(b * N + a);
   return out;
 }
 function sampleH(x, y){
@@ -7125,7 +7173,7 @@ function reshapeTerrain(){
   shapeField();
   const p = terrain.geometry.attributes.position;
   for (let k = 0; k < p.count; k++) p.setY(k, hField[k]);
-  p.needsUpdate = true; terrain.geometry.computeVertexNormals();
+  p.needsUpdate = true; terrain.geometry.computeVertexNormals(); terrainBounds();
   const t = AO_U.uAOH.value;
   if (t && t.image && t.image.data){const data = t.image.data; for (let k = 0; k < V * V; k++){const q = Math.round(Math.max(0, Math.min(1, (hField[k] + 2) / 8)) * 65535); data[k * 4] = q >> 8; data[k * 4 + 1] = q & 255;} t.needsUpdate = true;}
 }
@@ -7137,9 +7185,29 @@ function buildTerrain(){
   for (let k = 0; k < p.count; k++) p.setY(k, hField[k]);
   geo.computeVertexNormals();
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3));
-  TX.grain.repeat.set(N / 3, N / 3);
+  PAINT.whole = true; PAINT.row = -1; PAINT.tiles = PAINT.stat = true;
   terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, map:TX.grain}));
-  terrain.material.userData.noAO = true; terrain.material.customProgramCacheKey = () => 'terrain';
+  terrain.material.userData.noAO = true; terrain.material.customProgramCacheKey = () => 'terrain2';
+  // the ground is painted by where it lies: grass grain laid down at two sizes, turned against each other so no pattern repeats; steep ground shows rock
+  terrain.material.onBeforeCompile = sh => {
+    sh.uniforms.uRock = {value:TX.rock};
+    sh.vertexShader = 'varying vec3 vTW, vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTW = (modelMatrix * vec4(transformed, 1.)).xyz; vTN = normal;');
+    sh.fragmentShader = 'varying vec3 vTW, vTN; uniform sampler2D uRock;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+  {
+    vec3 tn = normalize(vTN), w = abs(tn); vec2 gp = vTW.xz;
+    vec3 near = texture2D(map, gp * .21).rgb * 2., wide = texture2D(map, mat2(.8, .6, -.6, .8) * gp * .057 + .37).rgb * 2.;
+    vec3 soil = min(mix(vec3(1.), near, .62) * mix(vec3(1.), wide, .24), vec3(1.09)) * .985; // never so light that full sun washes it out
+    float steep = smoothstep(.16, .42, 1. - tn.y);
+    if (steep > 0.){
+      float wx = w.x * w.x / max(.0001, w.x * w.x + w.z * w.z);
+      vec3 face = mix(texture2D(uRock, vec2(vTW.x * .31, vTW.y * .52)).rgb, texture2D(uRock, vec2(vTW.z * .31 + .3, vTW.y * .52)).rgb, wx) * 2.;
+      face = clamp((face - 1.) * 1.35 + 1.04, .3, 1.7);
+      soil = mix(soil, face, steep * .92);
+    }
+    diffuseColor.rgb *= soil;
+  }`);
+    nyxHook(sh);
+  };
   {
     // heights from -2 to 6, two bytes each, so anything can find the ground beneath it
     const data = new Uint8Array(V * V * 4);
@@ -7150,7 +7218,7 @@ function buildTerrain(){
     AO_OK = renderer.capabilities.maxVertexTextures > 0;
   }
   terrain.receiveShadow = true; terrain.castShadow = true;
-  scene.add(terrain);
+  scene.add(terrain); terrainPieces();
   // the sea, and a deep floor beyond the island. It has no mirror shine: seen from straight-on parallel rays the whole sea would catch the sun
   // at once and turn to a sheet of white, embossed ice. Its sparkle comes from the glints in shoreWater. Only Tartarus's molten sea keeps a sheen
   TX.ripple.repeat.set((N + 80) / 5, (N + 80) / 5);
@@ -7455,12 +7523,34 @@ function rockyCoast(x, y){
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (inb(x + dx, y + dy) && S.ter[idx(x + dx, y + dy)] < 2 && S.elev[idx(x + dx, y + dy)] >= 2) return true;
   return false;
 }
-function paintTiles(){
+// the ground is repainted a quarter at a time, over four frames, and shown when all of it is ready; the patterns in it never change, so they are kept
+const PAINT = {row:-1, whole:true, just:false, tiles:false, stat:false}, GRAIN = {key:'', a:null};
+const grainAt = (q, k, x, y, sd) => {const i = k * 3 + q; let v = GRAIN.a[i]; if (v !== v) v = GRAIN.a[i] = snoise(x, y, sd); return v;};
+// changes that come by themselves, a yard filling in or a path wearing down, wait a few seconds and are drawn together
+const SOON = {on:false, at:0};
+const soon = () => {SOON.on = true;};
+function drawChanges(now){
+  if (SOON.on && (dirty.tiles || dirty.stat || now - SOON.at > 6000)){SOON.on = false; dirty.tiles = dirty.stat = true;}
+  if (dirty.tiles || dirty.stat || dirty.borders){
+    computeLayout();
+    if (dirty.tiles) PAINT.tiles = true; if (dirty.stat || dirty.borders) PAINT.stat = true;
+    dirty.tiles = dirty.stat = dirty.borders = false;
+  }
+  // the ground repaint and the scenery rebuild are heavy, so they never share a frame
+  if (PAINT.row < 0 && PAINT.tiles && !(PAINT.just && PAINT.stat)){PAINT.tiles = false; PAINT.row = 0;}
+  if (PAINT.row >= 0){
+    const to = PAINT.whole ? V : Math.min(V, PAINT.row + Math.ceil(V / 4));
+    const was = dirty.tiles; paintTiles(PAINT.row, to); dirty.tiles = was; PAINT.row = to;
+    if (to >= V){PAINT.row = -1; PAINT.whole = false; PAINT.just = true; miniDirty = true;}
+  } else if (PAINT.stat){PAINT.stat = PAINT.just = false; rebuildStatic(); dirty.stat = dirty.borders = false; SOON.at = now;} // what the rebuild itself flags is already in it
+}
+function paintTiles(from, upto){
   const sn = season(), list = [], ca = terrain.geometry.attributes.color;
   // each tile's colour is worked out once per repaint, not once for every vertex that touches it
-  const TC = paintTiles.tc && paintTiles.tc.length === N * N * 3 ? paintTiles.tc : (paintTiles.tc = new Float32Array(N * N * 3)), TD = paintTiles.td && paintTiles.td.length === N * N ? paintTiles.td.fill(0) : (paintTiles.td = new Uint8Array(N * N));
-  const RCC = paintTiles.rc && paintTiles.rc.length === N * N ? paintTiles.rc.fill(0) : (paintTiles.rc = new Uint8Array(N * N)), rcC = (x, y) => {if (x < 0 || y < 0 || x >= N || y >= N) return rockyCoast(x, y); const j = y * N + x; if (!RCC[j]) RCC[j] = rockyCoast(x, y) ? 2 : 1; return RCC[j] === 2;};
-  for (let vy = 0; vy < V; vy++) for (let vx = 0; vx < V; vx++){
+  const gk = V + '/' + (S.seed || 1); if (GRAIN.key !== gk){GRAIN.key = gk; GRAIN.a = new Float64Array(V * V * 3).fill(NaN);}
+  const TC = paintTiles.tc && paintTiles.tc.length === N * N * 3 ? paintTiles.tc : (paintTiles.tc = new Float32Array(N * N * 3)), TD = paintTiles.td && paintTiles.td.length === N * N ? (from ? paintTiles.td : paintTiles.td.fill(0)) : (paintTiles.td = new Uint8Array(N * N));
+  const RCC = paintTiles.rc && paintTiles.rc.length === N * N ? (from ? paintTiles.rc : paintTiles.rc.fill(0)) : (paintTiles.rc = new Uint8Array(N * N)), rcC = (x, y) => {if (x < 0 || y < 0 || x >= N || y >= N) return rockyCoast(x, y); const j = y * N + x; if (!RCC[j]) RCC[j] = rockyCoast(x, y) ? 2 : 1; return RCC[j] === 2;};
+  for (let vy = from; vy < upto; vy++) for (let vx = 0; vx < V; vx++){
     const k = vy * V + vx, h = hField[k];
     if (PIT_V && PIT_V[k] > 0){
       const dd = clamp01((-.25 - h) / 4.8), band = Math.sin(h * 9 + snoise(vx * .5, vy * .5, 31) * 3);
@@ -7489,7 +7579,7 @@ function paintTiles(){
     if (n && n === list.length && !TART && S.patron !== 'hades' && S.isle !== 'hyperborea' && !list.some(i => occ[i] >= 0 || roads.has(i) || deco.has(i))){
       const forest = list.some(i => S.ter[i] === 1), R0 = S.regions[S.reg[list[0]]], ty2 = R0 ? R0.type : 'meadow', sd = (S.seed || 1) % 997;
       if (sn !== 3 && !forest){
-        const p1 = snoise(vx * .085, vy * .085, sd + 11), p2 = snoise(vx * .13 + 40, vy * .13, sd + 23), p3 = snoise(vx * .2, vy * .2 + 9, sd + 37);
+        const p1 = grainAt(0, k, vx * .085, vy * .085, sd + 11), p2 = grainAt(1, k, vx * .13 + 40, vy * .13, sd + 23), p3 = grainAt(2, k, vx * .2, vy * .2 + 9, sd + 37);
         const dry = ty2 === 'meadow' || ty2 === 'stone' ? .52 : .66, damp = ty2 === 'fertile' || ty2 === 'sacred' ? .44 : .3, bare = ty2 === 'stone' ? .6 : .76;
         if (p1 > dry) vc.lerp(GOLD_G[sn], Math.min(.42, (p1 - dry) * 2.2) * (sn === 1 ? 1.15 : sn === 2 ? 1 : .55));
         if (p2 < damp) vc.lerp(DAMP_G, Math.min(.3, (damp - p2) * 2));
@@ -7549,6 +7639,7 @@ function paintTiles(){
     if (TART) tartC(vc, true);
     ca.setXYZ(k, vc.r, vc.g, vc.b);
   }
+  if (upto < V) return;
   ca.needsUpdate = true;
   fogMask();
   let c = 0;
@@ -7562,7 +7653,7 @@ const FOG_STYLE = 4; let fogTex = null; const FOG_DK = new THREE.Color('#2a3448'
 // on darkened unknown land only the ground cover shows: grass, flowers, low scrub; no trees, no rocks, nothing made or living
 function groundCover(add, i, X, Z, h, sn){
   const dk = c => '#' + C(c).multiplyScalar(.5).lerp(FOG_DK, .15).getHexString(), forest = S.ter[i] === 1;
-  for (let q = 0; q < (forest ? 6 : 4); q++){const x = X + (hash(i, 1400 + q) - .5) * .8, z = Z + (hash(i, 1410 + q) - .5) * .8; add('tuft', x, h + .02, z, .12, forest ? .1 : .07, .1, q, dk(forest ? '#3f6a32' : sn === 2 ? '#a8a050' : '#6f9a46'));}
+  for (let q = 0; q < (forest ? 6 : 4); q++){const x = X + (hash(i, 1400 + q) - .5) * .8, z = Z + (hash(i, 1410 + q) - .5) * .8; add('grass', x, h, z, .26, forest ? .15 : .12, .26, q, dk(forest ? '#3f6a32' : sn === 2 ? '#a8a050' : '#6f9a46'));}
   if (!forest && sn < 2 && hash(i, 1420) < .5) for (let q = 0; q < 3; q++) add('flower', X + (hash(i, 1421 + q) - .5) * .7, h + .03, Z + (hash(i, 1424 + q) - .5) * .7, .04, .04, .04, 0, dk(['#e6d24a', '#d8a6d8', '#f2efe6'][q]));
   if (hash(i, 1430) < (forest ? .7 : .15)){const bx = X + (hash(i, 1431) - .5) * .5, bz = Z + (hash(i, 1432) - .5) * .5; add('canopy', bx, h + .02, bz, .2, .14, .18, 0, dk('#4e7a3c'));}
 }
@@ -8168,7 +8259,7 @@ function farFrame(now, dt, run){
   }
 }
 function setupMeshes(){
-  for (const o of [terrain, water, floor]) if (o){scene.remove(o); o.geometry.dispose();}
+  for (const o of [terrain, water, floor]) if (o){scene.remove(o); for (const c of o.children) if (c.geometry) c.geometry.dispose(); o.geometry.dispose();}
   if (pitG){scene.remove(pitG); pitG = null;}
   for (const k in M){scene.remove(M[k]); M[k].dispose();}
   for (const o of [clouds, smoke, snow]) if (o){scene.remove(o); o.dispose();}
@@ -8799,6 +8890,105 @@ const CHITON = ['#f4efe4', '#e8dcc0', '#c9b48a', '#9fb4c8', '#d9a8a0', '#b8c49a'
 const VIEWF = new THREE.Frustum(), VIEWM = new THREE.Matrix4(), VIEWS = new THREE.Sphere(new THREE.Vector3(), 2.4);
 function viewUpdate(){camera.updateMatrixWorld(); VIEWM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); VIEWF.setFromProjectionMatrix(VIEWM);}
 const inView = p => {VIEWS.center.copy(p); return VIEWF.intersectsSphere(VIEWS);};
+// ---------- drawing only what matters: scenery, ground and shadows outside the view are never sent to the graphics card ----------
+// a thing counts if it is in view, or if its shadow, stretched along the ground away from the sun, falls into view
+const CULLS = new THREE.Sphere(new THREE.Vector3(), 1), CULL_M = 1;
+function shadeSeen(x, y, z, r){
+  const d = SH.dir, h = Math.max(0, y + r + .5), k = Math.min(14, h / Math.max(.1, d.y)) * .5, ox = -d.x * k, oz = -d.z * k;
+  CULLS.center.set(x + ox, y * .5, z + oz); CULLS.radius = r + Math.hypot(ox, oz) + Math.abs(y) * .5 + CULL_M;
+  return VIEWF.intersectsSphere(CULLS);
+}
+// the scenery is kept sorted by the 2 x 2 patch of ground it stands on; whenever the patches in view change, just those are copied out to be drawn
+const CELL = 2, CELLS = {n:0, w:0, lo:null, hi:null, on:null, fresh:true};
+function sortStatic(n){
+  const w = Math.ceil(N / CELL), nc = w * w + 1, all = w * w; // the last patch holds whatever lies off the map or is very large: always drawn
+  if (CELLS.w !== w){CELLS.w = w; CELLS.n = nc; CELLS.lo = new Float32Array(nc); CELLS.hi = new Float32Array(nc); CELLS.on = new Uint8Array(nc);}
+  CELLS.lo.fill(1e9); CELLS.hi.fill(-1e9); CELLS.fresh = true;
+  for (const k in n){
+    const m = M[k], c = Math.min(n[k], m.userData.cap), U = m.userData, A = m.instanceMatrix.array, K = m.instanceColor.array;
+    U.total = c;
+    if (!U.fm || U.fm.length < c * 16){U.fm = new Float32Array(Math.ceil(c * 1.25) * 16); U.fc = new Float32Array(Math.ceil(c * 1.25) * 3); U.cell = new Uint16Array(Math.ceil(c * 1.25));}
+    if (!U.start || U.start.length !== nc + 1) U.start = new Uint32Array(nc + 1); else U.start.fill(0);
+    const st = U.start, ce = U.cell;
+    for (let i = 0; i < c; i++){
+      const o = i * 16, x = A[o + 12], y = A[o + 13], z = A[o + 14], cx = Math.floor((x + N / 2) / CELL), cy = Math.floor((z + N / 2) / CELL);
+      const sy = Math.abs(A[o + 1]) + Math.abs(A[o + 5]) + Math.abs(A[o + 9]), sx = Math.max(Math.abs(A[o]) + Math.abs(A[o + 4]) + Math.abs(A[o + 8]), Math.abs(A[o + 2]) + Math.abs(A[o + 6]) + Math.abs(A[o + 10]));
+      const q = cx < 0 || cy < 0 || cx >= w || cy >= w || sx > 1.7 ? all : cy * w + cx;
+      ce[i] = q; st[q + 1]++; if (y - sy < CELLS.lo[q]) CELLS.lo[q] = y - sy; if (y + sy > CELLS.hi[q]) CELLS.hi[q] = y + sy;
+    }
+    for (let q = 0; q < nc; q++) st[q + 1] += st[q];
+    const at = sortStatic.at && sortStatic.at.length === nc ? sortStatic.at : (sortStatic.at = new Uint32Array(nc)); for (let q = 0; q < nc; q++) at[q] = st[q];
+    const fm = U.fm, fc = U.fc;
+    for (let i = 0; i < c; i++){const to = at[ce[i]]++; for (let q = 0, a = i * 16, b = to * 16; q < 16; q++) fm[b + q] = A[a + q]; const a3 = i * 3, b3 = to * 3; fc[b3] = K[a3]; fc[b3 + 1] = K[a3 + 1]; fc[b3 + 2] = K[a3 + 2];}
+  }
+}
+// treetops only a few pixels wide are drawn with fewer faces: at that size the eye can't tell
+const FAR_TREES = {far:false};
+function farTrees(){
+  const px = innerHeight / (camera.top - camera.bottom), far = FAR_TREES.far ? px < 19 : px < 17;
+  if (far === FAR_TREES.far && FAR_TREES.m === M.canopy) return;
+  FAR_TREES.far = far; FAR_TREES.m = M.canopy;
+  for (const k of ['canopy', 'pinetop']) if (M[k]) M[k].geometry = far ? GEO.blobC : GEO.sphC;
+}
+function cullScenery(){
+  farTrees();
+  // the ground, in square pieces
+  if (terrain) for (const c of terrain.children){const b = c.userData.b; if (b) c.visible = pitOn() || shadeSeen(b[0], b[1], b[2], b[3]);}
+  if (!CELLS.w || !M.rock || !M.rock.userData.start) return;
+  const w = CELLS.w, all = w * w, on = CELLS.on; let changed = CELLS.fresh;
+  for (let q = 0; q <= all; q++){
+    let v = 0;
+    if (CELLS.hi[q] > -1e8){if (q === all) v = 1; else {const lo = CELLS.lo[q], hi = CELLS.hi[q], hh = (hi - lo) / 2; v = shadeSeen((q % w + .5) * CELL - N / 2, (hi + lo) / 2, ((q / w | 0) + .5) * CELL - N / 2, Math.hypot(CELL * .7072 + .85, hh)) ? 1 : 0;}}
+    if (v !== on[q]){on[q] = v; changed = true;}
+  }
+  if (!changed) return;
+  CELLS.fresh = false;
+  for (const [k] of STATIC){
+    const m = M[k], U = m.userData; if (!U.start) continue;
+    const st = U.start, A = m.instanceMatrix.array, K = m.instanceColor.array; let c = 0;
+    for (let q = 0; q <= all;){
+      if (!on[q]){q++; continue;}
+      let e = q; while (e <= all && on[e]) e++; // neighbouring patches are copied in one go
+      const a = st[q], b = st[e]; if (b > a){A.set(U.fm.subarray(a * 16, b * 16), c * 16); K.set(U.fc.subarray(a * 3, b * 3), c * 3); c += b - a;}
+      q = e;
+    }
+    m.count = c; m.visible = c > 0; if (c) upInst(m);
+  }
+}
+// the ground is one sheet of points, drawn as separate squares so the ones out of sight can be left out
+function terrainPieces(){
+  const Q = N <= 32 ? 4 : N <= 56 ? 6 : 8, S1 = Math.ceil(N / Q), G = terrain.geometry, src = G.index.array, W = N * RES;
+  terrain.layers.disableAll();
+  for (let py = 0; py < N; py += S1) for (let px = 0; px < N; px += S1){
+    const x1 = Math.min(N, px + S1), y1 = Math.min(N, py + S1), ix = new src.constructor((x1 - px) * (y1 - py) * RES * RES * 6); let c = 0;
+    for (let y = py * RES; y < y1 * RES; y++){const a = (y * W + px * RES) * 6, b = (y * W + x1 * RES) * 6; ix.set(src.subarray(a, b), c); c += b - a;}
+    const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const m = new THREE.Mesh(g, terrain.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'ground'; m.userData.r = [px, py, x1, y1]; terrain.add(m);
+  }
+  terrainBounds();
+}
+function terrainBounds(){
+  for (const c of terrain.children){
+    const r = c.userData.r; if (!r) continue; let lo = 1e9, hi = -1e9;
+    for (let y = r[1] * RES; y <= r[3] * RES; y++) for (let x = r[0] * RES; x <= r[2] * RES; x++){const h = hField[y * V + x]; if (h < lo) lo = h; if (h > hi) hi = h;}
+    c.userData.b = [(r[0] + r[2] - N) / 2, (lo + hi) / 2, (r[1] + r[3] - N) / 2, Math.hypot(r[2] - r[0], r[3] - r[1], hi - lo) / 2];
+  }
+}
+// shadows: only things that can shade what is on screen go into the shadow map. While little moves between frames it is redrawn every other frame
+{
+  const F = sun.shadow.getFrustum(), base = F.intersectsObject, sp = new THREE.Sphere();
+  F.intersectsObject = function(o){
+    const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere();
+    sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+    return shadeSeen(sp.center.x, sp.center.y, sp.center.z, sp.radius) && base.call(this, o);
+  };
+}
+const SHF = {odd:0, x:1e9, z:1e9, zoom:0, yaw:0};
+function shadowTurn(dt){
+  const moved = Math.abs(target.x - SHF.x) + Math.abs(target.z - SHF.z) > .8 || zoom !== SHF.zoom || Math.abs(yaw - SHF.yaw) > .01;
+  if (SHF.odd || moved || dt * speed > 70){renderer.shadowMap.needsUpdate = true; SHF.odd = 0; SHF.x = target.x; SHF.z = target.z; SHF.zoom = zoom; SHF.yaw = yaw;}
+  else SHF.odd = 1;
+}
 function animal(a, now){
   if (a.kind === 'sacred') return sacredBeast(a, now);
   const sp = a.kind === 'hen' ? .8 : a.kind === 'dog' ? .5 : .22;
@@ -9604,7 +9794,7 @@ function godGain(g, v, loud){
 function godOffer(g){
   if (!godsOn() || g === S.patron || !GODS4[g]) return;
   if (S.res.favour < 25) return note('An offering costs 25 favour', 'ui');
-  S.res.favour -= 25; godGain(g, 20, true);
+  S.res.favour -= 25; godGain(g, scenOn('athens') ? 14 : 20, true); // two proud gods: in the contest an offering counts for less
   const P = P4(); if (P.omen && P.omen.g === g && P.gw[g] >= 20){note(`${GODS4[g].icon} ${GODS4[g].n} accepts the offering, and the dark omen passes`, 'myth'); P.omen = null;}
   else note(`${GODS4[g].icon} You make an offering to ${GODS4[g].n}`, 'ui');
   sfx('complete'); dirty.panel = true;
@@ -9918,7 +10108,7 @@ function roadTraffic(){
   // a new grade shows on the ground and in the stones
   let changed = false;
   for (const t of roads){const g = roadGrade(t); if ((P.gr[t] || 0) !== g){P.gr[t] = g; changed = true;}}
-  if (changed) dirty.stat = dirty.tiles = true;
+  if (changed) soon();
 }
 // the way from each working building to the nearest store, along the roads
 let HAULR = new Map();
@@ -11433,7 +11623,7 @@ function rebuildStatic(){
   p3Pre();
   for (const [k] of STATIC) n[k] = 0;
   // wild things (grass, flowers, stones, trees) are left out where the land has sunk under the sea at the island's edge
-  const WILD = new Set(['tuft', 'flower', 'rock', 'canopy', 'trunk', 'cyp', 'pinetop', 'fruit']);
+  const WILD = new Set(['tuft', 'grass', 'flower', 'rock', 'canopy', 'trunk', 'cyp', 'pinetop', 'fruit']);
   const add = (name, ...a) => {
     if (FALLING){const tx = Math.round(a[0] + N / 2 - .5), ty = Math.round(a[2] + N / 2 - .5); if (inb(tx, ty) && S.reg[idx(tx, ty)] === FALLING.r) return;}
     if (WILD.has(name)){const tx = Math.round(a[0] + N / 2 - .5), ty = Math.round(a[2] + N / 2 - .5); if (inb(tx, ty) && S.ter[idx(tx, ty)] < 2 && sampleH(a[0] + N / 2 - .5, a[2] + N / 2 - .5) < WATER_Y - .01) return;}
@@ -11442,7 +11632,7 @@ function rebuildStatic(){
       const px = SNAPA ? SNAPA[0] : a[0], pz = SNAPA ? SNAPA[1] : a[2];
       const dl = Math.max(sampleH(px + N / 2 - .5, pz + N / 2 - .5), WATER_Y - .02) - SNAPH;
       if (Math.abs(dl) > .004){
-        if (!SNAPA && Math.abs(dl) > .12 && (name === 'tuft' || name === 'flower' || name === 'rock' || name === 'fruit' || name === 'canopy')) return;
+        if (!SNAPA && Math.abs(dl) > .12 && (name === 'tuft' || name === 'grass' || name === 'flower' || name === 'rock' || name === 'fruit' || name === 'canopy')) return;
         a[1] += dl;
       }
     }
@@ -11687,14 +11877,16 @@ function rebuildStatic(){
       }
       // undergrowth: shrubs, ferns, a mossy stone or a fallen trunk
       const HD = S.patron === 'hades', under = HD ? '#434c40' : sn === 3 ? '#7f8a6e' : sn === 2 ? '#8a7a3a' : '#4f7a38';
-      for (let u = 0; u < 3; u++){const a = hash(i, 130 + u) * 6.28, r = .25 + hash(i, 133 + u) * .2; add('tuft', X + Math.cos(a) * r, h - .01, Z + Math.sin(a) * r, .17, .08 + hash(i, 136 + u) * .05, .15, a, u === 1 ? (HD ? '#353e33' : '#3e6a30') : under);}
+      for (let u = 0; u < 3; u++){const a = hash(i, 130 + u) * 6.28, r = .25 + hash(i, 133 + u) * .2; add(u ? 'grass' : 'tuft', X + Math.cos(a) * r, h - .01, Z + Math.sin(a) * r, u ? .32 : .17, (u ? .15 : .08) + hash(i, 136 + u) * .05, u ? .32 : .15, a, u === 1 ? (HD ? '#353e33' : '#3e6a30') : under);}
       if (hash(i, 139) < .45 && sn !== 3) add('canopy', X + (hash(i, 140) - .5) * .6, h + .04, Z + (hash(i, 141) - .5) * .6, .16, .12, .16, 0, HD ? '#363f34' : sn === 2 ? '#9a6a2a' : '#3f6a34');
       if (hash(i, 142) < .18) add('log', X + (hash(i, 143) - .5) * .5, h + .04, Z + (hash(i, 144) - .5) * .5, .05, .42, .05, 0, '#6a5240', 0, Math.PI / 2, hash(i, 145) * 3);
       else if (hash(i, 142) < .32) add('rock', X + (hash(i, 146) - .5) * .5, h - .02, Z + (hash(i, 147) - .5) * .5, .16, .1, .14, hash(i, 148) * 3, sn === 3 ? '#cfd0c8' : '#7d8a6a');
     } else if (!b && S.ter[i] === 0 && !S.rock[i]){
       // grass tufts and wild flowers
-      const grass = S.patron === 'hades' ? (sn === 3 ? '#b4b6ae' : '#80866f') : sn === 3 ? '#b9bdab' : sn === 1 ? '#9a9a4c' : '#7aa346';
-      for (let t = 0; t < 2; t++){if (hash(i, 77 + t) < .35 || S.elev[i] >= 4) continue; add('tuft', X + (hash(i, 70 + t) - .5) * .8, h - .01, Z + (hash(i, 72 + t) - .5) * .8, .16, .07 + hash(i, 74 + t) * .04, .14, hash(i, 75) * 3, grass, (hash(i, 76 + t) - .5) * .08);}
+      const grass = S.patron === 'hades' ? (sn === 3 ? '#b4b6ae' : '#80866f') : sn === 3 ? '#b9bdab' : sn === 1 ? '#8f8d44' : sn === 2 ? '#7d8a40' : '#64903e';
+      // grass grows in drifts, thick in one place and sparse in the next, not one clump to every patch
+      const lush = snoise(x * .31, y * .31, 57), clumps = S.elev[i] >= 4 ? 0 : lush > .62 ? 4 : lush > .45 ? 2 : lush > .32 ? 1 : 0;
+      for (let t = 0; t < clumps; t++){const s2 = .24 + hash(i, 74 + t) * .16; add('grass', X + (hash(i, 70 + t) - .5) * .85, h - .01, Z + (hash(i, 1470 + t) - .5) * .85, s2, .11 + hash(i, 1474 + t) * .08, s2, hash(i, 75 + t) * 6, grass, (hash(i, 1478 + t) - .5) * .1);}
       if (!road && !dk && S.patron !== 'hades' && !TART){
         // a low shrub of the maquis now and then, yellow with broom in spring
         if (hash(i, 150) < .1 && S.elev[i] < 4 && offLane(i, X + (hash(i, 151) - .5) * .6, Z + (hash(i, 152) - .5) * .6)){const bx = X + (hash(i, 151) - .5) * .6, bz = Z + (hash(i, 152) - .5) * .6, bs = .7 + hash(i, 153) * .5; SNAPA = [bx, bz]; obstacle(i, bx, bz, .09 * bs);
@@ -11839,7 +12031,7 @@ function rebuildStatic(){
       }
     }
   }
-  for (const k in n){const m = M[k]; m.count = Math.min(n[k], m.userData.cap); upInst(m);}
+  sortStatic(n);
 }
 
 // ---------- building models ----------
@@ -11874,11 +12066,31 @@ function temple(g, w, d, nx, nz, colH, frieze, roof, steps){
   P(g, GEO.box, glowMat, 0, y0 + .02, d * .34 + .006, .12, Math.min(.22, colH * .6), .01);
   return y0 + colH;
 }
+// a ridged roof: two slopes, plastered gable ends, and a pole along the ridge
+function gableRoof(s, w, d, y, m, across){
+  const g = sub(s, 0, y, 0, across ? Math.PI / 2 : 0), a = across ? d : w, b = across ? w : d;
+  P(g, GEO.gable, 'plaster', 0, 0, 0, a, .15, b);
+  for (const sx of [-1, 1]) P(g, GEO.boxC, m, sx * (a + .12) / 4, .078, 0, Math.hypot((a + .12) / 2, .17), .022, b + .12, 0, 0, -sx * Math.atan2(.17, (a + .12) / 2));
+  P(g, GEO.cyl6, 'wood#7a5a3a', 0, .16, -(b + .15) / 2, .022, b + .15, .022, 0, Math.PI / 2);
+}
+// a flat Aegean roof: a low parapet, and on it whatever the family keeps up there
+function terrace(s, w, d, y, k){
+  P(s, GEO.box, 'plaster#e8dcc4', 0, y, 0, w + .02, .012, d + .02);
+  for (const sx of [-1, 1]) P(s, GEO.box, 'plaster', sx * (w / 2 - .005), y, 0, .03, .05, d + .03);
+  for (const sz of [-1, 1]) P(s, GEO.box, 'plaster', 0, y, sz * (d / 2 - .005), w + .03, .05, .03);
+  for (let q = 0; q < 3; q++) P(s, GEO.cyl6, 'wood#7a5a3a', (q - 1) * w * .3, y - .03, d / 2 + .02, .02, .05, .02, 0, Math.PI / 2);
+  if (k % 2){for (const [px, pz] of [[-.32, -.3], [.32, -.3], [-.32, .1], [.32, .1]]) P(s, GEO.cyl6, 'wood#8a6a4a', px * w, y, pz * d, .012, .14, .012); P(s, GEO.box, 'awning', 0, y + .14, -.1 * d, w * .74, .008, d * .5);}
+  else {P(s, GEO.amph, '#b5643a', -w * .25, y + .01, -d * .2, .07, .12, .07); P(s, GEO.box, '#d8b45a', w * .15, y + .012, 0, w * .34, .012, d * .4);}
+}
 function oikia(g, x, z, w, d, h, ry, k){
   const s = sub(g, x, 0, z, ry);
   P(s, GEO.box, 'stone', 0, 0, 0, w + .04, .04, d + .04);
   P(s, GEO.box, 'plaster', 0, .04, 0, w, h, d);
-  P(s, GEO.pyr, 'roof', 0, .04 + h, 0, w + .13, .16, d + .13);
+  const rk = (k * 5 + Math.round(d * 100) * 3 + Math.round(h * 100)) % 7, rm = 'roof#' + ROOF_T[(k * 3 + Math.round(w * 100)) % 4], flat = rk === 2 && ERA_T === 'house';
+  if (flat) terrace(s, w, d, .04 + h, k);
+  else if (rk === 0 || rk === 5) gableRoof(s, w, d, .04 + h, rm, rk === 5);
+  else if (rk === 1 || rk === 4) P(s, GEO.hip, rm, 0, .04 + h, 0, w + .14, .17, d + .14);
+  else P(s, GEO.pyr, rm, 0, .04 + h, 0, w + .13, .16, d + .13);
   P(s, GEO.box, 'door', -w * .2, .04, d / 2 + .004, .09, .16, .012);
   P(s, GEO.box, 'stone', -w * .2, .2, d / 2 + .008, .13, .025, .02); P(s, GEO.box, 'stone', -w * .2, 0, d / 2 + .02, .13, .04, .04);
   P(s, GEO.box, 'stone', w * .18, .04 + h * .5 - .045, d / 2 + .012, .1, .015, .02);
@@ -11887,7 +12099,7 @@ function oikia(g, x, z, w, d, h, ry, k){
   P(s, GEO.box, 'shutter', w * .18 - .06, .04 + h * .5, d / 2 + .008, .03, .085, .008);
   P(s, GEO.box, 'shutter', w * .18 + .06, .04 + h * .5, d / 2 + .008, .03, .085, .008);
   patronDoor(s, w, d, h, k);
-  if (tech('tiles')) for (const zz of [-1, 1]) P(s, GEO.cone6, '#d4a836', 0, .04 + h + .1, zz * (d / 2 + .02), .035, .07, .035);
+  if (tech('tiles') && !flat) for (const zz of [-1, 1]) P(s, GEO.cone6, '#d4a836', 0, .04 + h + .1, zz * (d / 2 + .02), .035, .07, .035);
   P(s, GEO.box, glowMat, w / 2 + .006, .04 + h * .55, 0, .01, .07, .07);
   if (k % 2){P(s, GEO.box, 'stone', w * .25, .04 + h, -d * .2, .06, .2, .06); mark(s, w * .25, .3 + h, -d * .2);}
   if (k % 3 === 0) P(s, GEO.amph, '#b5643a', w / 2 + .07, 0, d / 2 - .02, .08, .14, .08);
@@ -11897,7 +12109,7 @@ function oikia(g, x, z, w, d, h, ry, k){
     const uw = w * .48, ud = d * .5, ux = -w * .2, uz = -d * .16, uh = h * .6;
     P(s, GEO.box, 'plaster', ux, fy + h, uz, uw, uh, ud);
     P(s, GEO.box, '#5a4a3a', ux, fy + h + uh - .01, uz, uw + .01, .01, ud + .01);
-    P(s, GEO.pyr, 'roof', ux, fy + h + uh, uz, uw + .08, .11, ud + .08);
+    P(s, rk % 2 ? GEO.hip : GEO.pyr, rm, ux, fy + h + uh, uz, uw + .08, .11, ud + .08);
     P(s, GEO.box, glowMat, ux, fy + h + uh * .5, uz + ud / 2 + .004, .05, .05, .01);
     P(s, GEO.box, 'shutter', ux - .04, fy + h + uh * .5, uz + ud / 2 + .006, .02, .06, .006); P(s, GEO.box, 'shutter', ux + .04, fy + h + uh * .5, uz + ud / 2 + .006, .02, .06, .006);
   } else if (v === 2){
@@ -13979,7 +14191,7 @@ function shoreWater(m){
   col = mix(col, uMid * lit, smoothstep(.75, .3, d) * smoothstep(.0, .25, d) * .45 * (1. - riv));
   col = mix(col, uShallow * lit, sh * .8);
   // pale sandbars in the shallows and darker reefs a little further out, thinning toward the open sea
-  if (riv < .1){
+  if (riv < .1 && d < .63){
     vec2 q = vWPos * .33;
     float nb = sin(q.x * 1.3 + sin(q.y * .9) * 1.7) * sin(q.y * 1.1 - sin(q.x * .7) * 1.4);
     col = mix(col, vec3(.86, .82, .64) * lit, smoothstep(.45, .8, nb) * smoothstep(.05, .14, d) * smoothstep(.48, .2, d) * .3);
@@ -13987,6 +14199,24 @@ function shoreWater(m){
     col = mix(col, vec3(.14, .4, .42) * lit, smoothstep(.55, .85, nr) * smoothstep(.16, .28, d) * smoothstep(.62, .36, d) * .32);
   }
   float alpha = mix(mix(opacity, 1., smoothstep(.35, .8, d)), .5, sh);
+  // the open sea: broad lighter and darker reaches, long swells rolling through them, and here and there a crest that breaks white
+  float open = smoothstep(.45, 1., d) * (1. - smoothstep(0., .1, riv));
+  if (open > 0. && uLava < .5){
+    float reach = sin(vWPos.x * .16 + sin(vWPos.y * .11 + 1.) * 1.9) * sin(vWPos.y * .14 - sin(vWPos.x * .12) * 1.7);
+    vec2 wa = vec2(dot(vWPos, vec2(.80, .60)), dot(vWPos, vec2(-.60, .80)));
+    float bend = 1.1 * sin(wa.y * .27 + uTime * .05) + .45 * sin(wa.y * .71 + wa.x * .2 - uTime * .07);
+    float w1 = sin(wa.x * 1.5 + bend - uTime * .5), w2 = sin(wa.x * 3.7 + bend * 2.3 + 1.1 * sin(wa.y * .5 + 2.) - uTime * .9);
+    col = mix(col, uMid * lit, (.12 + .12 * reach) * open);
+    col *= 1. + (.035 * w1 + .022 * w2 + .05 * reach) * open;
+    // the crest of each swell catches the light as a long thin line, fading in and out along its length
+    float along1 = smoothstep(-.1, .9, sin(wa.y * .43 + floor((wa.x * 1.5 + bend - uTime * .5) / 6.2832) * 2.4));
+    float along2 = smoothstep(.3, 1., sin(wa.y * .9 + floor((wa.x * 3.7 + bend * 2.3 + 1.1 * sin(wa.y * .5 + 2.) - uTime * .9) / 6.2832) * 1.7));
+    float line1 = smoothstep(.90, 1., w1) * along1, line2 = smoothstep(.88, 1., w2) * along2;
+    col += vec3(.16, .30, .34) * (line1 * .42 + line2 * .26) * (.7 + .3 * reach) * open * (.25 + .75 * uSun) * (1. - .8 * uNight);
+    // where a long crest is steepest it breaks: a short fleck of white
+    float brk = smoothstep(.985, 1., w1) * smoothstep(.93, 1., sin(wa.y * 1.3 + floor((wa.x * 1.5 + bend - uTime * .5) / 6.2832) * 4.1 + uTime * .2)) * smoothstep(-.2, .5, reach);
+    col = mix(col, uFoam * (.45 + .55 * uSun), brk * .7 * open);
+  }
   // swells roll in and break as foam along the shore
   float wob = sin(vWPos.x * 1.7 + vWPos.y * 1.3) * .5 + sin(vWPos.x * .6 - vWPos.y * 2.1 + 1.3) * .5;
   float lap = sin(d * 38. - uTime * 1.5 + wob * 2.2);
@@ -13997,8 +14227,10 @@ function shoreWater(m){
   float set = pow(.5 + .5 * sin(uTime * .32 + wob * .8 + vWPos.x * .05), 5.);
   foam *= .75 + set * .7;
   // sunlight dancing on the floor of the shallows
+  if (sh > .004){
   float ca = abs(sin(vWPos.x * 3.1 + uTime * .9 + sin(vWPos.y * 2.3 + uTime * .5)) + sin(vWPos.y * 3.7 - uTime * .7 + sin(vWPos.x * 1.9 - uTime * .4)));
   col += vec3(.2, .24, .2) * smoothstep(1.4, 1.9, ca) * sh * (1. - riv) * uSun * (1. - uNight);
+  }
   foam *= 1. - riv * .75;
   // the current in rivers: pale streaks running downstream
   if (riv > .5){
@@ -14115,7 +14347,7 @@ function shoreWater(m){
 
 // ---------- wind: crops, grass, flowers and trees sway in slow waves that roll across the island ----------
 const WIND = {uTime:{value:0}, uWind:{value:1}};
-const SWAY = {crop:[.035, 0], tuft:[.04, 0], flower:[.03, .5], canopy:[.025, .5], cyp:[.03, 0], pinetop:[.02, .5]};
+const SWAY = {grass:[.05, 0], crop:[.035, 0], tuft:[.04, 0], flower:[.03, .5], canopy:[.025, .5], cyp:[.03, 0], pinetop:[.02, .5]};
 const swayMats = {};
 function swayMat(name){
   if (swayMats[name]) return swayMats[name];
@@ -16357,10 +16589,7 @@ function frameStep(now){
   pitFrame(now, dt);
   viewUpdate(); TINY = zoom < .72; seaSpots(now);
   tutTick(now);
-  // the ground repaint and the scenery rebuild are heavy, so when both are due they go on separate frames
-  if (dirty.tiles || dirty.stat || dirty.borders) computeLayout();
-  if (dirty.tiles){paintTiles(); dirty.tiles = false; miniDirty = true;}
-  else if (dirty.stat || dirty.borders){rebuildStatic(); dirty.stat = dirty.borders = false;}
+  drawChanges(now);
   syncGroups();
   batchTick();
   for (const [id, g] of groups.b){
@@ -16384,6 +16613,7 @@ function frameStep(now){
   updateMarks(now);
   if ((miniT += dt) > 120){miniT = 0; drawMini(now);}
   soundTick(dt);
+  cullScenery(); shadowTurn(dt);
   renderer.render(scene, camera);
   skyTick(); drawSky(dt);
 }
