@@ -667,6 +667,7 @@ body.sandbox .bt em{visibility:hidden}
 .pick.gods button.locked{filter:grayscale(.9) brightness(.8);opacity:.7;cursor:not-allowed}
 .pick.gods button.locked:hover,.pick.gods button.locked:active{transform:none}
 .pick.gods button.locked b::after{content:' 🔒'}
+#menu .pick.gods button.locked.firstlocked{grid-column-start:1!important}
 #pdetail .lockmsg{margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:#f3ead6;border:1px solid #d8c9a4;font-size:13px;font-weight:700;color:var(--ink)}
 #menu .mmgo:disabled,#menu .mmgo:disabled:hover{background:#a8a296!important;color:#f4f0e8!important;cursor:not-allowed;box-shadow:none}
 #menu .mmtut{display:block;width:min(320px,100%);margin:0 auto 18px;background:#f3ead6;color:var(--ink);border:1px solid #d8c9a4;font-size:15px}
@@ -703,8 +704,9 @@ body.sandbox .bt em{visibility:hidden}
   #menu #pane-new{padding-bottom:88px}
   #menu .mmgo{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;margin:0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
   #menu .mmpane[hidden] .mmgo{display:none}
-  #menu .mmtabs{padding:8px 10px 0}
-  #menu .mmtabs button{padding:10px 10px 11px;font-size:13px}
+  #menu .mmtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 6px 0;overflow:visible}
+  #menu .mmtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0 9px;font-size:clamp(9.5px,2.95vw,13px);letter-spacing:-.01em}
+  #menu .mmtabs .ic{font-size:17px;line-height:1}
   #menu .mmpane{padding:14px 12px 16px}
   #menu .pick.gods{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   #menu .pick.gods button,#menu .pick.gods button.titan,#menu .pick.gods button.titan.sea{min-height:82px;padding:9px 3px 8px!important}
@@ -739,11 +741,11 @@ body.sandbox .bt em{visibility:hidden}
       <button class="mmresume" id="resume">Resume</button>
     </header>
     <div class="mmtabs" role="tablist" aria-label="Menu">
-      <button role="tab" id="tab-new" aria-controls="pane-new" aria-selected="true" data-tab="new">⛵ New island</button>
-      <button role="tab" id="tab-myth" aria-controls="pane-myth" aria-selected="false" data-tab="myth" tabindex="-1">🏛 Myths</button>
-      <button role="tab" id="tab-saves" aria-controls="pane-saves" aria-selected="false" data-tab="saves" tabindex="-1">📜 Saved runs</button>
-      <button role="tab" id="tab-how" aria-controls="pane-how" aria-selected="false" data-tab="how" tabindex="-1">📖 How to play</button>
-      <button role="tab" id="tab-set" aria-controls="pane-set" aria-selected="false" data-tab="set" tabindex="-1">⚙ Settings</button>
+      <button role="tab" id="tab-new" aria-controls="pane-new" aria-selected="true" data-tab="new"><span class="ic" aria-hidden="true">⛵</span> New island</button>
+      <button role="tab" id="tab-myth" aria-controls="pane-myth" aria-selected="false" data-tab="myth" tabindex="-1"><span class="ic" aria-hidden="true">🏛</span> Myths</button>
+      <button role="tab" id="tab-saves" aria-controls="pane-saves" aria-selected="false" data-tab="saves" tabindex="-1"><span class="ic" aria-hidden="true">📜</span> Saved runs</button>
+      <button role="tab" id="tab-how" aria-controls="pane-how" aria-selected="false" data-tab="how" tabindex="-1"><span class="ic" aria-hidden="true">📖</span> How to play</button>
+      <button role="tab" id="tab-set" aria-controls="pane-set" aria-selected="false" data-tab="set" tabindex="-1"><span class="ic" aria-hidden="true">⚙</span> Settings</button>
     </div>
     <section class="mmpane" id="pane-new" role="tabpanel" aria-labelledby="tab-new">
       <div class="mmnew">
@@ -17551,7 +17553,7 @@ let pFilter = 'all';
 $('pfilter').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   pFilter = b.dataset.f; $('pfilter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('patrons').querySelectorAll('button').forEach(x => {x.hidden = pFilter !== 'all' && pKind(x.dataset.p, PATRONS[x.dataset.p]) !== pFilter;});
+  $('patrons').querySelectorAll('button').forEach(x => {x.hidden = pFilter !== 'all' && pKind(x.dataset.p, PATRONS[x.dataset.p]) !== pFilter;}); markLocked();
 });
 function menuTab(t){
   for (const b of document.querySelectorAll('.mmtabs button')){const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.tab).hidden = !on;}
@@ -17801,7 +17803,13 @@ function recordWin(){
   S.winCounted = 1; WINS++; if (!WONWITH.includes(S.patron)) WONWITH.push(S.patron); keepWins(); drawLocks();
   return before.filter(k => !isLocked(k)).map(k => PATRONS[k].name);
 }
+// the first locked god on show begins a row of its own
+function markLocked(){const L = [...$('patrons').children], f = L.find(b => !b.hidden && isLocked(b.dataset.p)); for (const b of L) b.classList.toggle('firstlocked', b === f);}
 function drawLocks(){
+  // the gods you can choose come first, the locked ones beneath them on rows of their own, each group in its usual order
+  const box = $('patrons'), all = Object.keys(PATRONS).map(k => box.querySelector(`button[data-p="${k}"]`)).filter(Boolean), open = all.filter(b => !isLocked(b.dataset.p)), shut = all.filter(b => isLocked(b.dataset.p)), want = [...open, ...shut];
+  if (want.some((b, i) => box.children[i] !== b)) box.append(...want);
+  markLocked();
   $('patrons').querySelectorAll('button').forEach(b => {const L = isLocked(b.dataset.p); b.classList.toggle('locked', L); b.setAttribute('aria-disabled', L ? 'true' : 'false'); if (b.dataset.t0 === undefined) b.dataset.t0 = b.title; b.title = L ? `${PATRONS[b.dataset.p].name}: locked. ${lockText(b.dataset.p)}` : b.dataset.t0; b.setAttribute('aria-label', PATRONS[b.dataset.p].name + (L ? `, locked. ${lockText(b.dataset.p)}` : ''));});
   showPatron();
 }
