@@ -3475,7 +3475,7 @@ const midOf = b => {const h = ((b.size || 1) - 1) / 2; return [b.x + h, b.y + h]
 function workSpot(b){
   if (B[b.type].isle) return isleSpot(b);
   const [mx, my] = midOf(b), half = (b.size || 1) * .5;
-  if (B[b.type].sea) return [mx + (Math.random() - .5) * .7, my + (Math.random() - .5) * .7];
+  if (B[b.type].sea) return deckSpot(b);
   const c = [];
   for (const [dx, dy] of D4){
     const tx = Math.round(mx + dx * (half + .5)), ty = Math.round(my + dy * (half + .5)); if (!inb(tx, ty)) continue;
@@ -3496,13 +3496,14 @@ function addBuilding(type, x, y, done){
   const b = {id:S.nextId++, type, x, y, reg:S.reg[idx(x, y)], prog:done ? 1 : 0, dmg:0};
   if (FOOT[type] > 1) b.size = FOOT[type];
   S.blds.push(b); for (const t of tilesOf(b)) occ[t] = b.id;
+  if (B[type].sea && LANE_T.has(idx(x, y)) && S.isles) for (const I of S.isles.list) if ((I.lane || []).includes(idx(x, y))) isleLane(I);
   dirty.blds = dirty.tiles = dirty.stat = dirty.panel = true;
   return b;
 }
 function addUnit(kind, x, y){
   if (kind === 'v' || kind === 'h' || kind === 's'){ // beside a river, they come in on the bank
     const cx = Math.round(x), cy = Math.round(y);
-    if (inb(cx, cy) && S.ter[idx(cx, cy)] === 3){let bd = 9, to = null; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){const a = cx + dx, c = cy + dy; if (!inb(a, c) || S.ter[idx(a, c)] > 1) continue; const px = Math.max(a - .38, Math.min(a + .38, x)), py = Math.max(c - .38, Math.min(c + .38, y)), d = Math.hypot(px - x, py - y); if (d < bd){bd = d; to = [px, py];}} if (to) [x, y] = to;}
+    if (inb(cx, cy) && (S.ter[idx(cx, cy)] === 3 || S.ter[idx(cx, cy)] === 2 && occ[idx(cx, cy)] < 0)){let bd = 9, to = null; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){const a = cx + dx, c = cy + dy; if (!inb(a, c) || S.ter[idx(a, c)] > 1) continue; const px = Math.max(a - .38, Math.min(a + .38, x)), py = Math.max(c - .38, Math.min(c + .38, y)), d = Math.hypot(px - x, py - y); if (d < bd){bd = d; to = [px, py];}} if (to) [x, y] = to;}
   }
   const u = {id:S.nextId++, kind, x, y, hp:UNIT[kind].hp, job:null, sick:0, st:'idle', t:0, path:null, order:null};
   S.units.push(u);
@@ -3750,6 +3751,8 @@ function canBuild(type, x, y){
     if (!isSeaTile(i)) return {ok:false, msg:'Build this on water you have settled'};
     if (!R.owned) return {ok:false, msg:'Settle these waters first'};
     if (occ[i] >= 0) return {ok:false, msg:'Something already stands here'};
+    if (MOLE_T.has(i)) return {ok:false, msg:'The breakwater stands here'};
+    {const D = blocksDock(i); if (D) return {ok:false, msg:`Leave this water open: it is the way out to sea for the ${B[D.type].name.toLowerCase()} in ${S.regions[D.reg].name}`};}
     if (usedSlots(r) >= slotsOf(R)) return {ok:false, msg:`${R.name} has no room left (${slotsOf(R)} buildings)`};
     if (type === 'stilts' && seaDist()[i] > 2) return {ok:false, msg:'Stilt houses need shallow water, close to the shore'};
     if (!costOk(MOVE_COST || d.cost)) return {ok:false, msg:`Needs ${costText(MOVE_COST || d.cost)}`};
@@ -3769,6 +3772,7 @@ function canBuild(type, x, y){
   if (type === 'aqueduct' && S.blds.some(b => b.type === 'aqueduct' && b.reg === r)) return {ok:false, msg:`${R.name} already has an aqueduct`};
   const openSea = j => S.ter[j] === 2 && !(S.reg[j] >= 0 && S.regions[S.reg[j]] && S.regions[S.reg[j]].pit);
   if (type === 'shipyard' && (!D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy))) || harbourStage(r) < 3)) {const Y = yardsReady(); return {ok:false, msg:Y.length ? `Build it in ${Y[0].name}, touching the sea` : 'A shipyard needs a grown harbour first'};}
+  if ((type === 'shipyard' || type === 'fishery' || type === 'lighthouse') && D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy))) && !slipOf(x, y, -1)) return {ok:false, msg:`The water here is built over: a ${d.name.toLowerCase()} needs open sea at its side`};
   if (type === 'lighthouse' && !D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy)))) return {ok:false, msg:'A lighthouse must touch the sea'};
   if (type === 'hekataion' && meetOf(i) < 2) return {ok:false, msg:'A crossroads shrine must stand where your land meets another'};
   if (type === 'winery' && !S.blds.some(b => b.type === 'farm' && b.reg === r)) return {ok:false, msg:'A winery needs a farm in the same land'};
@@ -3893,12 +3897,15 @@ function handsFree(){
   for (const u of L) o[fitToWork(u) ? 'fit' : isChild(u) ? 'kids' : retired(u) ? 'old' : 'ill']++;
   return o;
 }
+// is there plenty in store? Then the fields and the woods can wait
+const plenty = f => ({food:S.res.food > 150 + people().length * 6 && f.food > (season() === 3 ? -people().length : 2), wood:S.res.wood > 250 && f.wood > -2});
+const stoneNeed = () => S.res.stone < 60 ? 3 : S.res.stone < 200 ? 1.4 : 0;
 // nobody idle, and a barracks calls for one: the villager whose work can best spare them
 function draftee(b){
-  const f = flows(), winter = season() === 3 || seasonAt(S.month + 3) === 3, ill = S.units.some(u => u.sick); let best = null, bs = 1e9;
+  const f = flows(), PL = plenty(f), winter = season() === 3 || seasonAt(S.month + 3) === 3, ill = S.units.some(u => u.sick); let best = null, bs = 1e9;
   for (const u of S.units){
-    if (!fitToWork(u) || !u.job || u.hero) continue; const x = bById(u.job); if (!x || x.type === 'barracks' || B[x.type].isle) continue;
-    const o = B[x.type].out, sc = (o === 'food' ? f.food < 5 ? 7 : winter && f.food < 10 ? 4 : 1.5 : o === 'wood' ? f.wood < 4 ? 5 : winter && f.wood < 6 ? 3 : 1 : x.type === 'asclepion' ? ill ? 6 : 1 : .5) - workersOf(x).length * .3 + Math.hypot(u.x - b.x, u.y - b.y) * .01;
+    if (!fitToWork(u) || !u.job || u.hero) continue; const x = bById(u.job); if (!x || x.type === 'barracks' || x.type === b.type || B[x.type].isle) continue;
+    const o = B[x.type].out, sc = (o === 'food' ? PL.food ? .3 : f.food < 5 ? 7 : winter && f.food < 10 ? 4 : 1.5 : o === 'wood' ? PL.wood ? .4 : f.wood < 4 ? 5 : winter && f.wood < 6 ? 3 : 1 : o === 'stone' ? stoneNeed() + .5 : x.type === 'asclepion' ? ill ? 6 : 1 : .5) - workersOf(x).length * .3 + Math.hypot(u.x - b.x, u.y - b.y) * .01;
     if (sc < bs){bs = sc; best = u;}
   }
   return best;
@@ -3907,9 +3914,10 @@ function assign(b, auto){
   const d = B[b.type];
   const ws = workersOf(b);
   if (ws.length >= maxW(b)) return;
-  if (!auto) b.want = Math.min(maxW(b), ws.length + 1);
+  if (!auto && dryOf(b)){note(b.type === 'quarry' ? 'The stone here is all cut. Build a quarry on another rock deposit' : 'No trees are left in reach of this woodcutter', 'ui'); return false;}
+  if (!auto && b.want !== undefined) b.want = Math.min(maxW(b), Math.max(b.want, ws.length + 1)); // asking for one more never means wanting fewer
   const idle = S.units.filter(u => !u.job && fitToWork(u));
-  if (!idle.length && !auto && b.type === 'barracks'){const u = draftee(b); if (u){const x = bById(u.job); note(`${u.nm || 'A villager'} leaves the ${B[x.type].name.toLowerCase()} to train as a hoplite`, 'ui'); idle.push(u);}} // others fill their own places, but nobody comes to a barracks unless called
+  if (!idle.length && !auto && (b.type === 'barracks' || b.type === 'quarry')){const u = draftee(b); if (u){const x = bById(u.job); note(`${u.nm || 'A villager'} leaves the ${B[x.type].name.toLowerCase()} ${b.type === 'quarry' ? 'for the quarry' : 'to train as a hoplite'}`, 'ui'); idle.push(u);}} // others fill their own places, but nobody comes to a barracks unless called
   if (!idle.length){if (!auto) note('Everyone fit to work already has a job. Build houses and keep people happy so more arrive', 'ui'); return false;}
   idle.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
   const u = idle[0];
@@ -3985,11 +3993,22 @@ function autoJobs(){
     for (const b of open) while (moved < 3 && spare.length && workersOf(b).length < maxW(b)){
       const u = spare.pop(), from = bById(u.job);
       u.job = null; u.st = 'idle'; u.path = null; u.dest = null;
-      if (from && from.want !== undefined) from.want = Math.max(0, workersOf(from).length);
       if (!assign(b, true)) break;
       moved++;
     }
     if (moved && (S.hungerNote || 0) <= S.month - 3){S.hungerNote = S.month; note(`Hunger! ${moved} villager${moved > 1 ? 's' : ''} leave${moved > 1 ? '' : 's'} their work to tend the fields`, 'bad');}
+  }
+  const PL = plenty(f);
+  // stone has run out and no quarry has anyone in it: with food in hand, one villager is called from the work that can best spare them
+  if (S.res.stone < 60 && (PL.food || S.res.food > 60 + people().length * 4 && f.food > 4) && !S.units.some(u => !u.job && fitToWork(u))){
+    const Q = S.blds.filter(b => B[b.type].out === 'stone' && b.prog >= 1 && !dryOf(b) && b.want !== 0);
+    if (Q.length && !Q.some(b => workersOf(b).length)){
+      const q = Q[0], u = draftee(q), x = u && bById(u.job);
+      if (x && !(B[x.type].out === 'wood' && workersOf(x).length < 2 && f.wood < 4)){
+        u.job = null; u.st = 'idle'; u.path = null; u.dest = null;
+        if (assign(q, true) && (S.stoneNote || 0) <= S.month - 6){S.stoneNote = S.month; note(`The stone has run out: ${u.nm || 'a villager'} leaves the ${B[x.type].name.toLowerCase()} for the quarry`, 'ui');}
+      }
+    }
   }
   for (let guard = 0; guard < 40; guard++){
     const idle = S.units.some(u => u.kind === 'v' && u.job === null && !u.sick && canWork(u) && u.hp > UNIT.v.hp * .5);
@@ -4001,8 +4020,9 @@ function autoJobs(){
       const want = Math.min(maxW(b), b.want === undefined || b.want >= d.workers ? maxW(b) : b.want), have = workersOf(b).length;
       if (have >= want) continue;
       let sc = 1;
-      if (d.out === 'food') sc += f.food < 3 ? 6 : winterSoon && f.food < 10 ? 4 : 1.5;
-      if (d.out === 'wood') sc += f.wood < 2 ? 5 : winterSoon && f.wood < 6 ? 3 : 1;
+      if (d.out === 'food') sc += PL.food ? -.4 : f.food < 3 ? 6 : winterSoon && f.food < 10 ? 4 : 1.5;
+      if (d.out === 'wood') sc += PL.wood ? -.4 : f.wood < 2 ? 5 : winterSoon && f.wood < 6 ? 3 : 1;
+      if (d.out === 'stone') sc += stoneNeed();
       if (b.type === 'asclepion') sc += S.units.some(u => u.sick) ? 4 : 0;
       if (d.isle) sc += 2;
       sc -= have * .3;
@@ -4360,17 +4380,56 @@ function heroMult(){
 
 // ================= pathfinding =================
 let bfsPrev = new Int32Array(0), bfsMark = new Int32Array(0), bfsStamp = 1;
-const walk = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || ((seaOwned(i) || LANE_T.has(i)) && !SM_BLOCK.has(i));
-// paths go round buildings and the things in their yards where they can, and only cut through when there is no other way
-function findPath(from, to){
-  return bfsPath(from, to, j => occ[j] < 0 && !deco.has(j)) || bfsPath(from, to, j => occ[j] < 0) || bfsPath(from, to, null);
+const onFoot = i => S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2; // ground a person can stand on: land and bridges
+// the boardwalks, as ways to walk: J, from each square they join, where they lead and the points between; segs, where the boards lie; D, the buildings on the water; T, the squares under the boards
+let BOARDS = {S:null, J:new Map(), segs:[], D:new Map(), T:new Set()};
+const boards = () => BOARDS.S === S ? BOARDS : BOARDS = {S, J:new Map(), segs:[], D:new Map(), T:new Set()};
+// what there is to stand on at each building on the water: how high it lies, its edges (x0, x1, z0, z1), and good places to stand
+const DECKS = {
+  stilts:{h:.06, r:[-.49, .49, -.49, .49], hub:[0, 0], cut:.42, at:[[.16, -.22], [.32, -.36], [.06, -.38], [-.2, .2], [-.36, .3], [-.12, .34], [-.38, .12]]},
+  platform:{h:.11, r:[-.5, .5, -.5, .5], hub:[0, 0], cut:.44, at:[[.3, -.05], [.12, .05], [-.25, .16], [-.1, .38], [-.38, .34], [.4, .1], [.4, -.22], [.0, .18]]},
+  kelp:{h:.05, r:[-.41, .43, -.41, -.05], hub:[.16, -.22], cut:.12, at:[[.08, -.13], [.24, -.13], [.36, -.16], [.2, -.3], [.36, -.32], [.06, -.3]]},
+  pearl:{h:.05, r:[-.46, .27, -.46, .3], hub:[.1, -.04], cut:.16, at:[[.17, -.08], [.12, .16], [.18, -.3], [.02, .2], [.2, .1]]},
+  seashrine:{h:.13, r:[-.33, .33, -.33, .33], hub:[0, 0], cut:.3, at:[[0, .12], [.1, -.06], [-.1, -.06], [0, -.14]]}
+};
+const seaBld = i => {const b = occ[i] >= 0 ? bById(occ[i]) : null; return b && b.prog >= 1 && DECKS[b.type] ? b.type : null;}; // the building standing on this square of water
+const deckSpot = b => {const d = DECKS[b.type]; if (!d) return [b.x, b.y]; const p = d.at[Math.random() * d.at.length | 0]; return [b.x + p[0] + (Math.random() - .5) * .04, b.y + p[1] + (Math.random() - .5) * .04];};
+function nearBoard(x, y, r){
+  let best = null, bd = r;
+  for (const g of boards().segs){
+    const ex = g.B[0] - g.A[0], ey = g.B[1] - g.A[1], L2 = ex * ex + ey * ey || 1, k = Math.max(0, Math.min(1, ((x - g.A[0]) * ex + (y - g.A[1]) * ey) / L2)), d = Math.hypot(g.A[0] + ex * k - x, g.A[1] + ey * k - y);
+    if (d < bd){bd = d; best = g;}
+  }
+  return best;
 }
-function bfsPath(from, to, ok){
+// is this open water, with no deck, boards or shore underfoot?
+function overWater(x, y){
+  const rx = Math.round(x), ry = Math.round(y); if (!inb(rx, ry)) return false;
+  const i = idx(rx, ry), k = S.ter[i]; if (k !== 2 && !(k === 3 && !CROSS.has(i))) return false;
+  const D = DECKS[seaBld(i)]; if (D){const u = x - rx, v = y - ry; if (u > D.r[0] - .03 && u < D.r[1] + .03 && v > D.r[2] - .03 && v < D.r[3] + .03) return false;}
+  return sampleH(x, y) < WATER_Y - .02 && !nearBoard(x, y, .17);
+}
+let WETOK = false; // for a way by boat where no water is settled
+const walk = i => WETOK && S.ter[i] >= 2 && !isPit(S.reg[i]) && !SM_BLOCK.has(i) || (S.ter[i] === 3 ? CROSS.has(i) : S.ter[i] !== 2 || ((seaOwned(i) || LANE_T.has(i)) && !SM_BLOCK.has(i)));
+// paths go round buildings and the things in their yards where they can, and only cut through when there is no other way
+function findFoot(from, to, pos){
+  // on foot: over land and bridges, and out over the water by the boardwalks alone
+  const J0 = boards().J; let J = J0;
+  if (S.ter[to] === 2 && !J0.has(to)) return null;
+  if (S.ter[from] === 2 && !J0.has(from)){const g = pos && nearBoard(pos[0], pos[1], .4); if (!g) return null; J = new Map(J0); J.set(from, [{to:g.a, pts:[g.A]}, {to:g.b, pts:[g.B]}]);}
+  if (ISLE_T.size && ISLE_T.has(from) !== ISLE_T.has(to)) return null;
+  return bfsPath(from, to, j => occ[j] < 0 && !deco.has(j), J) || bfsPath(from, to, j => occ[j] < 0, J) || bfsPath(from, to, null, J);
+}
+// where no way leads on foot, they row: over your own waters and the lanes to the isles
+function findPath(from, to, pos){
+  return findFoot(from, to, pos) || bfsPath(from, to, j => occ[j] < 0 && !deco.has(j)) || bfsPath(from, to, j => occ[j] < 0) || bfsPath(from, to, null);
+}
+function bfsPath(from, to, ok, J){
   if (bfsPrev.length !== N * N){bfsPrev = new Int32Array(N * N); bfsMark = new Int32Array(N * N);}
   if (!walk(to)) return null;
   bfsStamp++;
   const q = [from];
-  bfsMark[from] = bfsStamp; bfsPrev[from] = -1;
+  bfsMark[from] = bfsStamp; bfsPrev[from] = -1; const via = J ? new Map() : null;
   for (let h = 0; h < q.length; h++){
     const i = q[h];
     if (i === to) break;
@@ -4379,16 +4438,22 @@ function bfsPath(from, to, ok){
       const a = x + dx, b = y + dy;
       if (!inb(a, b)) continue;
       const j = idx(a, b);
-      if (bfsMark[j] === bfsStamp || !walk(j) || (ok && j !== to && !ok(j))) continue;
+      if (bfsMark[j] === bfsStamp || !walk(j) || (ok && j !== to && !ok(j)) || J && S.ter[j] === 2) continue;
       if ((CAX[j] && CAX[j] !== (dx ? 1 : 2)) || (CAX[i] && CAX[i] !== (dx ? 1 : 2))) continue; // onto and off a bridge only at its ends
       bfsMark[j] = bfsStamp; bfsPrev[j] = i; q.push(j);
+    }
+    const out = J && J.get(i); if (out) for (const e of out){
+      if (bfsMark[e.to] === bfsStamp || (ok && e.to !== to && S.ter[e.to] !== 2 && !ok(e.to))) continue;
+      bfsMark[e.to] = bfsStamp; bfsPrev[e.to] = i; via.set(e.to, e.pts); q.push(e.to);
     }
   }
   if (bfsMark[to] !== bfsStamp) return null;
   const p = [];
   for (let i = to; i !== from && i >= 0; i = bfsPrev[i]) p.push(i);
-  return p.reverse();
+  p.reverse(); if (via && via.size) p.via = p.map(i => via.get(i) || null); // squares reached along the boards
+  return p;
 }
+const pathPts = p => p.flatMap((i, k) => p.via && p.via[k] ? p.via[k] : [wayPt(i)]);
 // a walk, square by square, turned into one a person would take: along the bends of the path, and straight across open ground
 function wayPts(p, x0, y0){
   const out = [], open = i => S.ter[i] === 0 && occ[i] < 0 && !roads.has(i) && !deco.has(i) && !S.rock[i] && !APPROACH.has(i);
@@ -4399,8 +4464,9 @@ function wayPts(p, x0, y0){
   };
   let lx = x0, ly = y0;
   for (let k = 0; k < p.length; k++){
+    if (p.via && p.via[k]){out.push(...p.via[k]); [lx, ly] = out[out.length - 1]; continue;} // along the boards
     let pt = wayPt(p[k]);
-    if (open(p[k])){let m = k; while (m + 1 < p.length && m - k < 8 && open(p[m + 1]) && clear(lx, ly, p[m + 1] % N, p[m + 1] / N | 0)) m++; k = m; pt = [p[k] % N, p[k] / N | 0];}
+    if (open(p[k])){let m = k; while (m + 1 < p.length && !(p.via && p.via[m + 1]) && m - k < 8 && open(p[m + 1]) && clear(lx, ly, p[m + 1] % N, p[m + 1] / N | 0)) m++; k = m; pt = [p[k] % N, p[k] / N | 0];}
     out.push(pt); lx = pt[0]; ly = pt[1];
   }
   return out;
@@ -4409,8 +4475,8 @@ const tileOf = u => idx(Math.max(0, Math.min(N - 1, Math.round(u.x))), Math.max(
 // the nearest tile a walker can stand on
 function dryNear(tx, ty){
   const cx = Math.round(tx), cy = Math.round(ty);
-  for (let r = 1; r <= 3; r++){let best = null, bd = 9;
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){const a = cx + dx, c = cy + dy; if (!inb(a, c) || !walk(idx(a, c))) continue; const d = Math.hypot(a - tx, c - ty); if (d < bd){bd = d; best = [a, c];}}
+  for (const good of [onFoot, walk]) for (let r = 1; r <= 3; r++){let best = null, bd = 9;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){const a = cx + dx, c = cy + dy; if (!inb(a, c) || !good(idx(a, c))) continue; const d = Math.hypot(a - tx, c - ty); if (d < bd){bd = d; best = [a, c];}}
     if (best) return best;}
   return null;
 }
@@ -4424,9 +4490,21 @@ function torchTo(u, x, y){
   const dry = j => S.ter[j] !== 2, from = tileOf(u), to = idx(x, y), p = bfsPath(from, to, j => dry(j) && occ[j] < 0 && !deco.has(j)) || bfsPath(from, to, j => dry(j) && occ[j] < 0) || bfsPath(from, to, dry);
   u.path = p && dry(to) ? wayPts(p, u.x, u.y) : []; u.dest = [x, y];
 }
-function goTo(u, tx, ty){
-  if (inb(Math.round(tx), Math.round(ty)) && !walk(idx(Math.round(tx), Math.round(ty))) && walk(tileOf(u))){const d = dryNear(tx, ty); if (d){const ex = Math.max(-.4, Math.min(.4, tx - d[0])), ey = Math.max(-.4, Math.min(.4, ty - d[1])); tx = d[0] + ex * .5; ty = d[1] + ey * .5;}}
-  const p = findPath(tileOf(u), idx(Math.round(tx), Math.round(ty)));
+const NOWAY = new Map(); // ways looked for and not found, remembered for a few seconds
+function goTo(u, tx, ty, boat){
+  const g0 = inb(Math.round(tx), Math.round(ty)) ? idx(Math.round(tx), Math.round(ty)) : -1;
+  // nobody is sent to stand on the water: only to a building there, or into battle
+  if (g0 >= 0 && (!walk(g0) && walk(tileOf(u)) || !boat && S.ter[g0] === 2 && !seaBld(g0))){const d = dryNear(tx, ty); if (d){const ex = Math.max(-.4, Math.min(.4, tx - d[0])), ey = Math.max(-.4, Math.min(.4, ty - d[1])); tx = d[0] + ex * .5; ty = d[1] + ey * .5;}}
+  const here = tileOf(u), goal = idx(Math.round(tx), Math.round(ty)); let p = null;
+  if (here !== goal){
+    const nk = here * 65536 + goal, nt = NOWAY.get(nk);
+    if (!(nt !== undefined && Math.abs(lifeClock - nt) < 4)){
+      p = findPath(here, goal, [u.x, u.y]);
+      if (!p && !pitOn()){WETOK = true; try {p = bfsPath(here, goal, j => occ[j] < 0) || bfsPath(here, goal, null);} finally {WETOK = false;}} // across the open sea, by boat
+      if (!p){if (NOWAY.size > 200) NOWAY.clear(); NOWAY.set(nk, lifeClock);}
+    }
+    if (!p && !pitOn() && u.kind && UNIT[u.kind] && Math.hypot(tx - u.x, ty - u.y) > 1.2){u.path = []; u.dest = [u.x, u.y]; return;} // no way at all: they wait where they are
+  } else p = [];
   // in the abyss there is no wading across: with no way round over land, they stay where they are
   if (!p && pitOn() && Math.hypot(tx - u.x, ty - u.y) > 1.2){u.path = null; u.dest = null; return;}
   u.path = p ? wayPts(p, u.x, u.y) : [];
@@ -4451,7 +4529,7 @@ function step(u, sp, dt){
 const wades = u => u.kind && MON[u.kind] && (MON[u.kind].fly || MON[u.kind].titan);
 function stepDirect(u, tx, ty, sp, dt){
   if (!wades(u) && Number.isFinite(u.x)){
-    const here = tileOf(u);
+    const here = tileOf(u), walk = onFoot; // on their own feet
     if (walk(here)){
       const ddx = tx - u.x, ddy = ty - u.y, dd = Math.hypot(ddx, ddy);
       if (dd > 1e-3){
@@ -4461,7 +4539,7 @@ function stepDirect(u, tx, ty, sp, dt){
         if (bad || (u.rp && u.rp.length)){
           const goal = inb(Math.round(tx), Math.round(ty)) ? idx(Math.round(tx), Math.round(ty)) : -1;
           u.rpW = (u.rpW || 0) - dt;
-          if (goal >= 0 && (u.rpGoal !== goal || ((!u.rp || !u.rp.length) && u.rpW <= 0))){u.rpGoal = goal; u.rpW = .6; const g = walk(goal) ? goal : (d2 => d2 ? idx(d2[0], d2[1]) : -1)(dryNear(tx, ty)); const p = g >= 0 ? bfsPath(here, g, null) : null; u.rp = p ? p.map(i => [i % N, i / N | 0]) : null;}
+          if (goal >= 0 && (u.rpGoal !== goal || ((!u.rp || !u.rp.length) && u.rpW <= 0))){u.rpGoal = goal; u.rpW = .6; const g = walk(goal) ? goal : (d2 => d2 ? idx(d2[0], d2[1]) : -1)(dryNear(tx, ty)); const p = g >= 0 && walk(g) ? bfsPath(here, g, j => S.ter[j] !== 2) : null; u.rp = p ? p.map(i => [i % N, i / N | 0]) : null;}
           if (u.rp && u.rp.length){
             const w = u.rp[0], ex = w[0] - u.x, ey = w[1] - u.y, e = Math.hypot(ex, ey), mv2 = sp * dt;
             u.moving = true;
@@ -4773,7 +4851,7 @@ function updateUnits(dt){
         // close in, then take a place in a ring around the beast, so the phalanx surrounds it
         const big = MON[foe.kind].legend || MON[foe.kind].titan || foe.kind === 'cyclops' || foe.kind === 'polyphemus', ring = MON[foe.kind].titan ? .95 : big ? .72 : .52;
         const a = u.id * 2.39996 + (foe.id || 0), sx = foe.x + Math.sin(a) * ring, sy = foe.y + Math.cos(a) * ring;
-        if (d > 2.5){if (!u.dest || u.st !== 'march' || u.tick-- <= 0){goTo(u, foe.x, foe.y); u.tick = 40;} u.st = 'march'; u.fight = false; step(u, sp, dt);}
+        if (d > 2.5){if (!u.dest || u.st !== 'march' || u.tick-- <= 0){goTo(u, foe.x, foe.y, true); u.tick = 40;} u.st = 'march'; u.fight = false; step(u, sp, dt);}
         else {
           u.path = null; u.dest = null; u.st = 'fight';
           if (Math.hypot(sx - u.x, sy - u.y) > .08) stepDirect(u, sx, sy, sp, dt);
@@ -4840,6 +4918,8 @@ function updateUnits(dt){
         if (B[b.type].isle && (isleReserve(u, b) === (S.reg[tileOf(u)] === b.reg))){u.st = 'go'; u.dest = null; u.path = null; u.wx = undefined; continue;} // roles changed: off to the isle, or back to wait at the harbour
         if (u.t <= 0 && B[b.type].isle){u.t = 4 + Math.random() * 5; const p2 = isleReserve(u, b) ? reserveSpot(b) : isleSpot(b); u.wx = p2[0]; u.wy = p2[1];}
         else if (u.t <= 0 && u.ws && !B[b.type].sea){u.t = 2 + Math.random() * 3; const p2 = yardAt(b, u.ws[0], u.ws[1]); u.wx = p2[0]; u.wy = p2[1];}
+        else if (u.t <= 0 && B[b.type].sea && Math.hypot(b.x - u.x, b.y - u.y) > 1){u.st = 'go'; u.t = 4; u.dest = null; u.path = null; u.wx = undefined; continue;} // not there yet after all
+        else if (u.t <= 0 && B[b.type].sea){u.t = 5 + Math.random() * 6; [u.wx, u.wy] = deckSpot(b);}
         else if (u.t <= 0){u.t = 2 + Math.random() * 3; u.wx = b.x; u.wy = b.y; for (let q = 0; q < 4; q++){const ax = b.x + (Math.random() - .5) * .8, ay = b.y + (Math.random() - .5) * .8, rx = Math.round(ax), ry = Math.round(ay); if (inb(rx, ry) && S.ter[idx(rx, ry)] < 2){u.wx = ax; u.wy = ay; break;}}}
         if (u.wx !== undefined) stepDirect(u, u.wx, u.wy, sp * .4, dt);
         u.busy = true;
@@ -4879,7 +4959,7 @@ function playSpot(h){
   let best = null, bd = 9;
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){
     const a = cx + dx, c = cy + dy; if (!inb(a, c)) continue; const j = idx(a, c);
-    if (!walk(j) || occ[j] >= 0 || CAX[j] || (deco.has(j) && !roads.has(j))) continue;
+    if (!onFoot(j) || occ[j] >= 0 || CAX[j] || (deco.has(j) && !roads.has(j))) continue;
     const d = Math.hypot(dx, dy) + hash(j, 1500) * .6; if (d < bd){bd = d; best = [a, c];}
   }
   return best;
@@ -4904,7 +4984,7 @@ function social(u){
     const w = S.units.find(v => v !== u && v.kind === 'v' && v.nm && !v.job && !v.soc && !isChild(v) && !v.shade && v.torch == null && Math.hypot(v.x - u.x, v.y - u.y) < 3.5);
     if (w){
       const mx = (u.x + w.x) / 2, my = (u.y + w.y) / 2, t = 8 + Math.random() * 8, dx = w.x - u.x, dy = w.y - u.y, d = Math.hypot(dx, dy) || 1;
-      const m = walk(idx(Math.round(mx), Math.round(my))) ? [mx, my] : [u.x, u.y];
+      const m = onFoot(idx(Math.round(mx), Math.round(my))) ? [mx, my] : [u.x, u.y]; if (overWater(m[0], m[1]) || S.ter[tileOf(u)] === 2 || S.ter[tileOf(w)] === 2) return false; // no meeting out on the water
       u.soc = {k:'chat', t, w:w.id}; w.soc = {k:'chat', t, w:u.id};
       goTo(u, m[0] - dx / d * .14, m[1] - dy / d * .14); goTo(w, m[0] + dx / d * .14, m[1] + dy / d * .14);
       return true;
@@ -4972,8 +5052,8 @@ function wed(w, m){
   // the procession: from the bride's old home to the new one, by torchlight, with a flute and guests
   const a = from ? doorOf(from) : null, b2 = nh ? doorOf(nh) : null;
   if (a && b2 && from !== nh){
-    const path = findPath(idx(Math.round(a.x), Math.round(a.y)), idx(Math.round(b2.x), Math.round(b2.y)));
-    if (path && path.length > 1 && path.length < 36){WEDS.push({w:w.id, m:m.id, pts:[[a.x, a.y], ...path.map(wayPt), [b2.x, b2.y]], s:0, wait:0, seed:w.id * 3 + m.id, n:3}); WED_HIDE.add(w.id); WED_HIDE.add(m.id);}
+    const path = findFoot(idx(Math.round(a.x), Math.round(a.y)), idx(Math.round(b2.x), Math.round(b2.y)), [a.x, a.y]);
+    if (path && path.length > 1 && path.length < 36){WEDS.push({w:w.id, m:m.id, pts:[[a.x, a.y], ...pathPts(path), [b2.x, b2.y]], s:0, wait:0, seed:w.id * 3 + m.id, n:3}); WED_HIDE.add(w.id); WED_HIDE.add(m.id);}
   }
 }
 function wedTick(dt){
@@ -5020,9 +5100,9 @@ function funeral(u){
   if (S.graves.length > 60) S.graves.splice(0, S.graves.length - 60);
   // from the door of their home, or where they fell, to the burial ground
   const h = homeOf(u), d = h ? doorOf(h) : null, from = walk(tileOf(u)) ? [u.x, u.y] : d ? [d.x, d.y] : null;
-  const path = from ? findPath(idx(Math.round(from[0]), Math.round(from[1])), c) : null;
+  const path = from ? findFoot(idx(Math.round(from[0]), Math.round(from[1])), c, from) : null;
   if (!path || path.length > 40){const g = S.graves[S.graves.length - 1]; g.p = 0; dirty.stat = true; note(`${u.nm} is laid to rest`, undefined, c); return;}
-  const pts = [from, ...path.map(wayPt)];
+  const pts = [from, ...pathPts(path)];
   PROCS.push({id:u.id, nm:u.nm, pts, s:0, wait:0, n:Math.min(5, 2 + kin.length), seed:u.id});
   if (kin.length && !(S.boons || []).some(bn => bn.why === 'mourning')) boon(-.5, 1, 'mourning');
   note(`${u.nm} is carried to the burial ground${kin.length ? ', with ' + kin.slice(0, 2).map(v => v.nm).join(' and ') + ' following' : ''}`, undefined, tileOf(u));
@@ -7395,7 +7475,24 @@ function mark(g, x, y, z, kind){const o = new THREE.Object3D(); o.position.set(x
 let terrain = null, water = null, floor = null, M = {};
 const STATIC = [['basalt', GEO.cyl6, 1], ['crag', GEO.blob, 1], ['roofp', GEO.pyr, 1], ['sheep', GEO.sphL, 3], ['log', GEO.cyl8, 3], ['hay', GEO.cone8, 1], ['pave', GEO.box, 3, null, false], ['prop', GEO.box, 8], ['pot', GEO.amph, 2], ['trunk', GEO.cyl6, 4], ['canopy', GEO.sphC, 11], ['cyp', GEO.cone8, 2], ['pinetop', GEO.sphC, 2], ['tuft', GEO.blob, 4, null, false], ['grass', GEO.grass, 5, null, false], ['flower', GEO.blob, 2.5, null, false],
   ['rock', GEO.blob, 3], ['edge', GEO.box, 4, null, false], ['bed', GEO.plane, 1.5, null, false], ['crop', GEO.box, 4, null, false], ['disc', GEO.disc, 1], ['slab', GEO.slab, 1], ['dome', GEO.dome, 1], ['gab', GEO.gable, 1], ['fruit', GEO.blob, 2, null, false], ['arch', GEO.arc, .3], ['link', GEO.link, .5], ['vine', GEO.leafy, 3, null, false], ['bloom', GEO.bloomy, 2, null, false], ['wildf', GEO.wildf, 3, null, false]];
-const LIVE = [['belt', GEO.ring, 900], ['hand', GEO.blob, 900], ['hat', GEO.cone8, 300], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sphL, 500], ['ahead', GEO.sphL, 900], ['carry', GEO.amph, 120], ['hull', GEO.boxC, 200]];
+const LIVE = [['belt', GEO.ring, 900], ['hand', GEO.blob, 900], ['hat', GEO.cone8, 300], ['shield', GEO.disc, 200], ['spear', GEO.cyl6, 200], ['tool', GEO.boxC, 400], ['abody', GEO.sphL, 500], ['ahead', GEO.sphL, 900], ['carry', GEO.amph, 120], ['hull', (() => {
+  // a small open boat, sharp at both ends: 1 long (z), 1 wide, 1 high from keel to rim, hollow inside
+  const n = 8, P2 = [], ring = (t, k, lift) => {const w = .5 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 2.4))) * k, top = 1 + .35 * t * t, bot = lift + (.45 + .2 * t * t) * Math.pow(Math.abs(t), 3); return [[-w, top], [-w * .72, bot + (top - bot) * .3], [0, bot], [w * .72, bot + (top - bot) * .3], [w, top]].map(p => [p[0], p[1], t * .5 * (.94 + .06 * k)]);};
+  const quad = (a, b, c, d) => P2.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let k = 0; k < n; k++){
+    const t0 = -1 + 2 * k / n, t1 = -1 + 2 * (k + 1) / n, o0 = ring(t0, 1, 0), o1 = ring(t1, 1, 0), i0 = ring(t0, .8, .54), i1 = ring(t1, .8, .54);
+    for (let q = 0; q < 4; q++){quad(o0[q], o1[q], o1[q + 1], o0[q + 1]); quad(i0[q], i0[q + 1], i1[q + 1], i1[q]);}
+    quad(o0[0], i0[0], i1[0], o1[0]); quad(i0[4], o0[4], o1[4], i1[4]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P2.length / 3 * 2), 2)); return g;
+})(), 200]];
+const AFL = []; // those drawn sitting in a boat this frame
+// the boat round whoever mBase stands for; base is how far the figure's own origin lies above the water
+function skiff(id, base, row, now){
+  const wd = ['#8a5f3c', '#7a5032', '#9a6f46', '#6e4a30'][id % 4], y = -base - .055;
+  limb0('hull', 0, y, 0, 0, .27, .135, .74, wd); limb0('tool', 0, y + .125, -.05, 0, .21, .014, .07, '#b08a5c'); limb0('tool', 0, y + .125, .19, 0, .16, .014, .05, '#b08a5c');
+  for (const s of [-1, 1]){const a = row ? Math.sin(now * .0052 + id) : -.2; limb0('tool', s * .235, y + .165 - a * .012, .06 + (row ? Math.cos(now * .0052 + id) * .07 : 0), 0, .33, .013, .02, '#c8a878', s * (-.42 + a * .13)); limb0('tool', s * .39, y + .1 - a * .03, .06 + (row ? Math.cos(now * .0052 + id) * .07 : 0), 0, .09, .012, .05, '#c8a878', s * (-.42 + a * .13));}
+}
 let clouds = null, smoke = null, snow = null;
 const smokeP = [], snowP = [];
 // only the instances in use are sent to the graphics card, not the whole reserved buffer
@@ -7471,7 +7568,7 @@ const topAt = (x, y) => {
       if (sp2 && Math.abs((sp2.dx ? y - ry : x - rx) - spanOff(sp2, spanS(sp2, x, y))) < .3) return Math.max(sampleH(x, y), spanH(sp2, spanS(sp2, x, y)));
     }
   }
-  if (rx >= 0 && ry >= 0 && rx < N && ry < N && seaOwned(ry * N + rx)) return WATER_Y + .06; // on the boards, or in a boat
+  if (rx >= 0 && ry >= 0 && rx < N && ry < N && S.ter[ry * N + rx] === 2){const k = ry * N + rx, D = DECKS[seaBld(k)]; if (D || seaOwned(k)) return Math.max(sampleH(x, y), WATER_Y + (D && x - rx > D.r[0] && x - rx < D.r[1] && y - ry > D.r[2] && y - ry < D.r[3] ? D.h : .06));} // on a deck, the boards, or in a boat
   if (FLIGHT_T.size && rx >= 0 && ry >= 0 && rx < N && ry < N){const q = stepAt(ry * N + rx, x, y); if (q !== null) return Math.max(q, sampleH(x, y));}
   return Math.max(sampleH(x, y), WATER_Y - .12);
 };
@@ -9962,7 +10059,7 @@ function folkTarget(){
 }
 function folkNodes(){
   const set = new Set(roads);
-  for (const b of S.blds) if (b.prog >= 1) set.add(idx(b.x, b.y));
+  for (const b of S.blds) if (b.prog >= 1 && !B[b.type].sea) set.add(idx(b.x, b.y)); // the strollers keep to dry land
   for (const i of MON_T) set.add(i);
   return set;
 }
@@ -11417,7 +11514,7 @@ function isleShip(I){
   SHIPS.push({kind:'exp', path, k:0, t:0, state:'in', wait:0, x:berth % N, y:berth / N | 0, face:0, id:9000 + I.reg, sail:PATRONS[S.patron] ? PATRONS[S.patron].col : '#f4efe4', isle:I.k});
 }
 // the sea way your people row to a claimed isle
-function isleLane(I){
+function isleLane(I, any){
   const isle = new Set(I.tiles.map(t => t[0])), start = [], prev = new Map(), q = [];
   for (const [j] of I.tiles) for (const [dx, dy] of D4){const a = j % N + dx, c = (j / N | 0) + dy; if (!inb(a, c)) continue; const w = idx(a, c); if (S.ter[w] === 2 && !prev.has(w)){prev.set(w, -1); q.push(w);}}
   let hit = -1;
@@ -11425,9 +11522,10 @@ function isleLane(I){
     const i = q[h], x = i % N, y = i / N | 0;
     for (const [dx, dy] of D4){const a = x + dx, c = y + dy; if (!inb(a, c)) continue; const j = idx(a, c);
       if (S.ter[j] !== 2 && !isle.has(j) && S.reg[j] >= 0 && S.regions[S.reg[j]].owned){hit = i; break;}
-      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j]) || ISLE_T.has(j) || MOLE_T.has(j)) continue;
+      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j]) || ISLE_T.has(j) || MOLE_T.has(j) || !any && occ[j] >= 0) continue;
       prev.set(j, i); q.push(j);}
   }
+  if (hit < 0 && !any) return isleLane(I, true);
   const lane = []; for (let i = hit; i >= 0; i = prev.get(i)) lane.push(i);
   I.lane = lane; laneSet();
 }
@@ -12557,7 +12655,7 @@ function harbourWorks(add, sn){
     }
     if (hs < 3) continue;
     // the breakwater: from a shore point, out two tiles, of great stones with a paved top
-    const p0 = pts.find(p => !used.has(p.j)); if (!p0) continue;
+    const p0 = pts.find(p => !used.has(p.j) && !fs.concat(S.blds.filter(b => b.reg === R.id && b.type === 'shipyard')).some(b => Math.abs(b.x - p.j % N) + Math.abs(b.y - (p.j / N | 0)) === 1)); if (!p0) continue; // never across a harbour building's own water
     let cx = p0.j % N, cy = p0.j / N | 0; const run = [];
     for (let k = 0; k < 2; k++){if (!inb(cx, cy) || S.ter[idx(cx, cy)] !== 2 || occ[idx(cx, cy)] >= 0) break; run.push(idx(cx, cy)); cx += p0.dx; cy += p0.dy;}
     for (const t of run){
@@ -12664,33 +12762,40 @@ function boardwalks(add){
   // a shortest network: every building on the water joins either the shore or its nearest neighbour already joined,
   // by a straight walk at whatever angle, never over land or through another building
   const sea = S.blds.filter(b => B[b.type].sea && b.prog >= 1 && known(idx(b.x, b.y)));
+  BOARDS = {S, J:new Map(), segs:[], D:new Map(sea.map(b => [idx(b.x, b.y), b.type])), T:new Set()};
   if (!sea.length) return;
+  const hub = b => {const d = DECKS[b.type]; return [b.x + d.hub[0], b.y + d.hub[1]];};
+  const join = (a, b, A, B2, ha, hb) => {
+    const J = BOARDS.J, put = (i, to, pts) => {if (!J.has(i)) J.set(i, []); J.get(i).push({to, pts});};
+    put(a, b, [ha, A, B2, hb].filter(Boolean)); put(b, a, [hb, B2, A, ha].filter(Boolean)); BOARDS.segs.push({a, b, A, B:B2});
+    const L = Math.hypot(B2[0] - A[0], B2[1] - A[1]), n = Math.ceil(L / .2); for (let k = 0; k <= n; k++) BOARDS.T.add(idx(Math.round(A[0] + (B2[0] - A[0]) * k / n), Math.round(A[1] + (B2[1] - A[1]) * k / n)));
+  };
   const pit = j => S.reg[j] >= 0 && S.regions[S.reg[j]] && S.regions[S.reg[j]].pit;
   const isLand = j => S.ter[j] === 0 || S.ter[j] === 1;
   // walk the line; returns the distance to the first land, or -1 if something blocks it
-  const trace = (ax, ay, bx, by, ids, toLand) => {
+  const trace = (ax, ay, bx, by, ids, toLand, any) => {
     const L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / .12);
     for (let k = 1; k <= n; k++){
       const u = k / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, rx = Math.round(x), ry = Math.round(y);
       if (!inb(rx, ry)) return -1;
       const j = idx(rx, ry);
-      if (isLand(j)) return toLand ? L * u : -1;
+      if (isLand(j)) return toLand && (any || occ[j] < 0 && !S.rock[j]) ? L * u : -1; // ashore on free ground, not at somebody's wall
       if (S.ter[j] !== 2 || pit(j)) return -1;
       if (occ[j] >= 0 && !ids.includes(occ[j])) return -1;
     }
     return toLand ? -1 : L;
   };
   const shore = sea.map(b => {
-    let best = null;
-    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++){
+    let best = null; const [hx, hy] = hub(b);
+    for (const any of [false, true]) if (!best) for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++){
       const x = b.x + dx, y = b.y + dy; if (!inb(x, y) || !isLand(idx(x, y)) || Math.hypot(dx, dy) > 7.5) continue;
-      const d = trace(b.x, b.y, x, y, [b.id], true);
+      const d = trace(hx, hy, x, y, [b.id], true, any);
       if (d > 0 && (!best || d < best.d)) best = {d, x, y};
     }
     return best;
   });
   const n = sea.length, done = new Array(n).fill(false), cost = shore.map(s => s ? s.d : Infinity), from = new Array(n).fill(-1);
-  const pair = (i, j) => trace(sea[i].x, sea[i].y, sea[j].x, sea[j].y, [sea[i].id, sea[j].id], false);
+  const H = sea.map(hub), cutOf = i => DECKS[sea[i].type].cut, pair = (i, j) => trace(H[i][0], H[i][1], H[j][0], H[j][1], [sea[i].id, sea[j].id], false);
   const edges = [];
   for (let step = 0; step < n; step++){
     let i = -1; for (let k = 0; k < n; k++) if (!done[k] && (i < 0 || cost[k] < cost[i])) i = k;
@@ -12714,11 +12819,18 @@ function boardwalks(add){
   for (const b of sea) LIGHTS.push([wx(b.x), DECK_Y + .02, wx(b.y), .6, 0]);
   for (const [i, j] of edges){
     const b = sea[i];
-    if (j >= 0){span(b.x, b.y, sea[j].x, sea[j].y, .32, .32); continue;}
+    const [hx, hy] = H[i];
+    if (j >= 0){
+      const [kx, ky] = H[j], L = Math.hypot(kx - hx, ky - hy) || 1, ux = (kx - hx) / L, uy = (ky - hy) / L, ca = Math.min(cutOf(i), L * .45), cb = Math.min(cutOf(j), L * .45);
+      span(hx, hy, kx, ky, ca - .04, cb - .04); join(idx(b.x, b.y), idx(sea[j].x, sea[j].y), [hx + ux * ca, hy + uy * ca], [kx - ux * cb, ky - uy * cb], [hx, hy], [kx, ky]); continue;
+    }
     const s2 = shore[i];
     // run to the water's edge, then a short ramp up onto the bank
-    const L = Math.hypot(s2.x - b.x, s2.y - b.y), ux = (s2.x - b.x) / L, uy = (s2.y - b.y) / L, ex = b.x + ux * (s2.d + .1), ey = b.y + uy * (s2.d + .1);
-    span(b.x, b.y, ex, ey, .32, 0);
+    const L = Math.hypot(s2.x - hx, s2.y - hy), ux = (s2.x - hx) / L, uy = (s2.y - hy) / L;
+    let end = s2.d + .1; while (end < s2.d + .7 && end < L && sampleH(hx + ux * end, hy + uy * end) < WATER_Y) end += .05; // on until the ground is dry, for the shore follows no grid
+    const ex = hx + ux * end, ey = hy + uy * end, c0 = Math.min(cutOf(i), end * .6);
+    span(hx, hy, ex, ey, c0 - .04, 0);
+    join(idx(b.x, b.y), idx(Math.round(hx + ux * (s2.d + .02)), Math.round(hy + uy * (s2.d + .02))), [hx + ux * c0, hy + uy * c0], [ex + ux * .14, ey + uy * .14], [hx, hy]);
     const hh = Math.max(DECK_Y, sampleH(ex + ux * .15, ey + uy * .15));
     add('prop', wx(ex + ux * .05), DECK_Y - .03, wx(ey + uy * .05), .22, Math.max(.03, hh - DECK_Y + .03), .16, Math.atan2(ux, uy), '#8a6a46');
   }
@@ -14007,17 +14119,20 @@ function makeBuilding0(b){
   } else if (t === 'kelp'){
     // a raft hut, and long lines of floats with kelp streaming beneath
     for (const [x, z] of [[-.34, -.34], [-.12, -.34], [-.34, -.12], [-.12, -.12]]) P(g, GEO.cyl6, 'wood#5a4030', x, -.5, z, .04, .52, .04);
-    P(g, GEO.box, 'wood#9a7a52', -.23, .02, -.23, .34, .03, .34); P(g, GEO.cone8, 'thatch', -.23, .05, -.23, .2, .24, .2);
+    P(g, GEO.box, 'wood#9a7a52', -.23, .02, -.23, .36, .03, .36); P(g, GEO.cone8, 'thatch', -.26, .05, -.25, .17, .24, .17);
+    for (const [x, z] of [[.4, -.38], [.4, -.08], [.12, -.38]]) P(g, GEO.cyl6, 'wood#5a4030', x, -.5, z, .04, .54, .04); // a working deck beside the lines
+    for (let k = 0; k < 6; k++) P(g, GEO.box, k % 2 ? 'wood#9a7a52' : 'wood#8c6c46', -.01 + k * .084, .025, -.225, .086, .025, .35);
+    for (const [x, z] of [[.38, -.36], [.3, -.38]]){P(g, GEO.cyl8, '#b89a6a', x, .05, z, .04, .06, .04); P(g, GEO.sph, '#3f7a4a', x, .11, z, .036, .02, .036);} // baskets of kelp
     for (let r = 0; r < 4; r++){
       const z = -.02 + r * .14;
       P(g, GEO.box, '#c8b088', .06, .0, z, .78, .012, .012);
       for (let k = 0; k < 6; k++){P(g, GEO.sph, k % 2 ? '#e8c04a' : '#d86a3a', -.28 + k * .13, .01, z, .035, .03, .035); P(g, GEO.box, '#3f7a4a', -.28 + k * .13, -.3, z, .03, .3, .015);}
     }
   } else if (t === 'pearl'){
-    for (const [x, z] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) P(g, GEO.cyl6, 'wood#5a4030', x, -.5, z, .04, .54, .04);
-    P(g, GEO.box, 'wood#9a7a52', 0, .02, 0, .5, .03, .5); P(g, GEO.cone8, 'thatch', 0, .05, 0, .3, .3, .3);
-    P(g, GEO.boxC, '#7a5032', .34, -.02, .32, .3, .06, .1); P(g, GEO.box, '#5a4030', .34, .04, .32, .01, .1, .01);
-    for (let k = 0; k < 3; k++){P(g, GEO.cyl8, '#b89a6a', -.36 + k * .1, .05, .36, .045, .05, .045); P(g, GEO.sph, '#f4f0fa', -.36 + k * .1, .1, .36, .025, .02, .025);}
+    for (const [x, z] of [[-.42, -.42], [.22, -.42], [-.42, .26], [.22, .26]]) P(g, GEO.cyl6, 'wood#5a4030', x, -.5, z, .04, .54, .04);
+    P(g, GEO.box, 'wood#9a7a52', -.1, .02, -.08, .72, .03, .76); P(g, GEO.cone8, 'thatch', -.24, .05, -.22, .22, .28, .22);
+    P(g, GEO.boxC, '#7a5032', .37, -.02, .04, .1, .06, .3); P(g, GEO.box, '#5a4030', .37, .04, .04, .01, .1, .01);
+    for (let k = 0; k < 3; k++){P(g, GEO.cyl8, '#b89a6a', -.38 + k * .1, .05, .22, .045, .05, .045); P(g, GEO.sph, '#f4f0fa', -.38 + k * .1, .1, .22, .025, .02, .025);}
     P(g, GEO.sph, '#f0a0b8', .3, -.18, -.32, .12, .06, .1); P(g, GEO.sph, '#e88a5a', -.32, -.2, .0, .1, .05, .12); P(g, GEO.sph, '#c8d070', .1, -.22, -.38, .08, .05, .08);
   } else if (t === 'platform'){
     for (const [x, z] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42], [0, 0]]) P(g, GEO.cyl8, 'wood#4a3424', x, -.7, z, .07, .76, .07);
@@ -15302,6 +15417,7 @@ function dogFor(u, now, ux, uy){
   d.m = dd > .05 ? 1 : Math.max(0, d.m - frameDt * 2);
   if (dd > 2){d.x = tx; d.y = ty;} else {d.x += dx * k; d.y += dy * k;}
   if (dd > .03) d.f = Math.atan2(dx, dy);
+  if (overWater(d.x, d.y)){d.x = ux; d.y = uy; return;} // no swimming after a boat
   const save = mBase.clone(); clearSpot(wx(d.x), wx(d.y), topAt(d.x, d.y), .07, null, .17); d.x += CLR.x - wx(d.x); d.y += CLR.z - wx(d.y);
   vDog.set(wx(d.x), topAt(d.x, d.y), wx(d.y)); qDog.setFromAxisAngle(yAxis, d.f); mBase.compose(vDog, qDog, vS);
   const c = ['#8a6a46', '#3a3430', '#c8b490', '#6a5a4a'][u.id % 4], lie = d.m < .3 && !calm, w = d.m > .3 && !calm ? Math.sin(now * .02 + u.id) : 0;
@@ -15419,7 +15535,7 @@ function renderUnits(now){
   const PT = new Set(patientsAt(healB())); // patients are drawn lying on their cots
   for (const u of S.units){
     if (u.aboard || PT.has(u) || WED_HIDE.has(u.id)) continue;
-    const t = tileOf(u);
+    const t = tileOf(u), afl = S.ter[t] > 1 && overWater(u.x, u.y);
     if (S.reg[t] >= 0 && !known(t)) continue;
     const b = u.job ? bById(u.job) : null;
     const hop = u.kind === 'h', scout = u.kind === 's';
@@ -15437,9 +15553,10 @@ function renderUnits(now){
     let bob = Math.abs(walk) * .015;
     if (u.shade) bob = .08 + Math.sin(now * .003 + u.id) * .035;
     if (maenad(u)){bob = Math.abs(Math.sin(now * .011 + u.id * 1.3)) * .13; uf = now * .005 * (u.id % 2 ? 1 : -1) + u.id;}
-    let up = 0; if (!runner && !u.sitting){const o = aside(u); ux += o.x; uy += o.z; up = o.y;}
-    vP.set(wx(ux), (runner ? baseH(b) + .05 : topAt(ux, uy) + up - fallDrop(ux, uy)) + bob, wx(uy));
+    let up = 0; if (!runner && !u.sitting && S.ter[t] !== 2){const o = aside(u); ux += o.x; uy += o.z; up = o.y;}
+    vP.set(wx(ux), (runner ? baseH(b) + .05 : afl ? WATER_Y - (u.hero ? .03 : .005) : topAt(ux, uy) + up - fallDrop(ux, uy)) + (afl ? calm ? 0 : Math.sin(now * .0017 + u.id) * .008 : bob), wx(uy));
     if (!inView(vP)) continue;
+    if (afl){if (!u.hero && !u.sitting){u.sitting = true; AFL.push(u);} if (!u.hero && u.moving) uf += Math.PI;} // rowers face the way they came
     const crier = b && b.type === 'agora' && u.st === 'work' && !u.moving && u.id % 2 === 0 && !calm;
     if (u.sitting) vP.y -= .085; else if (crier) vP.y += .07;
     const kid = isChild(u) && !u.shade, old = isElder(u) && !u.shade;
@@ -15450,7 +15567,8 @@ function renderUnits(now){
     if (old && !hop) aged(u.id);
     if (u.hs && !kid && !u.shade && !u.auto){const gh = houseById(u.hs); if (gh && !gh.end){WHO.hem = gh.col; if (gh.head === u.id && !hop){WHO.long = true; WHO.cloak = null; WHO.wrap = gh.col;}}} // the great wear the colour of their house
     if (u.id === CIT || FOLLOW && u.id === FOLLOW.id) limb0('belt', 0, u.sitting ? .09 : crier ? -.06 : .01, 0, Math.PI / 2, .46, .46, .9, '#ffcf4a');
-    if (u.sitting){WHO.sit = true; limb('tool', 0, .05, -.05, 0, .26, .07, .14, '#b8a88a');}
+    if (afl) skiff(u.id, u.hero ? -.03 : -.09, u.moving && !calm, now);
+    if (u.sitting){WHO.sit = true; if (!afl) limb('tool', 0, .05, -.05, 0, .26, .07, .14, '#b8a88a');}
     if (crier) limb('tool', 0, -.035, 0, 0, .24, .07, .2, '#8a6a46');
     if (u.hero){renderHero(u, now, walk); continue;}
     const lgA = u.sitting ? -1.25 : walk * .7;
@@ -15470,7 +15588,7 @@ function renderUnits(now){
     if (working) ra = -1.3 + Math.sin(now * .009 + u.id) * .7;
     if (maenad(u)){ra = -2.7 + Math.sin(now * .014 + u.id) * .5; la = -2.7 + Math.sin(now * .014 + u.id + 2) * .5;}
     // on the way to work or home again, they carry their trade; at rest they stretch, or stand with hands on hips
-    const carry = u.kind === 'v' && !hop && u.moving && b && !runner && !maenad(u) && !u.shade && !TINY ? CARRY[b.type] || null : null;
+    const carry = !afl && u.kind === 'v' && !hop && u.moving && b && !runner && !maenad(u) && !u.shade && !TINY ? CARRY[b.type] || null : null;
     if (nTorch || u.torch != null){} else if (carry === 'basket') ra = -2.75; else if (carry === 'log' || carry === 'pick' || carry === 'net' || carry === 'amph') ra = -2.2;
     let rzL = 0, rzR = 0;
     if (u.kind === 'v' && !hop && !u.moving && !working && !u.fight && !calm && !maenad(u) && !u.sitting && !u.talking){
@@ -15479,7 +15597,7 @@ function renderUnits(now){
     }
     // talking: a hand lifted now and then to make the point
     if ((u.talking || u.talkT > 0) && !calm){const g = Math.sin(now * .004 + u.id * 2.3); ra = g > .3 ? -1.2 - g * .5 : -.15; la = -.1;}
-    if (u.sitting){ra = la = -.9;}
+    if (u.sitting){ra = la = afl && u.moving && !calm ? -1.15 + Math.cos(now * .0052 + u.id) * .3 : -.9;}
     if (u.jar){la = -2.85; limb('carry', 0, .52, 0, 0, .08, .12, .08, '#b5643a');}
     if (crier){ra = -2.5 + Math.sin(now * .005 + u.id) * .35; la = -.5;}
     // an overhand spear thrust: draw back, strike, recover
@@ -15490,7 +15608,7 @@ function renderUnits(now){
     limb('arm', .09, .34, 0, ra, .04, .16, .045, skin, rzR);
     if (u.hh) for (const [ox, oy, a0, rz] of [[-.1, .31, -.8, .5], [.1, .31, -.8, -.5], [-.11, .27, .5, .7], [.11, .27, .5, -.7], [-.08, .36, -1.6, .2], [.08, .36, -1.6, -.2]]) limb('arm', ox, oy, -.02, a0 + (u.fight && !calm ? Math.sin(now * .02 + ox * 40 + oy * 9) * .7 : Math.sin(now * .003 + ox * 20) * .15), .032, .14, .035, skin, rz);
     limb('head', 0, .43, 0, 0, .13, .13, .13, skin);
-    if (u.nm && u.id % 7 === 3 && !kid && !u.shade && !TINY) dogFor(u, now, ux, uy);
+    if (u.nm && u.id % 7 === 3 && !kid && !u.shade && !TINY && !afl) dogFor(u, now, ux, uy);
     if (hop){
       const br = tech('bronze');
       const hc = u.shade ? '#d8d4ea' : br ? '#d4a836' : '#c08a3a';
@@ -15502,8 +15620,7 @@ function renderUnits(now){
       limb('hair', 0, .455, -.012, 0, .14, .1, .14, u.auto ? '#8a5a22' : HAIR[u.id % 4]);
       if (u.auto) onHead('band', '#ffe27a', .004, 0, 1.0); // a glowing bronze visor
       if (maenad(u)) onHead('ivy', '#ffffff'); // a crown of ivy
-      if (u.moving && S.ter[tileOf(u)] === 2) limb('hull', 0, -.05, 0, 0, .22, .07, .46, '#7a5032'); // rowing out to work
-      else if (carry === 'basket'){limb('hat', 0, .578, 0, Math.PI, .13, .08, .13, '#c9a24a'); for (let q = 0; q < 3; q++) limb('hand', (q - 1) * .035, .578, (q % 2) * .02, 0, .035, .035, .035, b.type === 'granary' ? '#e0c060' : ['#c8402a', '#7a9a3a', '#e8a040'][q]);}
+      if (carry === 'basket'){limb('hat', 0, .578, 0, Math.PI, .13, .08, .13, '#c9a24a'); for (let q = 0; q < 3; q++) limb('hand', (q - 1) * .035, .578, (q % 2) * .02, 0, .035, .035, .035, b.type === 'granary' ? '#e0c060' : ['#c8402a', '#7a9a3a', '#e8a040'][q]);}
       else if (carry === 'log') limb('spear', .078, .435, -.2, Math.PI / 2, .058, .4, .058, '#8a6a46');
       else if (carry === 'pick'){limb('tool', .08, .43, 0, .5, .016, .016, .3, '#7a5236'); limb('tool', .08, .5, -.12, 0, .016, .1, .02, '#6b6258');}
       else if (carry === 'net') limb('hand', .09, .45, -.01, 0, .09, .07, .1, '#d8ccb0');
@@ -15515,6 +15632,7 @@ function renderUnits(now){
       }
     }
   }
+  while (AFL.length) AFL.pop().sitting = false;
   // masons at every building site: one hammering on the scaffold, one hauling stone
   if (!calm) for (const b of S.blds){
     if (b.prog >= 1 || !known(idx(b.x, b.y))) continue;
@@ -15524,9 +15642,9 @@ function renderUnits(now){
       let x = hauling ? mx + Math.cos(a) * .62 * k : mx + .52 * k, y = hauling ? my + Math.sin(a) * .62 * k : my - .2 * k;
       if (hauling){keepClear(wx(x), wx(y), topAt(x, y), .06, q => q.own === 'b' + b.id); x += CLR.x - wx(x); y += CLR.z - wx(y);}
       const ph = now * (hauling ? .012 : .018) + b.id, walk = hauling ? Math.sin(ph) : 0, swing = hauling ? 0 : Math.max(0, Math.sin(ph * 1.6));
-      vP.set(wx(x), (hauling ? topAt(x, y) : floorAt(x, y, y0)) + Math.abs(walk) * .015, wx(y)); qY.setFromAxisAngle(yAxis, hauling ? Math.atan2(-Math.sin(a), Math.cos(a)) : -Math.PI / 2); mBase.compose(vP, qY, vS);
+      const wet = overWater(x, y); vP.set(wx(x), wet ? WATER_Y - .02 : (hauling ? topAt(x, y) : floorAt(x, y, y0)) + Math.abs(walk) * .015, wx(y)); qY.setFromAxisAngle(yAxis, hauling ? Math.atan2(-Math.sin(a), Math.cos(a)) : -Math.PI / 2); mBase.compose(vP, qY, vS);
       const sk = SKIN[(b.id + r) % 4], col = hauling ? '#8a6a46' : '#c8b088';
-      who(b.id * 2 + r, {male:true, hat:r ? null : 'pilos', cloak:null});
+      who(b.id * 2 + r, {male:true, hat:r ? null : 'pilos', cloak:null}); if (wet) skiff(b.id + r, -.02, hauling, now); // out at sea they build from boats
       limb('leg', -.035, .17, 0, walk * .8, .05, .17, .06, sk); limb('leg', .035, .17, 0, -walk * .8, .05, .17, .06, sk);
       limb('torso', 0, .14, 0, 0, .17, .22, .13, col, 0);
       if (hauling){limb('arm', -.09, .34, 0, -1.2, .04, .16, .045, sk); limb('arm', .09, .34, 0, -1.2, .04, .16, .045, sk); limb('tool', 0, .3, .1, 0, .12, .08, .08, '#d8ccb0');}
@@ -15820,7 +15938,7 @@ function skyLife(dt){
       // pad along a little, then sit and wash
       const ph = (f.t + f.seed * 3) % 7;
       f.walk = ph < 2.2;
-      if (f.walk){const nx = f.x + Math.cos(f.a) * .35 * dt, ny = f.y + Math.sin(f.a) * .35 * dt, j = inb(Math.round(nx), Math.round(ny)) ? idx(Math.round(nx), Math.round(ny)) : -1; if (j >= 0 && walk(j) && !CAX[j]){f.x = nx; f.y = ny;} else f.a += 2.2;}
+      if (f.walk){const nx = f.x + Math.cos(f.a) * .35 * dt, ny = f.y + Math.sin(f.a) * .35 * dt, j = inb(Math.round(nx), Math.round(ny)) ? idx(Math.round(nx), Math.round(ny)) : -1; if (j >= 0 && onFoot(j) && !CAX[j]){f.x = nx; f.y = ny;} else f.a += 2.2;}
       else if (ph < 2.25) f.a += (Math.random() - .5) * 2.5;
     }
     else if (f.kind === 'hare'){
@@ -17008,7 +17126,10 @@ function setupWeatherMeshes(){
 // merchantmen call at your harbours to trade; fishing boats row out and back from each working fishery
 const SHIPS = [];
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-function seaPath(from, goalTest, maxLen){
+function seaPath(from, goalTest, maxLen, strict){ // clear of buildings and boardwalks if there is such a way
+  return seaPath0(from, goalTest, maxLen, j => occ[j] < 0 && !boards().T.has(j)) || seaPath0(from, goalTest, maxLen, j => occ[j] < 0) || (strict ? null : seaPath0(from, goalTest, maxLen, null));
+}
+function seaPath0(from, goalTest, maxLen, clear){
   const prev = new Map([[from, -1]]), q = [from];
   for (let h = 0; h < q.length; h++){
     const i = q[h];
@@ -17019,16 +17140,47 @@ function seaPath(from, goalTest, maxLen){
       const a = x + dx, c = y + dy;
       if (!inb(a, c)) continue;
       const j = idx(a, c);
-      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j]) || ISLE_T.has(j) || MOLE_T.has(j)) continue; // and no ship sails over the pit, or onto an islet or a breakwater
-      if (dx && dy && (S.ter[idx(x + dx, y)] !== 2 || S.ter[idx(x, y + dy)] !== 2)) continue; // no cutting corners over land
+      if (prev.has(j) || S.ter[j] !== 2 || isPit(S.reg[j]) || ISLE_T.has(j) || MOLE_T.has(j) || clear && !clear(j)) continue; // and no ship sails over the pit, or onto an islet or a breakwater
+      if (dx && dy && (S.ter[idx(x + dx, y)] !== 2 || S.ter[idx(x, y + dy)] !== 2 || clear && (!clear(idx(x + dx, y)) || !clear(idx(x, y + dy))))) continue; // no cutting corners over land, or through a house on stilts
       prev.set(j, i); q.push(j);
     }
   }
   return null;
 }
 function berthOf(b){
-  for (const [dx, dy] of D8){const a = b.x + dx, c = b.y + dy; if (inb(a, c) && S.ter[idx(a, c)] === 2) return idx(a, c);}
+  // open water beside it, best straight off its side; failing that the nearest that is not built over
+  const wet = (a, c) => inb(a, c) && S.ter[idx(a, c)] === 2, free = (a, c) => wet(a, c) && occ[idx(a, c)] < 0 && !MOLE_T.has(idx(a, c));
+  for (const [dx, dy] of D8) if (free(b.x + dx, b.y + dy)) return idx(b.x + dx, b.y + dy);
+  if (!D8.some(([dx, dy]) => wet(b.x + dx, b.y + dy))) return -1;
+  let best = -1, bd = 9; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (free(b.x + dx, b.y + dy) && Math.hypot(dx, dy) < bd){bd = Math.hypot(dx, dy); best = idx(b.x + dx, b.y + dy);}
+  if (best >= 0) return best;
+  for (const [dx, dy] of D8) if (wet(b.x + dx, b.y + dy)) return idx(b.x + dx, b.y + dy);
   return -1;
+}
+// a harbour building needs open water at its side. Would building on square i take the last of it?
+const slipOf = (x, y, skip) => D4.some(([dx, dy]) => {const a = x + dx, c = y + dy; if (!inb(a, c)) return false; const j = idx(a, c); return j !== skip && S.ter[j] === 2 && occ[j] < 0 && !MOLE_T.has(j) && !isPit(S.reg[j]);});
+const freeSea = j => S.ter[j] === 2 && occ[j] < 0 && !MOLE_T.has(j) && !isPit(S.reg[j]), RING = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+// how much open water a harbour building can reach from its side, counted no further than it matters
+function wayOut(b, skip){
+  const seen = new Set(), q = [], add = (x, y) => {if (!inb(x, y)) return; const j = idx(x, y); if (j !== skip && !seen.has(j) && freeSea(j)){seen.add(j); q.push(j);}};
+  for (const [dx, dy] of D4) add(b.x + dx, b.y + dy);
+  for (let h = 0; h < q.length && q.length < 40; h++){if (edgeSea(q[h])) return 40; const x = q[h] % N, y = q[h] / N | 0; for (const [dx, dy] of D4) add(x + dx, y + dy);}
+  return Math.min(40, q.length);
+}
+const isHarb = b => b.type === 'fishery' || b.type === 'shipyard' || b.type === 'lighthouse';
+function blocksDock(i){
+  const x = i % N, y = i / N | 0;
+  for (const [dx, dy] of D4){
+    const a = x + dx, c = y + dy; if (!inb(a, c) || occ[idx(a, c)] < 0) continue;
+    const b = bById(occ[idx(a, c)]); if (b && isHarb(b) && !slipOf(b.x, b.y, i)) return b;
+  }
+  // it can only part the water in two if the water round it is already in two pieces
+  const f = RING.map(([dx, dy]) => inb(x + dx, y + dy) && freeSea(idx(x + dx, y + dy))); let runs = 0;
+  if (f.every(Boolean)) return null;
+  for (let k = 0; k < 8; k++) if (f[k] && !f[(k + 7) % 8]){let side = false; for (let m = k; f[m % 8] && m < k + 8; m++) if (m % 2 === 0) side = true; if (side) runs++;}
+  if (runs < 2) return null;
+  for (const b of S.blds) if (isHarb(b) && Math.abs(b.x - x) < 10 && Math.abs(b.y - y) < 10){const now = wayOut(b, i); if (now < 40 && now < wayOut(b, -1)) return b;}
+  return null;
 }
 const edgeSea = i => {const x = i % N, y = i / N | 0; return x === 0 || y === 0 || x === N - 1 || y === N - 1;};
 // a ship that sails through the strait past the sea power's lair; fate: pass, sink (into the whirlpool) or seize (Scylla's heads)
@@ -17087,8 +17239,8 @@ function fishingBoats(){
     let berth = berthOf(b);
     if (berth < 0) continue;
     if (night){const x = berth % N, y = berth / N | 0; for (const [dx, dy] of D4){const a = x + dx, c = y + dy, j = a + c * N; if (inb(a, c) && S.ter[j] === 2 && occ[j] < 0 && !MOLE_T.has(j) && !isPit(S.reg[j])){berth = j; break;}}}
-    let far = seaPath(berth, i => Math.hypot(i % N - b.x, (i / N | 0) - b.y) > 3 + ((id + (night ? 1 : 0)) % 3), 400);
-    if (!far){let best = -1, bd = 1.5; seaPath(berth, i => {const d = Math.hypot(i % N - b.x, (i / N | 0) - b.y); if (d > bd){bd = d; best = i;} return false;}, 400); if (best >= 0) far = seaPath(berth, i => i === best, 400);} // a small bay or lake: row to its far side
+    let far = seaPath(berth, i => Math.hypot(i % N - b.x, (i / N | 0) - b.y) > 3 + ((id + (night ? 1 : 0)) % 3), 400, true);
+    if (!far){let best = -1, bd = 1.5; seaPath(berth, i => {const d = Math.hypot(i % N - b.x, (i / N | 0) - b.y); if (d > bd){bd = d; best = i;} return false;}, 400, true); if (best >= 0) far = seaPath(berth, i => i === best, 400, true);} // a small bay or lake: row to its far side
     if (!far) continue;
     SHIPS.push({kind:'boat', path:far, k:0, t:0, b:id, key, night, state:'out', wait:0, hold:cyc ? 1 : 0, x:berth % N, y:berth / N | 0, face:0, id:id * 2 + (night ? 1 : 0)});
   }
@@ -18254,7 +18406,9 @@ function renderPanel0(){
       const mw = maxW(b);
       h += `<h3>${esc(d.job)}s</h3><div class="workers"><button id="wMinus" aria-label="Remove a worker" ${ws.length ? '' : 'disabled'}>−</button><div class="dots" style="--c:${d.col || '#d9a52b'}">${Array.from({length:mw}, (_, k) => `<i class="${k < ws.length ? 'on' : ''}"></i>`).join('')}</div><button id="wPlus" aria-label="Add a worker" ${ws.length < mw ? '' : 'disabled'}>+</button></div>`;
       const W = handsFree(), no = [W.kids && `${W.kids} child${W.kids > 1 ? 'ren' : ''}`, W.old && `${W.old} elder${W.old > 1 ? 's' : ''}`, W.ill && `${W.ill} ill or hurt`].filter(Boolean);
-      h += `<p class="sub">${W.fit ? `${W.fit} idle villager${W.fit === 1 ? '' : 's'} ready to work.` : b.type === 'barracks' && ws.length < mw ? 'Nobody is idle: + calls someone away from other work.' : 'Everyone fit to work has a job.'}${no.length ? ` Too young, old or unwell to work: ${no.join(', ')}.` : ''}</p>`;
+      h += `<p class="sub">${W.fit ? `${W.fit} idle villager${W.fit === 1 ? '' : 's'} ready to work.` : (b.type === 'barracks' || b.type === 'quarry' && !dryOf(b)) && ws.length < mw ? 'Nobody is idle: + calls someone away from other work.' : 'Everyone fit to work has a job.'}${no.length ? ` Too young, old or unwell to work: ${no.join(', ')}.` : ''}</p>`;
+      if (dryOf(b)) h += `<p class="why">${b.type === 'quarry' ? 'The stone is all cut, so nobody works here. Build a quarry on another rock deposit.' : 'No trees are left in reach, so nobody works here.'}</p>`;
+      else if (S.auto !== false && b.type !== 'barracks' && b.want !== undefined && b.want < mw) h += `<p class="sub">You asked for ${b.want} of ${mw} here, so no more will come on their own. Press + to raise it.</p>`;
     }
     if (b.type === 'barracks'){
       const hs = S.units.filter(u => u.kind === 'h');
@@ -18730,7 +18884,7 @@ function afterLoad(){
   if (pitOn() && S.pit && S.pit.v !== 2 && regTiles) pitInit(); // a pit from before it learned to breathe
   if (pitOn() && S.pit) pitReveal();
   if (S.sm){for (const g of S.sm.gal){g.st = 'dock'; g.crew = [];} SM_BLOCK = new Set();}
-  for (const u of S.units){u.aboard = 0; u.smShore = 0; const t = tileOf(u); if (S.ter[t] === 2 && !walk(t)){const d = dryNear(u.x, u.y); if (d){u.x = d[0]; u.y = d[1];}}}
+  for (const u of S.units){u.aboard = 0; u.smShore = 0; const t = tileOf(u); if (S.ter[t] === 2 && occ[t] < 0){const d = dryNear(u.x, u.y); if (d){u.x = d[0]; u.y = d[1];}}}
 }
 function encode(id, name){
   const o = oikos(), R = o ? S.regions[o.reg] : null;
