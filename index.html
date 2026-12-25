@@ -160,6 +160,8 @@ body:not(.tartarus):not(.nyx) .bt[aria-pressed="true"]{border-color:var(--gold);
 #moreBtn{display:none}
 #moreMenu{position:fixed;top:calc(var(--hudT,64px) - 4px);right:10px;display:flex;flex-direction:column;padding:6px;z-index:30;min-width:180px;max-height:calc(100vh - var(--hudT,64px) - 10px);overflow:auto;box-shadow:0 10px 30px rgba(20,41,58,.35)}
 #moreMenu[hidden]{display:none}
+@media (min-width:701px) and (min-height:521px){#moreMenu [data-m=over]{display:none}}
+@media (max-height:520px){#moreBtn{display:inline-block !important}}
 #moreMenu.card{background:#fbf8f0}
 body.tartarus #moreMenu.card{background:#2a1612}
 #moreMenu button{border:0;background:none;text-align:left;font:inherit;font-weight:700;font-size:15px;padding:11px 12px;border-radius:9px;cursor:pointer;color:var(--ink)}
@@ -201,7 +203,7 @@ button,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <button id="menuBtn" title="Menu (Esc)">Menu</button>
   </div>
   <div id="moreMenu" class="card" hidden role="menu">
-    <button data-m="rotL" role="menuitem">⟲ Rotate left</button><button data-m="rotR" role="menuitem">⟳ Rotate right</button>
+    <button data-m="over" role="menuitem">📋 Overview</button><button data-m="rotL" role="menuitem">⟲ Rotate left</button><button data-m="rotR" role="menuitem">⟳ Rotate right</button>
     <button data-m="soundBtn" role="menuitem">🔊 Sound</button><button data-m="walkBtn" role="menuitem">🚶 Walk the streets</button><button data-m="photoBtn" role="menuitem">📷 Photo mode</button><button data-m="chronBtn" role="menuitem">📜 Chronicle</button>
   </div>
 </header>
@@ -352,11 +354,33 @@ body.tartarus #titan .trow[aria-disabled=true] > span > small{color:#ffb070}
 #mini{width:168px;height:168px;border-radius:9px;cursor:pointer;background:#1e6f9e;touch-action:none}
 #omen{position:fixed;top:var(--hudT,78px);left:10px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:22px;font-weight:800;font-size:14px;cursor:pointer;border-color:var(--gold);background:#fffaf0;animation:glow 2.2s ease-in-out infinite;max-width:calc(100vw - 360px)}
 #omen[hidden]{display:none}
+#seaChip{position:fixed;top:var(--hudT,78px);left:10px;display:flex;align-items:center;gap:9px;padding:7px 8px 7px 12px;border-radius:22px;min-height:44px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;background:#fffaf0;border-color:#b8322a;max-width:calc(100vw - 150px);z-index:4}
+#seaChip[hidden],#hint.show ~ #seaChip,body.tutMode #seaChip{display:none}
+#omen:not([hidden]) ~ #seaChip{top:calc(var(--hudT,78px) + 54px)}
+#seaChip>span:first-child{font-size:20px;line-height:1}
+#seaChip .t{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+@media (max-width:380px){#seaChip>span:first-child{display:none}}
+#seaChip b{font:700 14px/1.1 Cinzel,Georgia,serif;white-space:nowrap}
+#seaChip small{font-size:11.5px;color:var(--soft);line-height:1.15}
+#seaChip .hpb{height:6px;border-radius:3px;background:#e6dccb;overflow:hidden;width:92px}
+#seaChip .hpb i{display:block;height:100%;background:#c4352b}
+#seaChip em{flex:none;font-style:normal;font-weight:800;font-size:13px;background:#b8322a;color:#fff;border-radius:14px;padding:6px 11px;white-space:nowrap}
+body.pill #seaChip{top:calc(var(--hudT,78px) + 62px)}
+.bt.locked svg{opacity:.45}.bt.locked{position:relative}.bt.locked::after{content:'🔒';position:absolute;top:6px;right:7px;font-size:12px}
+.nsteps,.ticks{list-style:none;margin:6px 0 0;padding:0}
+.nsteps li{display:flex;gap:10px;padding:7px 0;border-top:1px solid rgba(0,0,0,.07);color:var(--soft)}
+.nsteps li:first-child{border-top:0}
+.nsteps li>i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 inherit;font-style:normal;background:#ece4d2;color:var(--soft)}
+.nsteps li>div{flex:1;min-width:0;padding-top:2px}.nsteps b{font-size:14px}
+.nsteps li.now{color:var(--ink)}.nsteps li.now>i{background:var(--gold);color:#2b2416}
+.nsteps li.done>i{background:#3f8f5a;color:#fff}.nsteps li.done b{color:var(--ink)}
+.nsteps .sub{display:inline}.nsteps li.now p.sub{display:block;margin:4px 0 0}
+.nsteps .ticks li{border:0;padding:3px 0;font-size:13px;gap:7px}.nsteps .ticks li>i{width:auto;height:auto;background:none;color:var(--soft)}.nsteps .ticks li.ok>i{color:#3f8f5a}
 #tut{position:fixed;left:10px;top:calc(var(--hudT,74px) + 8px);z-index:7;width:min(330px,calc(100vw - 20px));padding:14px 16px 12px;border-radius:16px;background:var(--card);border:2px solid var(--gold);box-shadow:0 10px 28px rgba(0,0,0,.28);color:var(--ink)}
 #tut[hidden]{display:none}
 #panel.tuthide{display:none}
 body.tutMode #build{right:auto!important;max-width:calc(100vw - 20px)}
-body.tutMode #techBtn,body.tutMode #chronBtn,body.tutMode #photoBtn,body.tutMode #walkBtn,body.tutMode #moreMenu [data-m=walkBtn],body.tutMode #moreMenu [data-m=photoBtn],body.tutMode #moreMenu [data-m=chronBtn],body.tutMode #power,body.tutMode #titan,body.tutMode #omen{display:none!important}
+body.tutMode #techBtn,body.tutMode #chronBtn,body.tutMode #photoBtn,body.tutMode #walkBtn,body.tutMode #moreMenu [data-m=walkBtn],body.tutMode #moreMenu [data-m=photoBtn],body.tutMode #moreMenu [data-m=chronBtn],body.tutMode #moreMenu [data-m=over],body.tutMode #power,body.tutMode #titan,body.tutMode #omen{display:none!important}
 #tut .tstep{font:800 11px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 #tut h3{margin:3px 0 6px;font:700 18px Cinzel,Georgia,serif}
 #tut p{margin:0 0 10px;font-size:14px;line-height:1.4}
@@ -467,6 +491,8 @@ body.tutMode.tutPow #titan:not([hidden]){display:block!important;visibility:visi
   #ctrl button{height:36px;min-width:36px;padding:0 8px}
   #rotL,#rotR{display:none}
   #panel{top:auto;bottom:104px;left:10px;right:10px;width:auto;max-height:38%}
+  #panel.tall{max-height:max(34%,min(50%,calc(100% - var(--miniB,200px) - 174px)))}
+  #seaChip{max-width:calc(100vw - var(--miniW,110px) - 24px)}
   #miniWrap{bottom:auto;top:var(--hudT,96px);padding:4px}
   #mini{width:96px;height:96px}
   #power{right:10px;bottom:auto;top:calc(var(--miniB,200px) + 6px);width:auto;padding:4px}
@@ -476,6 +502,7 @@ body.tutMode.tutPow #titan:not([hidden]){display:block!important;visibility:visi
   #titan .tt b{font-size:12px}#titan .tt small{font-size:10.5px}
   #titan .tlist{top:calc(100% + 6px);bottom:auto}
   #omen{top:auto;bottom:108px;max-width:calc(100vw - 20px)}
+  #omen:not([hidden]) ~ #seaChip{top:var(--hudT,96px)}
   #panel.min{display:none}
   #soundBtn,#photoBtn,#chronBtn,#walkBtn{display:none}
   #moreBtn{display:inline-block !important}
@@ -508,6 +535,7 @@ body.tutMode.tutPow #titan:not([hidden]){display:block!important;visibility:visi
   #hint{bottom:86px;max-width:calc(100vw - 290px)}
   #log{top:var(--hudT,58px);width:calc(100vw - 400px)}
   #omen{top:auto;bottom:86px}
+  #seaChip,#omen:not([hidden]) ~ #seaChip{left:calc(var(--miniR,98px) + 8px);top:calc(var(--hudT,58px) + 54px)}
   .pclose{display:block !important}
 }
 </style>
@@ -522,6 +550,7 @@ body.tutMode.tutPow #titan:not([hidden]){display:block!important;visibility:visi
 <div id="tut" hidden role="dialog" aria-live="polite"></div>
 <div id="pitGauge" hidden aria-live="polite"><b>Breathing in…</b><span><i></i></span></div>
 <button id="omen" class="card" hidden></button>
+<button id="seaChip" class="card" hidden aria-live="polite"></button>
 <div id="sbBar" class="card" hidden><span>Place your <b>hearth</b> and a few <b>seeds</b> from the tray</span><button class="act" id="sbGo">Let it grow ▶</button></div>
 <button id="power" class="card" hidden></button>
 <div id="titan" class="card" hidden role="group" aria-label="Patron powers"></div>
@@ -2798,7 +2827,7 @@ const B = {
   theatre:{name:'Theatre', cost:{wood:80, stone:40}, workers:2, out:'fame', rate:3, job:'Actor', col:'#c4452b', desc:'Actors stage tragedies and comedies: +3 happiness, and 3 fame a month each. Takes a 2×2 block of open ground.'},
   library:{name:'Library', cost:{wood:70, stone:50, coins:30}, workers:2, out:'favour', rate:3, job:'Scholar', col:'#5d7fa3', desc:'Scholars copy scrolls: 3 favour a month each, and all of it counts double toward the Wisdom victory.'},
   winery:{name:'Winery', cost:{wood:60}, workers:2, out:'coins', rate:5, job:'Vintner', col:'#7d2e5a', desc:'Vintners press grapes into wine: 5 drachmae a month each, half again at the autumn harvest. Needs a farm in the same land.'},
-  shipyard:{name:'Shipyard', cost:{wood:120, stone:60, coins:40}, workers:0, col:'#7a5a3e', desc:'Builds triremes (80 wood, 30 drachmae each, up to three) to fight sea monsters, crewed by your hoplites. Must touch the sea, in a grown harbour (stage 3).'},
+  shipyard:{name:'Shipyard', cost:{wood:120, stone:60, coins:40}, workers:0, col:'#7a5a3e', desc:'Builds triremes (80 wood, 30 drachmae each, up to three) to fight sea monsters, crewed by your hoplites. It must touch the sea, in a land that has grown into a harbour.'},
   lighthouse:{name:'Lighthouse', cost:{wood:40, stone:60}, workers:1, job:'Keeper', col:'#e0b43a', desc:'While a keeper tends the flame, every fishery catches 30% more and storms never keep the boats ashore. Must touch the sea.'},
   aqueduct:{name:'Aqueduct', cost:{wood:40, stone:80}, workers:0, desc:'Fresh water for one land: room for 3 more buildings, it flourishes twice as fast, and +1 happiness. One per land.'},
   stadium:{name:'Stadium', cost:{wood:80, stone:60}, workers:2, out:'fame', rate:2, job:'Athlete', col:'#c98a3a', desc:'Athletes run laps and train for the Olympic Games: 2 fame a month each. With a stadium your champions do better, and your island can host the Games. One per island. Takes a 2×2 block of open ground.'},
@@ -2826,7 +2855,7 @@ const B = {
   treasury:{name:'Treasury', cost:{wood:60, stone:80, coins:50}, workers:0, desc:'A marble strongroom for your relics. A relic works only once it is kept here, and Pandora’s jar is safe only behind its doors. One per city.'},
   wonder:{name:'Temple of the Twelve', cost:{wood:300, stone:250, coins:150, favour:100}, workers:0, buildTime:3, desc:'A wonder to all Olympians. Complete it and the age is yours.'}
 };
-const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'treasury', 'winery', 'olivepress', 'potter', 'smith', 'lighthouse', 'aqueduct', 'wonder'];
+const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'treasury', 'winery', 'olivepress', 'potter', 'smith', 'lighthouse', 'shipyard', 'aqueduct', 'wonder'];
 const BICON = {
   theatre:'<path d="M3 24a12 12 0 0 1 24 0z" fill="#d8ccb0"/><path d="M7 24a8 8 0 0 1 16 0M11 24a4 4 0 0 1 8 0" stroke="#b8aa8a" fill="none"/><path d="M8 25h14v3H8z" fill="#c4452b"/><circle cx="12" cy="10" r="3.4" fill="#f4efe4"/><circle cx="18" cy="9" r="3.4" fill="#e0b43a"/>',
   treasury:'<path d="M5 25h20v3H5z" fill="#d8ccb0"/><path d="M9 14v11M21 14v11" stroke="#f1ebdd" stroke-width="3"/><rect x="12" y="15" width="6" height="10" rx="1" fill="#8a5a2a"/><path d="M4 14l11-7 11 7z" fill="#c99a2e"/><circle cx="15" cy="11" r="1.6" fill="#fff3c4"/>',
@@ -3739,7 +3768,7 @@ function canBuild(type, x, y){
   if (usedSlots(r) >= slotsOf(R) && type !== 'aqueduct') return {ok:false, msg:`${R.name} has no room left (${slotsOf(R)} buildings). An aqueduct adds room`};
   if (type === 'aqueduct' && S.blds.some(b => b.type === 'aqueduct' && b.reg === r)) return {ok:false, msg:`${R.name} already has an aqueduct`};
   const openSea = j => S.ter[j] === 2 && !(S.reg[j] >= 0 && S.regions[S.reg[j]] && S.regions[S.reg[j]].pit);
-  if (type === 'shipyard' && (!D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy))) || harbourStage(r) < 3)) return {ok:false, msg:'A shipyard must touch the sea, in a grown harbour (stage 3)'};
+  if (type === 'shipyard' && (!D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy))) || harbourStage(r) < 3)) {const Y = yardsReady(); return {ok:false, msg:Y.length ? `Build it in ${Y[0].name}, touching the sea` : 'A shipyard needs a grown harbour first'};}
   if (type === 'lighthouse' && !D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy)))) return {ok:false, msg:'A lighthouse must touch the sea'};
   if (type === 'hekataion' && meetOf(i) < 2) return {ok:false, msg:'A crossroads shrine must stand where your land meets another'};
   if (type === 'winery' && !S.blds.some(b => b.type === 'farm' && b.reg === r)) return {ok:false, msg:'A winery needs a farm in the same land'};
@@ -3857,13 +3886,31 @@ function reveal(R){
   else if (R.lair) note(`A ${LAIRS[R.lair].name.toLowerCase()} lies in ${R.name}`, 'bad', R.c);
 }
 function gainFame(v, silent){if (v > 0 && S.patron === 'zeus') v *= 1.3; S.fame += v; if (!silent) dirty.panel = true;}
+// who could take up work now, and who is without work but cannot: children, elders, the sick and the hurt
+const fitToWork = u => u.kind === 'v' && !u.sick && canWork(u) && u.hp > UNIT.v.hp * .5;
+function handsFree(){
+  const L = S.units.filter(u => u.kind === 'v' && !u.job), o = {fit:0, kids:0, old:0, ill:0};
+  for (const u of L) o[fitToWork(u) ? 'fit' : isChild(u) ? 'kids' : retired(u) ? 'old' : 'ill']++;
+  return o;
+}
+// nobody idle, and a barracks calls for one: the villager whose work can best spare them
+function draftee(b){
+  const f = flows(), winter = season() === 3 || seasonAt(S.month + 3) === 3, ill = S.units.some(u => u.sick); let best = null, bs = 1e9;
+  for (const u of S.units){
+    if (!fitToWork(u) || !u.job || u.hero) continue; const x = bById(u.job); if (!x || x.type === 'barracks' || B[x.type].isle) continue;
+    const o = B[x.type].out, sc = (o === 'food' ? f.food < 5 ? 7 : winter && f.food < 10 ? 4 : 1.5 : o === 'wood' ? f.wood < 4 ? 5 : winter && f.wood < 6 ? 3 : 1 : x.type === 'asclepion' ? ill ? 6 : 1 : .5) - workersOf(x).length * .3 + Math.hypot(u.x - b.x, u.y - b.y) * .01;
+    if (sc < bs){bs = sc; best = u;}
+  }
+  return best;
+}
 function assign(b, auto){
   const d = B[b.type];
   const ws = workersOf(b);
   if (ws.length >= maxW(b)) return;
   if (!auto) b.want = Math.min(maxW(b), ws.length + 1);
-  const idle = S.units.filter(u => u.kind === 'v' && u.job === null && !u.sick && canWork(u) && u.hp > UNIT.v.hp * .5);
-  if (!idle.length){if (!auto) note('No idle villagers. Build houses and keep people happy so more arrive', 'ui'); return false;}
+  const idle = S.units.filter(u => !u.job && fitToWork(u));
+  if (!idle.length && !auto && b.type === 'barracks'){const u = draftee(b); if (u){const x = bById(u.job); note(`${u.nm || 'A villager'} leaves the ${B[x.type].name.toLowerCase()} to train as a hoplite`, 'ui'); idle.push(u);}} // others fill their own places, but nobody comes to a barracks unless called
+  if (!idle.length){if (!auto) note('Everyone fit to work already has a job. Build houses and keep people happy so more arrive', 'ui'); return false;}
   idle.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
   const u = idle[0];
   u.job = b.id; u.st = 'go'; u.path = null; u.dest = null; // a stroll in hand is dropped, or they would set to work wherever it led
@@ -4293,7 +4340,7 @@ function districtTick(){
     if (!dk) continue;
     const st = distStage(R.id);
     if (st > (R.dst || 1)){note(`${R.name} becomes ${/^[AEIOU]/.test(DSTAGE[st]) ? 'an' : 'a'} ${DSTAGE[st].toLowerCase()} ${DISTRICTS[dk].name.toLowerCase()}: ${dk === 'harbour' && harbourStage(R.id) >= 4 ? 'a great harbour, and ships pay more' : `+${Math.round((DBOOST[st] - 1) * 100)}%`}`, 'myth', R.c); dirty.tiles = dirty.stat = true;}
-    if (harbourStage(R.id) !== (R.hst || 0)){R.hst = harbourStage(R.id); dirty.tiles = dirty.stat = true;}
+    if (harbourStage(R.id) !== (R.hst || 0)){const old = R.hst || 0; R.hst = harbourStage(R.id); dirty.tiles = dirty.stat = true; if (old < 3 && R.hst >= 3 && smOn() && !yardOf()){note(`⚓ ${R.name} is now a grown harbour: build a shipyard there and you can have warships`, 'myth', R.c); refreshBuildBar();}}
     R.dst = st;
   }
 }
@@ -6005,7 +6052,7 @@ function deliverOrder(){
 EVENTS.push({id:'tradeorder', icon:'⛵', when:() => false,
   get title(){const O = S && S.order; return O ? `${RARE[O.good].ship} Trader` : 'A Trader';},
   get text(){const O = S && S.order; if (!O) return ''; const R = RARE[O.good]; return `A ship from ${R.from} lies off your shore. Its captain wants ${wantText(O.want)}, loaded within four months. In return: ${O.pay} drachmae and ${O.n} ${R.l} (${R.use.charAt(0).toLowerCase() + R.use.slice(1)}).`;},
-  opts:[{label:'Take the order', get sub(){return 'four months to gather the goods · deliver from the Overview';}, act:() => {const O = S.order; if (O){O.st = 'open'; O.until = S.month + 4;} return `The captain waits at anchor. Gather ${O ? wantText(O.want) : 'the goods'} and deliver from the Overview`;}},
+  opts:[{label:'Take the order', get sub(){return `four months to gather the goods · deliver from ${overAt()}`;}, act:() => {const O = S.order; if (O){O.st = 'open'; O.until = S.month + 4;} return `The captain waits at anchor. Gather ${O ? wantText(O.want) : 'the goods'} and deliver from ${overAt()}`;}},
     {label:'Turn it down', sub:'the ship sails on', act:() => {S.order = null; S.ordNext = S.month + 8 + Math.random() * 4; setupOrderShip(); return 'The ship weighs anchor and sails on';}}]});
 EVENTS.push({id:'sphinx', title:'The Riddle of the Sphinx', icon:'🦁', when:() => false,
   get text(){const Q = S && S.sph && RIDDLES[S.sph.q]; return Q ? `“${Q.q}”` : '';},
@@ -6195,7 +6242,7 @@ const LEARN = {
     ['🏛', 'No building there', 'The landmark is the isle’s one building. Open it to see the keeper and the reserve, or to send people.']],
     watch:'With no reserve, a sick keeper leaves the isle idle until someone new is sent.'},
   seamon:{icon:'🐙', title:'Something stirs in the deep', sub:'A sea monster will rise next month', steps:[
-    ['🛶', 'Galleys', 'A shipyard by a grown harbour builds triremes. Send hoplites aboard to fight it at sea.'],
+    ['🛶', 'Warships', 'A shipyard in a grown harbour builds triremes, and hoplites row them out to fight. Tap the badge at the top of the screen to see each step.'],
     ['🛡', 'Hoplites on the shore', 'Hoplites can fight it from the beach when it comes near, though it strikes back hard.'],
     ['🔱', 'Pray to Poseidon', 'With enough favour, Poseidon may call it back to the deep.']],
     watch:'While it lives, ships near it sink, fishing nearby stops and the sea ways round it are cut.'},
@@ -11677,6 +11724,109 @@ function smTick(dt){
   SM_BLOCK = b2;
   if (M.hp <= 0) smSlain();
 }
+// ================= harbour and warships: what they need and where you stand, in one place =================
+const isDock = b => b.type === 'fishery' || b.type === 'lighthouse';
+// how far a land is from being a harbour that can build ships
+function yardNeeds(R){
+  const L = S.blds.filter(b => b.reg === R.id && b.prog >= 1 && isDock(b)), harb = districtOf(R.id) === 'harbour', st = harb ? distStage(R.id) : 0;
+  const age = harb && R.dk === 'harbour' ? Math.floor(S.month - (R.dsince ?? S.month)) : 0, big = L.some(b => b.type === 'lighthouse' || (b.lvl || 0) >= 1);
+  const other = L.length >= 2 && !harb && districtOf(R.id);
+  const used = usedSlots(R.id), max = slotsOf(R), room = used < max || S.blds.some(b => b.type === 'shipyard' && b.reg === R.id);
+  return {R, n:L.length, age, stage:harb ? harbourStage(R.id) : 0, ok:harb && harbourStage(R.id) >= 3 && room, list:[
+    [L.length >= 3, `Three fisheries or lighthouses in one land (${Math.min(3, L.length)} of 3)`],
+    ...(other ? [[false, `More fisheries: this land is mostly a ${DISTRICTS[other].name.toLowerCase()}`]] : []),
+    [st >= 2 || age >= 12, `A harbour for a year (${Math.min(12, age)} of 12 months)`],
+    [big || st >= 3, 'One of them a lighthouse, or a fishery you have upgraded'],
+    [room, room ? 'Room for one more building' : `Room for one more building (${used} of ${max} used). ${hasAqueduct(R.id) ? 'Move one elsewhere' : 'An aqueduct adds three'}`]]};
+}
+function bestHarbour(){
+  let best = null, bs = -1;
+  for (const R of S.regions){if (!R.owned || R.sea || R.isle || !R.coastal) continue; const q = yardNeeds(R); if (!q.n) continue; const s = q.stage * 100 + (q.list[q.list.length - 1][0] ? 5 : 0) + q.n * 10 + q.age / 12; if (s > bs){bs = s; best = q;}}
+  return best;
+}
+const yardsReady = () => S.regions.filter(R => R.owned && R.coastal && !R.sea && harbourStage(R.id) >= 3 && usedSlots(R.id) < slotsOf(R));
+const yardOf = () => S.blds.find(b => b.type === 'shipyard');
+// a place by the water where a shipyard could stand now, or the reason there is none
+function yardSpot(){
+  let why = ''; const keep = MOVE_COST; MOVE_COST = {};
+  try {for (const R of yardsReady()) for (const i of regTiles[R.id]){const r = canBuild('shipyard', i % N, i / N | 0); if (r.ok) return {i, R}; if (/no room|aqueduct/.test(r.msg || '')) why = r.msg;}}
+  finally {MOVE_COST = keep;}
+  return {i:-1, why:why || 'No open ground is left by the water there'};
+}
+const hopFree = () => S.units.filter(u => u.kind === 'h' && !u.hh && !u.aboard && !u.shade && !u.pitHero && u.hp > maxHp(u) * .5);
+// would the fleet win? their strength against the time it takes
+function fleetOdds(){
+  const M = S.sm.m, K = SEAMON[M.kind], G = S.sm.gal.filter(g => g.st === 'dock' && g.hp > 60); if (!G.length) return '';
+  const c = Math.min(G.length * 2, hopFree().length), hurt = K.dmg * M.hp / (16 * G.length + 12 * c), hp = G.reduce((a, g) => a + g.hp, 0);
+  return `${G.length} trireme${G.length > 1 ? 's' : ''} with ${c} of ${G.length * 2} hoplites aboard. ${hurt > hp * .85 ? 'They look outmatched: send more ships, with full crews.' : hurt > hp * .55 ? 'A hard fight.' : 'They should prevail.'}`;
+}
+function navyHTML(){
+  const P = SM(), q = bestHarbour(), yard = yardOf(), up = yard && yard.prog >= 1, G = P.gal, hs = S.units.filter(u => u.kind === 'h' && !u.hh && !u.pitHero && !u.shade).length, foe = P.m || P.warn;
+  const tick = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i aria-hidden="true">${ok ? '✓' : '○'}</i>${esc(t)}</li>`;
+  const kr = P.m && P.m.kind === 'kraken', want = kr ? 3 : 2, need = 2 * Math.max(want, G.length), away = G.some(g => g.st === 'out'), ready = !!(up || yard || (q && q.ok)), st = [
+    {t:'Grow a harbour', ok:ready, d:q ? `<p class="sub">${esc(q.R.name)} is ${q.stage ? 'your best harbour' : 'the nearest to it'}. It still needs:</p><ul class="ticks">${q.list.map(l => tick(...l)).join('')}</ul><button class="act ghost" data-nv="land">Show ${esc(q.R.name)}</button>` : '<p class="sub">Build three fisheries side by side in one land on the coast, or two and a lighthouse.</p>', done:up || yard ? '' : `${esc(q ? q.R.name : '')} is ready`},
+    {t:'Build a shipyard', ok:!!up, d:yard ? '<p class="sub">Your shipyard is going up.</p>' : `<p class="sub">It stands in the harbour, touching the sea. It costs ${esc(costText(B.shipyard.cost))}.</p><button class="act" data-nv="yard" ${costOk(B.shipyard.cost) ? '' : 'disabled'}>${costOk(B.shipyard.cost) ? 'Show me where' : 'Not enough goods yet'}</button>`},
+    {t:'Build triremes', ok:G.length >= want, d:`<p class="sub">${G.length ? `You have ${G.length}. ` : ''}${kr ? 'The Kraken is the strongest of them: send three.' : 'A lone ship is sunk, so build two, or three to face the Kraken.'}${yard && yard.tri ? ' One is on the slipway, ready next month.' : ''}</p><button class="act" data-nv="tri" ${canTri(yard) ? '' : 'disabled'}>Build a trireme (80 wood, 30 drachmae)</button>`, done:`${G.length} ready`},
+    {t:'Train hoplites to row them', ok:hs >= need, d:`<p class="sub">Each trireme takes two. You have ${hs}. They train at a barracks.</p>${S.blds.some(b => b.type === 'barracks') ? '<button class="act ghost" data-nv="barr">Open the barracks</button>' : '<p class="why">You have no barracks yet</p>'}`, done:`${hs} hoplites`}
+  ];
+  const now = st.findIndex(s => !s.ok);
+  let h = `<h2>⚓ Harbour and warships</h2><p class="sub">${foe ? 'Something hunts in your waters.' : 'Warships fight the monsters that rise from the sea.'}</p><div class="meander"></div>`;
+  if (foe) h += smHTML();
+  h += `<h3>${now < 0 ? 'Your fleet is ready' : 'From harbour to battle'}</h3><ol class="nsteps">${st.map((s, k) => `<li class="${s.ok ? 'done' : k === now ? 'now' : ''}"><i aria-hidden="true">${s.ok ? '✓' : k + 1}</i><div><b>${s.t}</b>${s.ok ? s.done ? ` <span class="sub">${s.done}</span>` : '' : k === now ? s.d : ''}</div></li>`).join('')}<li class="${now < 0 && P.m ? 'now' : ''}"><i aria-hidden="true">5</i><div><b>Send them out</b>${now < 0 || k5(P) ? `<p class="sub">${away ? 'They are out fighting now.' : P.m ? 'Press Send triremes above.' : 'When a monster rises, a badge appears at the top of the screen. Tap it to send your ships.'}</p>` : ''}</div></li></ol>`;
+  if (P.m) h += `<h3>Other ways</h3>${smOther(true)}`;
+  return h;
+}
+// spears from the beach, or a prayer. In the monster's own panel, what cannot be done yet is said rather than shown as a dead button
+function smOther(own){
+  const hs = S.units.filter(u => u.kind === 'h' && !u.aboard && !u.pitHero && u.hp > 20).length, near = smShoreTile() >= 0, on = hs && near;
+  return (own && !on ? `<p class="sub">${hs ? 'Hoplites' : 'If you train hoplites, they'} can throw spears when it swims close to your shore.</p>` : `<button class="act dark" data-sm="shore" ${on ? '' : 'disabled'}>Spears from the shore (${hs})</button>${near ? '' : '<p class="why">It is too far from your shore for spears</p>'}`)
+    + `<button class="act${own ? ' ghost' : ''}" data-sm="pray" ${S.res.favour >= 50 ? '' : 'disabled'}>Pray to Poseidon (50 favour): it leaves, but no trophy</button>`;
+}
+const k5 = P => !!(P.m && P.gal.length);
+const canTri = b => !!(b && b.prog >= 1 && !b.tri && SM().gal.filter(g => g.yard === b.id).length < 3 && S.res.wood >= 80 && S.res.coins >= 30);
+function buildTri(b){if (!canTri(b)) return; S.res.wood -= 80; S.res.coins -= 30; b.tri = Math.floor(S.month) + 1; sfx('complete');}
+// phones keep the Overview out of the way: there it opens like any other panel, with a cross to close it
+const phoneUI = () => innerWidth <= 700 || innerHeight <= 520, overAt = () => phoneUI() ? 'the Overview (⋯ menu)' : 'the Overview';
+function openOver(){setBuild(null); sel = phoneUI() ? {t:'over'} : null; ovTab = 'over'; dirty.panel = dirty.borders = true; sfx('click'); renderPanel(); $('panel').scrollTop = 0;}
+function openNavy(look){
+  setBuild(null); sel = {t:'navy'}; dirty.panel = dirty.borders = true; const F = S.sm && (S.sm.m || S.sm.warn);
+  if (look && F) focusTile(Math.round(F.y) * N + Math.round(F.x)); sfx('click'); renderPanel(); $('panel').scrollTop = 0; seaChip();
+}
+function bindNavy(p){
+  p.querySelectorAll('[data-sm]').forEach(x => x.onclick = () => {const k = x.dataset.sm; if (k === 'gal') sendGalleys(); else if (k === 'shore') sendShore(); else prayPoseidon(); renderPanel();});
+  p.querySelectorAll('[data-nv]').forEach(x => x.onclick = () => {
+    const k = x.dataset.nv;
+    if (k === 'open') return openNavy(false);
+    if (k === 'land'){const q = bestHarbour(); if (q){focusTile(q.R.c); sel = {t:'region', id:q.R.id}; dirty.borders = true; sfx('click');}}
+    else if (k === 'barr'){const b = S.blds.filter(b => b.type === 'barracks').sort((a, c) => workersOf(a).length - maxW(a) - workersOf(c).length + maxW(c))[0]; if (b){focusTile(idx(b.x, b.y)); sel = {t:'bld', id:b.id}; sfx('click');}}
+    else if (k === 'tri') buildTri(yardOf());
+    else if (k === 'yard'){const s = yardSpot(); if (s.i < 0){note(s.why, 'ui'); return;} focusTile(s.i); setBuild('shipyard'); hover = [s.i % N, s.i / N | 0]; showHover(); hint(`Shipyard: ${lastPointer === 'mouse' ? 'click' : 'tap'} the glowing spot to build here, or choose another place by the water.`); sfx('click');}
+    renderPanel();
+  });
+}
+// a line for the land and for its fisheries: how near they are to building ships
+function navyLine(R){
+  if (!smOn() || !R || !R.owned || R.sea || R.isle || !S.blds.some(b => b.reg === R.id && isDock(b))) return '';
+  const q = yardNeeds(R), n = q.list.filter(l => l[0]).length;
+  return `<button class="act ghost navy" data-nv="open">⚓ ${yardOf() ? 'Harbour and warships' : q.ok ? 'This harbour can build warships' : `Warships: ${n} of ${q.list.length} things ready`}</button>`;
+}
+// the badge at the top of the screen while something hunts in your waters
+let CHIP = '';
+function seaChip(){
+  const el = $('seaChip'), P = S && smOn() && S.sm, on = P && (P.m || P.warn) && !(sel && sel.t === 'navy') && !buildMode && !menuOpen;
+  if (!on){if (CHIP){CHIP = ''; el.hidden = true;} return;}
+  const f = P.m ? Math.max(0, Math.round(P.m.hp / SEAMON[P.m.kind].hp * 100)) : 0, out = P.gal.some(g => g.st === 'out');
+  const h = P.m ? `<span aria-hidden="true">${P.m.kind === 'kraken' ? '🐙' : '🐉'}</span><span class="t"><b>${SEAMON[P.m.kind].n === 'Kraken' ? 'The Kraken' : 'The Ketos'}</b><span class="hpb"><i style="width:${f}%"></i></span></span><em>${out ? 'Fighting' : 'Fight it'}</em>` : '<span aria-hidden="true">🌊</span><span class="t"><b>A sea monster</b><small>Rises next month</small></span><em>Prepare</em>';
+  if (h !== CHIP){CHIP = h; el.innerHTML = h; el.hidden = false;}
+}
+// a tap on the beast itself, on its shadow or on the bar above it
+function seaTap(cx, cy){
+  if (!S || !smOn() || !S.sm || !(S.sm.m || S.sm.warn) || STREET || photoOn) return false;
+  const v = new THREE.Vector3(), at = (x, y, z) => {v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];}, M = S.sm.m || S.sm.warn, X = wx(M.x), Z = wx(M.y);
+  const a = at(X, WATER_Y, Z), b = at(X + Math.cos(yaw), WATER_Y, Z - Math.sin(yaw)), u = Math.hypot(b[0] - a[0], b[1] - a[1]), near = (p, r) => Math.hypot(p[0] - cx, p[1] - cy) < Math.max(24, r * u);
+  if (!S.sm.m || M.kind === 'kraken') {if (near(a, 1.2)) return true;} else {if (near(at(X, WATER_Y + .3, Z), .5)) return true; for (let k = 4; k <= 24; k += 4) if (SMV.trail[k] && near(at(wx(SMV.trail[k][0]), WATER_Y + .1, wx(SMV.trail[k][1])), .32)) return true;}
+  if (!S.sm.m) return false; const c = at(X, WATER_Y + 1.6, Z); return Math.abs(c[0] - cx) < Math.max(30, .65 * u) && Math.abs(c[1] - cy) < 20;
+}
 // a merchantman bound for a harbour the beast guards is lost on the way in
 const smSinks = s => smAlive() && Math.hypot(s.x - S.sm.m.x, s.y - S.sm.m.y) < 6 && Math.random() < .5;
 function smHTML(){
@@ -11685,12 +11835,11 @@ function smHTML(){
   if (!P.m) return `<h3>🌊 A shape beneath the water</h3><p class="sub">Something vast circles off your shore and will rise next month. Build triremes at a shipyard, keep hoplites ready, or pray to Poseidon.</p><button class="act" data-sm="pray" ${S.res.favour >= 50 ? '' : 'disabled'}>Pray to Poseidon (50 favour)</button>`;
   const M = P.m, K = SEAMON[M.kind], f = Math.max(0, M.hp / K.hp);
   const ready = P.gal.filter(g => g.st === 'dock' && g.hp > 60).length, out = P.gal.filter(g => g.st === 'out').length;
-  const hs = S.units.filter(u => u.kind === 'h' && !u.aboard && !u.pitHero && u.hp > 20).length, shoreOK = smShoreTile() >= 0;
-  return `<h3>🐙 ${K.n === 'Kraken' ? 'The Kraken' : 'The Ketos'}</h3><div style="height:8px;border-radius:4px;background:#e6dccb;overflow:hidden;margin:4px 0"><div style="height:100%;width:${(f * 100).toFixed(0)}%;background:${f > .5 ? '#b8322a' : '#e0902a'}"></div></div>
+  const hs = S.units.filter(u => u.kind === 'h' && !u.aboard && !u.pitHero && u.hp > 20).length, shoreOK = smShoreTile() >= 0, own = sel && sel.t === 'navy'; // its own panel leaves out what cannot be done yet
+  return `<h3>${M.kind === 'kraken' ? '🐙 The Kraken' : '🐉 The Ketos'}</h3><div style="height:8px;border-radius:4px;background:#e6dccb;overflow:hidden;margin:4px 0"><div style="height:100%;width:${(f * 100).toFixed(0)}%;background:${f > .5 ? '#b8322a' : '#e0902a'}"></div></div>
     <p class="sub">${Math.ceil(M.hp)} / ${K.hp}. It stops the fishing near it, sinks ships that come close and cuts the sea ways round it.${out ? ` ${out} trireme${out > 1 ? 's are' : ' is'} fighting it.` : ''}</p>
-    <button class="act dark" data-sm="gal" ${ready ? '' : 'disabled'}>Send triremes (${ready} ready)</button>${P.gal.length || S.blds.some(b => b.type === 'shipyard') ? '' : '<p class="why">Build a shipyard at a grown harbour to make triremes</p>'}
-    <button class="act dark" data-sm="shore" ${hs && shoreOK ? '' : 'disabled'}>Spears from the shore (${hs})</button>${shoreOK ? '' : '<p class="why">It is too far from your shore for spears</p>'}
-    <button class="act" data-sm="pray" ${S.res.favour >= 50 ? '' : 'disabled'}>Pray to Poseidon (50 favour): it leaves, but no trophy</button>`;
+    ${own && !ready ? '' : `<button class="act dark" data-sm="gal" ${ready ? '' : 'disabled'}>Send triremes (${ready} ready)</button>`}${ready ? `<p class="sub">${fleetOdds()}</p>` : out ? '' : own ? '<p class="why">No warships ready: see the steps below</p>' : '<button class="act ghost" data-nv="open">⚓ How to get warships</button>'}
+    ${own ? '' : smOther(false)}`;
 }
 // the beasts, drawn
 function smRender(now){
@@ -17483,6 +17632,7 @@ function endDrag(e){
     const p = pick(e);
     // on a touch screen there is no hover: the first tap shows where it would go, a second tap on the same spot builds
     if (p && buildMode && lastPointer !== 'mouse' && (!hover || hover[0] !== p[0] || hover[1] !== p[1])){hover = p; showHover(); if (canPut(p[0], p[1]).ok) hint(MOVING ? `${bName(MOVING)}: tap again to move it here.` : `${B[buildMode].name}: tap again to build here.`);}
+    else if (!buildMode && !aimT && !aiming && !MOVING && seaTap(e.clientX, e.clientY)) openNavy(false);
     else if (!buildMode && (CIT_PICK = pickPerson(e.clientX, e.clientY) || pickGrave(e.clientX, e.clientY))) showCitizen(CIT_PICK.id);
     else if (p || pitPick(e.clientX, e.clientY)){const hit = pitPick(e.clientX, e.clientY); if (hit) pitAct(hit); else clickTile(p[0], p[1]); if (lastPointer !== 'mouse' && navigator.vibrate) try {navigator.vibrate(8);} catch (err){}}
   }
@@ -17856,6 +18006,7 @@ $('sEdge').checked = GFX.edge; $('sEdge').onchange = e => {GFX.edge = e.target.c
 $('sVol').value = Math.round((SND.prefs.vol ?? .6) * 100); $('sVol').oninput = e => {SND.prefs.vol = e.target.value / 100; savePrefs(); audio(); applyPrefs();};
 for (const [id, k] of [['sFx', 'fx'], ['sMusic', 'music'], ['sAmb', 'amb']]){$(id).checked = SND.prefs[k]; $(id).onchange = e => {SND.prefs[k] = e.target.checked; savePrefs(); audio(); applyPrefs();};}
 $('omen').onclick = () => openEvent();
+$('seaChip').onclick = () => openNavy(true);
 $('titan').addEventListener('click', e => {
   const r = e.target.closest('button[data-k]');
   if (r){audio(); const f0 = S.res.favour; useTitan(r.dataset.k); if (S.res.favour < f0) titanOpen = false; drawTitan(true); return;}
@@ -17872,8 +18023,8 @@ $('techBtn').onclick = () => {sfx('click'); openTech();};
 // the ⋯ menu on narrow screens holds the buttons that do not fit
 // the menu lives at the top of the page, so it opens over the map and everything else
 document.body.appendChild($('moreMenu'));
-$('moreBtn').onclick = e => {e.stopPropagation(); const m = $('moreMenu'), open = m.hidden; m.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (open) m.querySelector('button').focus();};
-$('moreMenu').onclick = e => {const b = e.target.closest('button[data-m]'); if (!b) return; $('moreMenu').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); $(b.dataset.m).click();};
+$('moreBtn').onclick = e => {e.stopPropagation(); const m = $('moreMenu'), open = m.hidden; m.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (open){const f = [...m.querySelectorAll('button')].find(b => b.offsetParent); if (f) f.focus();}};
+$('moreMenu').onclick = e => {const b = e.target.closest('button[data-m]'); if (!b) return; $('moreMenu').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); if (b.dataset.m === 'over') openOver(); else $(b.dataset.m).click();};
 addEventListener('pointerdown', e => {if (!$('moreMenu').hidden && !e.target.closest('#moreMenu,#moreBtn')){$('moreMenu').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false');}});
 function closePanel(){if (!sel) return; sel = null; hover = null; showHover(); dirty.panel = dirty.borders = true; sfx('click'); if (document.activeElement) document.activeElement.blur(); renderPanelKeepFocus();}
 $('panel').addEventListener('click', e => {if (e.target.closest('.pclose')) closePanel();});
@@ -17989,9 +18140,9 @@ function setBuild(t, mv){
   if (MOVING) pill(`Moving the ${bName(MOVING).toLowerCase()}`, 'Choose where it should stand', 'Leave it', () => setBuild(null)); else if (!FOLLOW) pill('');
 }
 $('build').innerHTML = BUILD_ORDER.map(t => `<button class="bt${t === 'wonder' ? ' wide' : ''}" data-t="${t}" aria-pressed="false" title="${esc(B[t].name)}: ${esc(B[t].desc || '')}"><kbd class="hk" aria-hidden="true"></kbd><svg viewBox="0 0 30 30" aria-hidden="true">${BICON[t]}</svg><span>${esc(t === 'wonder' ? 'Wonder' : t === 'oikos' ? 'Hearth' : B[t].name)}</span><em>${esc(Object.entries(B[t].cost).map(([k, v]) => v + (k === 'coins' ? ' dr' : k === 'favour' ? ' fav' : k === 'stone' ? ' st' : ' wd')).join(' · '))}</em></button>`).join('');
-$('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
+$('build').addEventListener('click', e => {const b = e.target.closest('.bt'); if (b && b.classList.contains('locked')) openNavy(false); else if (b) setBuild(buildMode === b.dataset.t ? null : b.dataset.t);});
 function hotkeys(){const vis = [...document.querySelectorAll('#build .bt')].filter(b => !b.hidden); vis.forEach((b, i) => {const k = b.querySelector('.hk'); if (k) k.textContent = i < 10 ? String((i + 1) % 10) : '';});}
-function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !tutTypes().has(b.dataset.t) : d.not && S && d.not.includes(S.patron) ? true : b.dataset.t === 'shipyard' ? !(S && smOn() && (S.blds.some(q => q.type === 'shipyard') || (S.sm && (S.sm.m || S.sm.warn || S.sm.troph.length)) || S.regions.some(R => R.owned && R.coastal && harbourStage(R.id) >= 3))) : ['olivepress', 'potter', 'smith'].includes(b.dataset.t) ? !(S && S.blds.some(q => q.type === 'agora' || B[q.type].wk)) : b.dataset.t === 'treasury' ? !(S && (S.relics && Object.keys(S.relics).length || S.blds.some(q => q.type === 'treasury'))) : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost));});}
+function refreshBuildBar(){const bb = $('build'); if (bb) bb.style.display = pitOn() && !(sb() && !oikos()) ? 'none' : '';const ex = S && PATRONS[S.patron] && PATRONS[S.patron].exclusive, wet = S && S.regions.some(R => R.sea && R.owned); document.querySelectorAll('.bt').forEach(b => {const d = B[b.dataset.t]; b.hidden = !!(S && S.tut ? !tutTypes().has(b.dataset.t) : d.not && S && d.not.includes(S.patron) ? true : b.dataset.t === 'shipyard' ? !(S && smOn() && (S.blds.some(q => q.prog >= 1 && (isDock(q) || q.type === 'shipyard')) || (S.sm && (S.sm.m || S.sm.warn || S.sm.troph.length)))) : ['olivepress', 'potter', 'smith'].includes(b.dataset.t) ? !(S && S.blds.some(q => q.type === 'agora' || B[q.type].wk)) : b.dataset.t === 'treasury' ? !(S && (S.relics && Object.keys(S.relics).length || S.blds.some(q => q.type === 'treasury'))) : b.dataset.t === 'oikos' ? !sb() : d.only ? !S || d.only !== S.patron : d.sea ? !wet : b.dataset.t === 'wonder' && ex); b.classList.toggle('poor', !costOk(d.cost)); if (b.dataset.t === 'shipyard' && !b.hidden){const no = !yardOf() && !yardsReady().length; if (b.classList.contains('locked') !== no){b.classList.toggle('locked', no); b.setAttribute('aria-label', no ? 'Shipyard: see what it needs' : 'Shipyard');}}});}
 let lastRes = '';
 function updateTop(){
   const f = flows(), H = happySum(happiness()), pop = people().length, cp = cap();
@@ -18067,14 +18218,15 @@ function renderPanel(){
 let ovTab = 'over', pMin = (() => {try {return localStorage.getItem('mythopolis.pmin') === '1';} catch (e){return false;}})();
 function bindPanelHead(p){
   const m = p.querySelector('.pmin'); if (m) m.onclick = e => {e.stopPropagation(); pMin = !pMin; try {localStorage.setItem('mythopolis.pmin', pMin ? '1' : '0');} catch (er){} sfx('click'); renderPanel();};
-  const hd = p.querySelector('.phead'); if (hd && pMin) hd.onclick = () => {pMin = false; try {localStorage.setItem('mythopolis.pmin', '0');} catch (er){} renderPanel();};
+  const hd = p.querySelector('.phead'); if (hd && pMin && !(sel && sel.t === 'over')) hd.onclick = () => {pMin = false; try {localStorage.setItem('mythopolis.pmin', '0');} catch (er){} renderPanel();};
   p.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {ovTab = b.dataset.pt; sfx('click'); renderPanel(); p.scrollTop = 0;});
 }
 function renderPanel0(){
-  const p = $('panel'); if (sel) p.classList.remove('folded');
+  const p = $('panel'); if (sel && sel.t === 'over' && !phoneUI()) sel = null; const own = !!sel && sel.t === 'over'; if (sel) p.classList.remove('folded');
   p.classList.toggle('tuthide', !!(S && S.tut && !sel));
   if (S && S.tut && !sel) return;
-  p.classList.toggle('min', !sel && (innerWidth <= 700 || innerHeight <= 520));
+  p.classList.toggle('min', !sel && (innerWidth <= 700 || innerHeight <= 520)); p.classList.toggle('tall', own || (!!sel && sel.t === 'navy'));
+  if (sel && sel.t === 'navy'){if (!smOn()){sel = null; return renderPanel0();} setPH(p, navyHTML()); bindNavy(p); return;}
   if (sel && sel.t === 'bld' && pitOn() && S.pit && S.pit.v === 2){const b = bById(sel.id); if (b){pitLandPanel(S.regions[b.reg], p); return;}}
   if (sel && sel.t === 'bld'){
     const b = bById(sel.id);
@@ -18101,8 +18253,8 @@ function renderPanel0(){
     if (d.workers && !S.tut){
       const mw = maxW(b);
       h += `<h3>${esc(d.job)}s</h3><div class="workers"><button id="wMinus" aria-label="Remove a worker" ${ws.length ? '' : 'disabled'}>−</button><div class="dots" style="--c:${d.col || '#d9a52b'}">${Array.from({length:mw}, (_, k) => `<i class="${k < ws.length ? 'on' : ''}"></i>`).join('')}</div><button id="wPlus" aria-label="Add a worker" ${ws.length < mw ? '' : 'disabled'}>+</button></div>`;
-      const idle = S.units.filter(u => u.kind === 'v' && !u.job).length;
-      h += `<p class="sub">${idle} idle villager${idle === 1 ? '' : 's'} foraging</p>`;
+      const W = handsFree(), no = [W.kids && `${W.kids} child${W.kids > 1 ? 'ren' : ''}`, W.old && `${W.old} elder${W.old > 1 ? 's' : ''}`, W.ill && `${W.ill} ill or hurt`].filter(Boolean);
+      h += `<p class="sub">${W.fit ? `${W.fit} idle villager${W.fit === 1 ? '' : 's'} ready to work.` : b.type === 'barracks' && ws.length < mw ? 'Nobody is idle: + calls someone away from other work.' : 'Everyone fit to work has a job.'}${no.length ? ` Too young, old or unwell to work: ${no.join(', ')}.` : ''}</p>`;
     }
     if (b.type === 'barracks'){
       const hs = S.units.filter(u => u.kind === 'h');
@@ -18113,7 +18265,8 @@ function renderPanel0(){
       h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+50% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
     }
     if (b.type === 'shipyard' && b.prog >= 1){const gs = (S.sm ? S.sm.gal : []).filter(g => g.yard === b.id), ok = !b.tri && gs.length < 3 && (sb() || (S.res.wood >= 80 && S.res.coins >= 30));
-      h += `<h3>Triremes</h3><p class="sub">${gs.length ? gs.map(g => `⚓ ${g.st === 'dock' ? 'in harbour' : g.st === 'out' ? 'at sea, fighting' : 'rowing home'} (${Math.round(g.hp / 2.2)}%)`).join(' · ') : 'None yet.'}${b.tri ? ' One is on the slipway, ready next month.' : ''} Each carries two of your hoplites when it sails against a sea monster.</p><button class="act" id="tri" ${ok ? '' : 'disabled'}>Build a trireme (80 wood, 30 drachmae)</button>`;}
+      h += `<h3>Triremes</h3><p class="sub">${gs.length ? gs.map(g => `⚓ ${g.st === 'dock' ? 'in harbour' : g.st === 'out' ? 'at sea, fighting' : 'rowing home'} (${Math.round(g.hp / 2.2)}%)`).join(' · ') : 'None yet.'}${b.tri ? ' One is on the slipway, ready next month.' : ''} Each carries two of your hoplites when it sails against a sea monster. You have ${hopFree().length}.</p><button class="act" id="tri" ${ok ? '' : 'disabled'}>Build a trireme (80 wood, 30 drachmae)</button>${smAlive() ? `<button class="act dark" data-sm="gal" ${S.sm.gal.some(g => g.st === 'dock' && g.hp > 60) ? '' : 'disabled'}>Send triremes to fight ${SEAMON[S.sm.m.kind].name}</button>${S.sm.gal.some(g => g.st === 'dock' && g.hp > 60) ? `<p class="sub">${fleetOdds()}</p>` : ''}` : ''}<button class="act ghost" data-nv="open">⚓ Harbour and warships</button>`;}
+    if (isDock(b) && b.prog >= 1 && !S.tut) h += navyLine(R);
     if (b.type === 'shrine' && b.prog >= 1 && !S.tut) h += `<h3>${b.ded ? 'Rededicate (30 favour)' : 'Dedicate this shrine'}</h3><div class="pick sbpace ded">${Object.entries(DEDIC).filter(([k]) => k !== b.ded).map(([k, D]) => `<button data-ded="${k}" title="${esc(D.d)}${godRel(k, GOD_RIVAL).length ? '. ' + godRel(k, GOD_RIVAL).map(godName).join(' and ') + ' will be jealous' : ''}">${D.icon} ${esc(D.n)}</button>`).join('')}</div><p class="sub" style="font-size:12px">Gods have feelings for each other. ♥ ${GOD_LOVE.map(p => p.map(godName).join('–')).join(', ')} · ⚔ ${GOD_RIVAL.map(p => p.map(godName).join('–')).join(', ')}</p>`;
     if (b.dmg) h += `<button class="act" id="repair" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair (20 wood)</button>`;
     if (WEARS(b) && !b.dmg && !(b.fix > 0) && (b.wear || 0) >= .1 && !S.tut){const c = fixCost(b); h += `<button class="act" id="mend" ${costOk(c) ? '' : 'disabled'}>Mend the wear now (${c.wood} wood, ${c.stone} stone)</button>`;}
@@ -18121,6 +18274,7 @@ function renderPanel0(){
     if (canMove(b)){const c = moveCost(b); h += `<button class="act ghost" id="moveB" ${costOk(c) ? '' : 'disabled'} title="Its workers, upgrades and age go with it">Move it (${sb() ? 'free' : esc(costText(c))})</button>`;}
     if (b.type !== 'oikos' && !B[b.type].isle && !S.tut) h += `<button class="act ghost" id="demolish">Demolish (refund half)</button>`;
     setPH(p, h);
+    bindNavy(p);
     if ($('wPlus')) $('wPlus').onclick = () => {assign(b); renderPanel();};
     if ($('wMinus')) $('wMinus').onclick = () => {release(b); renderPanel();};
     if ($('repair')) $('repair').onclick = () => {repair(b); renderPanel();};
@@ -18181,6 +18335,7 @@ function renderPanel0(){
     if (R.sea && runOn() && S.run.r === R.id) h += `<p class="sub"><b>🐟 A run of ${esc(S.run.fish)}</b> fills these waters: fisheries, platforms and kelp farms here and next door bring 30% more.</p>`;
     if (R.sea) h += `<p class="sub">${SEA_NOTE[R.type] || ''} ${R.owned ? 'Build stilt houses, kelp farms, pearl divers, fishing platforms and sea shrines on the water.' : 'Settle it and your people will row out to live and work on the water.'}</p>`;
     if (dk) h += `<p class="sub"><b>${esc(DISTRICTS[dk].name)}:</b> ${esc(DISTRICTS[dk].desc)}.</p>`;
+    if (!S.tut) h += navyLine(R);
     if (R.owned && !R.sea && !R.isle && !pitOn() && !TART && !S.tut){
       const ck = charOf(R.id), c = charCount(R.id), next = Object.keys(c).filter(t => t !== ck && c[t] === (CHARS[t].n || 3) - 1)[0];
       if (ck) h += `<p class="landchar"><b>${CHARS[ck].icon} ${esc(R.name)}, ${CHARS[ck].t}</b><br>${CHARS[ck].n === 2 ? 'Two quarries' : `Three ${CHARS[ck].many}`} give this land its character: ${CHARS[ck].gift}. You will see ${CHARS[ck].look}.</p>`;
@@ -18215,6 +18370,7 @@ function renderPanel0(){
     setPH(p, h);
     if ($('feedPit')) $('feedPit').onclick = () => {const r = feedPit(R); if (!r.ok) note(r.msg, 'ui'); renderPanel(); refreshBuildBar();};
     if ($('growLand')) $('growLand').onclick = () => {const r = upgradeLand(R); if (!r.ok) note(r.msg, 'ui'); renderPanel(); refreshBuildBar();};
+    bindNavy(p);
     if ($('attack')) $('attack').onclick = () => {sendHoplites(R); renderPanel();};
     if ($('lull')) $('lull').onclick = () => {lull(R); renderPanel();};
     if ($('colonize')) $('colonize').onclick = () => {const r = colonize(R); if (!r.ok) note(r.msg, 'ui'); renderPanel(); refreshBuildBar();};
@@ -18247,15 +18403,16 @@ function renderPanel0(){
   const P = PATRONS[S.patron];
   // a header that folds the whole panel away, and two tabs: how things stand, and how to play
   const g = guideFor(S.patron);
-  let h = `<div class="phead"><h2>Your people</h2><button class="pmin" aria-label="${pMin ? 'Open' : 'Minimise'} the panel" title="${pMin ? 'Open' : 'Minimise'}">${pMin ? '+' : '–'}</button></div>`;
-  p.classList.toggle('folded', pMin);
-  if (pMin){setPH(p, h); bindPanelHead(p); return;}
+  let h = `<div class="phead"><h2>Your people</h2>${own ? '' : `<button class="pmin" aria-label="${pMin ? 'Open' : 'Minimise'} the panel" title="${pMin ? 'Open' : 'Minimise'}">${pMin ? '+' : '–'}</button>`}</div>`;
+  p.classList.toggle('folded', pMin && !own);
+  if (pMin && !own){setPH(p, h); bindPanelHead(p); return;}
   h += `<p class="sub">Under the eye of ${esc(P.name)}, ${P.titan || P.sea ? '' : 'god of '}${esc(P.titan || P.sea ? P.role : P.role.toLowerCase())}</p>`;
   h += `<div class="ptabs" role="tablist"><button role="tab" data-pt="over" aria-selected="${ovTab !== 'how'}">Overview</button><button role="tab" data-pt="how" aria-selected="${ovTab === 'how'}">📖 How to play</button></div>`;
   if (ovTab === 'how'){
     h += (g && !sb() ? guideHTML(g.G) : '') + (() => {const A = S.aspect && ASPECTS[S.aspect]; return `<h3>Your patron</h3><p class="pplus" style="font-size:13px">+ ${esc(A ? A.plus : P.plus)}</p><p class="pminus" style="font-size:13px">− ${esc(A ? A.minus : P.minus)}</p>`;})();
     setPH(p, h); bindPanelHead(p); return;
   }
+  const first = own && S.order && S.order.st === 'open'; if (first) h += orderHTML();
   if (S.patron === 'hades' && !sb()){
     const ws = S.units.filter(u => u.shade && u.kind === 'v').length, gs = S.units.filter(u => u.shade && u.kind === 'h').length;
     h += `<h3>The dead</h3><p style="font-size:13px">${ws} shade${ws === 1 ? '' : 's'} at work and ${gs} shade warrior${gs === 1 ? '' : 's'} on guard. ${S.blds.some(b => b.type === 'necropolis' && b.prog >= 1) ? 'Your necropolis keeps shades from fading.' : 'Without a necropolis, shades fade after a year.'}</p>
@@ -18280,7 +18437,7 @@ function renderPanel0(){
   else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
     + goal('Wonder', wonder ? wonder.prog : 0, 1, wonder ? `${Math.floor(wonder.prog * 100)}%` : 'not begun') + goal('Labours of Heracles', done, legends.length || 1, `${done} / ${legends.length}`);
   if (!isTitan()){const ng = nextGames(), L = S.olyLast; h += `<p class="sub">🏛 The next Olympic Games: summer of year ${1 + Math.floor(ng / 12)}${L ? `. Last time (year ${L.year}), ${L.res.filter(r => r[1]).length} wreath${L.res.filter(r => r[1]).length === 1 ? '' : 's'}` : ''}.${stadiumOf() ? '' : ' A stadium trains champions, and lets you host.'}</p>`;}
-  h += assemblyHTML() + orderHTML() + relicsHTML() + smHTML() + godsMoodHTML() + islesHTML();
+  h += assemblyHTML() + (first ? '' : orderHTML()) + relicsHTML() + smHTML() + godsMoodHTML() + islesHTML();
   const f = flows(), s = season(), m = S.month % 12, tips = [];
   if (!S.blds.some(b => b.type === 'woodcutter')) tips.push('Build a woodcutter. Wood builds everything and warms you in winter.');
   if (!S.blds.some(b => b.type === 'farm' || b.type === 'fishery')) tips.push(S.auto !== false ? 'Build a farm or fishery. Idle villagers will take the work.' : 'Build a farm or fishery, then add workers with the + button.');
@@ -18317,7 +18474,7 @@ function renderPanel0(){
   bindPanelHead(p);
   if ($('autoJobs')) $('autoJobs').onchange = e => {S.auto = e.target.checked; if (S.auto) autoJobs();};
   if ($('autoFix')) $('autoFix').onchange = e => {S.autoFix = e.target.checked; renderPanel();};
-  document.querySelectorAll('[data-sm]').forEach(x => x.onclick = () => {const k = x.dataset.sm; if (k === 'gal') sendGalleys(); else if (k === 'shore') sendShore(); else prayPoseidon(); renderPanel();});
+  bindNavy(p);
   document.querySelectorAll('[data-exped]').forEach(x => x.onclick = () => {expedition(x.dataset.exped); renderPanel();});
   document.querySelectorAll('[data-ipow]').forEach(x => x.onclick = () => {islePower(x.dataset.ipow); renderPanel();});
   document.querySelectorAll('[data-offer]').forEach(x => x.onclick = () => {godOffer(x.dataset.offer); renderPanel();});
@@ -18750,7 +18907,7 @@ function frameStep(now){
   animateWorld(now, dt * PSC);
   updateMonsterGroups(now);
   renderUnits(now); wadeFrame(now); goodsFrame(dt / 1000);
-  if ((topT += dt) > 250){topT = 0; updateTop(); refreshBuildBar(); hotkeys(); drawPower(); $('sbBar').hidden = !(S.sandbox && S.sandbox.phase === 'found') || menuOpen;}
+  if ((topT += dt) > 250){topT = 0; updateTop(); seaChip(); refreshBuildBar(); hotkeys(); drawPower(); $('sbBar').hidden = !(S.sandbox && S.sandbox.phase === 'found') || menuOpen;}
   if ((panelT += dt) > 700 || dirty.panel){const forced = dirty.panel; panelT = 0; dirty.panel = false; if (forced || !document.activeElement || !$('panel').contains(document.activeElement)) renderPanelKeepFocus();}
   if (!STREET){updateLabels(); updateTags(); updateMarks(now); if ((miniT += dt) > 120){miniT = 0; drawMini(now);}} else domeFrame(now);
   if (M.edge) M.edge.visible = !STREET;
