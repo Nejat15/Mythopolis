@@ -436,6 +436,9 @@ body.tutMode.tutPow #titan:not([hidden]){display:block!important;visibility:visi
 #evText{color:var(--soft);font-size:16px;margin:10px 0 16px}
 #evOpts{display:flex;flex-direction:column;gap:8px}
 #evOpts .big small{display:block;font-weight:700;font-size:13px;opacity:.75;margin-top:2px}
+button.wrow{display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;padding:6px 10px;margin:4px 0;min-height:44px;font:inherit;cursor:pointer}
+.wrow span{grid-row:1/3;font-size:18px;text-align:center}.wrow b{font-size:14px;line-height:1.2}.wrow small{font-size:12.5px;opacity:.85}
+.wrow.ask{border-color:#c99a2e}.wrow.bad{border-color:var(--bad)}.wrow.bad small{color:var(--bad);opacity:1}
 #evOpts .big:disabled{opacity:.45;cursor:not-allowed}
 .lvl{color:#c99a2e;font-size:15px;margin-left:6px;letter-spacing:2px}
 #hint .aimx{margin-left:8px;padding:5px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:800 13px inherit;cursor:pointer}
@@ -1017,7 +1020,7 @@ const NYX_POWERS = {
     act:() => {note('Hypnos lays the island to sleep. Even the Day closes her eyes', 'myth'); summonSky('nyx');}},
   thanatos:{name:'Touch of Thanatos', icon:'💀', cost:() => 80, cd:5, desc:'Death comes for your greatest foe: a sun beacon if Hemera has raised one, otherwise the strongest beast that threatens your lands.',
     can:() => thanatosTarget() ? null : 'There is no foe for Thanatos to take',
-    act:() => {const m = thanatosTarget(); m.hp = 0; strike(tileOf(m), 0x8a7aff); note(`Thanatos comes for the ${MON[m.kind].name.toLowerCase()}`, 'myth', tileOf(m));}},
+    act:() => {const m = thanatosTarget(); m.hp = 0; strike(tileOf(m), 0x8a7aff); note(`Thanatos comes for ${theFoe(m.kind)}`, 'myth', tileOf(m));}},
   eris:{name:'Apple of Eris', icon:'🍎', cost:() => 45, cd:4, target:true, aimText:'click a land with beasts in it: Eris throws her apple among them', desc:'Strife, daughter of Night, throws a golden apple into a land. Its beasts turn on the nearest other beast or sun beacon and tear at it.',
     pick:R => erisFoes(R).length ? null : 'No beasts there to quarrel',
     act:R => {
@@ -1157,6 +1160,18 @@ const MKT_BASE = {food:1, wood:1.2, stone:2, favour:3};
 const mkt = () => (S.mkt = S.mkt || {food:1, wood:1, stone:1, favour:1});
 const sellPrice = k => MKT_BASE[k] * mkt()[k] * (titanOn('bargain') ? 1.8 : .9);
 const buyPrice = k => MKT_BASE[k] * mkt()[k] * 1.12;
+const STONE_LOTS = [20, 100];
+function stoneCost(n){
+  if (S.patron === 'hermes') return Math.round(buyPrice('stone') * n); // his own market sets the price
+  let c = 0; for (let k = 0; k < n / 20; k++) c += 50 * (1 + (S.stoneUp || 0) + k * .08);
+  return Math.round(c * (tech('trade') ? .75 : 1));
+}
+function buyStone(n){
+  if (!S.blds.some(b => b.type === 'agora' && b.prog >= 1)) return;
+  const c = stoneCost(n); if (S.res.coins < c) return note(`You need ${c} drachmae`, 'ui');
+  S.res.coins -= c; S.res.stone += n; S.stoneUp = (S.stoneUp || 0) + n / 20 * .08;
+  sfx('coin'); dirty.panel = dirty.stat = true; note(`${n} stone bought for ${c} drachmae`, 'ui');
+}
 function trade(k, n, sell){
   const c = Math.round((sell ? sellPrice(k) : buyPrice(k)) * n);
   if (sell){if (S.res[k] < n) return note(`Not enough ${RES_NAME[k]} to sell`, 'ui'); S.res[k] -= n; S.res.coins += c;}
@@ -1164,6 +1179,7 @@ function trade(k, n, sell){
   sfx('coin'); dirty.panel = true;
 }
 function mktTick(){
+  if (S.stoneUp) S.stoneUp = S.stoneUp < .02 ? 0 : S.stoneUp * .8;
   if (S.patron !== 'hermes') return;
   const M = mkt();
   for (const k in M){M[k] = Math.max(.45, Math.min(2.2, M[k] * (1 + (Math.random() - .5) * .3) + (1 - M[k]) * .08));}
@@ -1272,7 +1288,7 @@ function decreeTick(){
   if (S.patron !== 'zeus' || sb() || Math.floor(S.month) % 12 !== 0) return;
   const ks = Object.keys(DECREES).filter(k => k !== S.decree).sort(() => Math.random() - .5).slice(0, 3);
   S.decreeOpts = ks;
-  if (S.event){S.decree = ks[0]; note(`A new year: the decree of ${DECREES[ks[0]].name} is proclaimed`, 'myth'); return;}
+  if (S.event){S.decree = ks[0]; note(`A new year, and a new decree is proclaimed: ${DECREES[ks[0]].name}`, 'myth'); return;}
   S.event = {id:'decree', until:S.month + 1.5}; note('A new year: Zeus will proclaim a decree. A choice awaits', 'myth'); showOmen();
 }
 // ---------- Apollo: prophecy and the arts ----------
@@ -1372,7 +1388,7 @@ function hearthTick(){
   // a land still waiting for its torch, with no one carrying it, gets a new torch-bearer
   for (const R of S.regions) if (R.owned && R.unlit && !S.units.some(u => u.torch === R.id)){const o = oikos(); if (o){const u = addUnit('v', ...hearthDoor(o)); u.torch = R.id; u.job = -1; u.st = 'torch'; note(`A new torch-bearer sets out for ${R.name}`, 'myth');}}
   // strangers see the light of the hearth and come to it
-  if (!S.event && S.month >= (S.guestAt ?? 5)){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'xenia', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
+  if (!S.event && S.month >= (S.guestAt ?? 5)){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'hearthguests', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
   if (S.flame <= 0 && !S.cold){S.cold = 1; note('The sacred flame has gone out! Rekindle it before your people lose heart', 'bad'); sfx('horn');}
   const hs = S.blds.filter(b => b.type === 'hearth' && b.prog >= 1).length;
   if (hs && asp('city')) S.hearthCold = 0;
@@ -2062,7 +2078,7 @@ function pitBeast(m, dt){
   }
   if (m.swim !== undefined){
     m.swim += dt; m.x += m.sx * dt * .35; m.y += m.sy * dt * .35; m.moving = true;
-    if (m.swim > 7){S.mons = S.mons.filter(x => x !== m); S.pit.escaped++; note(`A ${M.name.toLowerCase()} swims out to sea, beyond your reach`, undefined, tileOf(m));}
+    if (m.swim > 7){S.mons = S.mons.filter(x => x !== m); S.pit.escaped++; note(`${Cap(aFoe(m.kind))} swims out to sea, beyond your reach`, undefined, tileOf(m));}
     return;
   }
   const r = S.reg[tileOf(m)], R = r >= 0 ? S.regions[r] : null;
@@ -2649,7 +2665,7 @@ function pitAct(hit){
       const m = hit.m, M = MON[m.kind], got = M.legend ? 45 : 18;
       lashTo(wx(m.x), topAt(m.x, m.y) + .2, wx(m.y));
       S.mons = S.mons.filter(x => x !== m); S.souls += got;
-      note(`A lash of fire drags the ${M.name.toLowerCase()} down into the pit. +${got} souls`, 'myth', tileOf(m));
+      note(`A lash of fire drags ${theFoe(m.kind)} down into the pit. +${got} souls`, 'myth', tileOf(m));
     } else {
       const s2 = hit.s, got = (s2.flee || 2) * 6;
       lashTo(wx(s2.x), WATER_Y, wx(s2.y));
@@ -2820,9 +2836,9 @@ const B = {
   woodcutter:{name:'Woodcutter', cost:{wood:30}, workers:3, out:'wood', rate:13, job:'Woodcutter', col:'#5f8a36', desc:'Woodcutters bring 13 wood a month each. Needs a land with woods.'},
   quarry:{name:'Quarry', cost:{wood:40}, workers:2, out:'stone', rate:5, job:'Quarryman', col:'#8a8f96', desc:'Quarrymen cut 5 stone a month each until the deposit runs out. Build on a rock deposit.'},
   shrine:{name:'Shrine', cost:{wood:40, coins:10}, workers:2, out:'favour', rate:4, job:'Priest', col:'#f4f1ea', desc:'Priests earn 4 favour a month each and lift spirits. Doubled beside a sacred spring.'},
-  agora:{name:'Agora', cost:{wood:60, stone:20}, workers:2, out:'coins', rate:6, job:'Merchant', col:'#7d4e9e', desc:'Merchants earn 6 drachmae a month each. The market cheers everyone up.'},
+  agora:{name:'Agora', cost:{wood:80}, workers:2, out:'coins', rate:6, job:'Merchant', col:'#7d4e9e', desc:'Merchants earn 6 drachmae a month each, and the market cheers everyone up. Tap a finished agora to buy stone.'},
   barracks:{not:['hades'], name:'Barracks', cost:{wood:50, coins:20}, workers:4, job:'Hoplite', col:'#b8322a', desc:'Trains villagers into hoplites who guard your lands and hunt beasts. Each costs 1 drachma a month.'},
-  granary:{name:'Granary', cost:{wood:50}, workers:0, desc:'Keeps rats out of the food store, and steadies nerves in winter.'},
+  granary:{name:'Granary', cost:{wood:50}, workers:0, desc:'Keeps rats out of the food store, halves what raiders can carry off, and steadies nerves in winter.'},
   asclepion:{name:'Asclepion', cost:{wood:50, stone:15}, workers:1, job:'Healer', col:'#3fa98a', desc:'A healer tends the sick and wounded, and plague passes faster.'},
   theatre:{name:'Theatre', cost:{wood:80, stone:40}, workers:2, out:'fame', rate:3, job:'Actor', col:'#c4452b', desc:'Actors stage tragedies and comedies: +3 happiness, and 3 fame a month each. Takes a 2×2 block of open ground.'},
   library:{name:'Library', cost:{wood:70, stone:50, coins:30}, workers:2, out:'favour', rate:3, job:'Scholar', col:'#5d7fa3', desc:'Scholars copy scrolls: 3 favour a month each, and all of it counts double toward the Wisdom victory.'},
@@ -2852,7 +2868,7 @@ const B = {
   olivepress:{name:'Olive Press', cost:{wood:60, stone:20}, workers:2, out:'oil', rate:2, job:'Presser', col:'#6a7a2a', wk:{food:3}, desc:'Pressers turn food into olive oil (3 food for each jar), 2 jars a month each. With oil on every table, spirits rise.'},
   potter:{name:'Potter', cost:{wood:50, stone:20}, workers:2, out:'pottery', rate:2, job:'Potter', col:'#b8643a', wk:{wood:1.5, stone:1}, desc:'Potters throw fine painted pottery from wood and stone, 2 pieces a month each. Foreign traders pay well for it.'},
   smith:{name:'Bronze Smith', cost:{wood:60, stone:40}, workers:2, out:'bronze', rate:1, job:'Smith', col:'#a8642a', wk:{stone:1, cu:1 / 6}, desc:'Smiths cast bronze from stone and Cypriot copper (one copper makes 6 bronze), 1 a month each. Bronze pays for the top tier of upgrades.'},
-  treasury:{name:'Treasury', cost:{wood:60, stone:80, coins:50}, workers:0, desc:'A marble strongroom for your relics. A relic works only once it is kept here, and Pandora’s jar is safe only behind its doors. One per city.'},
+  treasury:{name:'Treasury', cost:{wood:60, stone:80, coins:50}, workers:0, desc:'A marble strongroom for your relics. A relic works only once it is kept here, and Pandora’s jar is safe only behind its doors. Raiders get away with half as many drachmae. One per city.'},
   wonder:{name:'Temple of the Twelve', cost:{wood:300, stone:250, coins:150, favour:100}, workers:0, buildTime:3, desc:'A wonder to all Olympians. Complete it and the age is yours.'}
 };
 const BUILD_ORDER = ['oikos', 'house', 'farm', 'fishery', 'woodcutter', 'quarry', 'shrine', 'agora', 'barracks', 'necropolis', 'altar', 'garden', 'statue', 'arbour', 'fount', 'hearth', 'hekataion', 'stilts', 'kelp', 'pearl', 'platform', 'seashrine', 'granary', 'asclepion', 'theatre', 'stadium', 'library', 'treasury', 'winery', 'olivepress', 'potter', 'smith', 'lighthouse', 'shipyard', 'aqueduct', 'wonder'];
@@ -3608,7 +3624,7 @@ function makeCitizen(u, o){
   return u;
 }
 // a home for each: the least crowded house, and the nearest of those
-function homeCap(b){return b.prog < 1 && !b.mv ? 0 : b.type === 'oikos' ? 6 + 4 * (b.lvl || 0) : b.type === 'house' ? 5 + 3 * (b.lvl || 0) + (tech('tiles') ? 2 : 0) + (S.patron === 'hestia' && warm(b) ? 1 : 0) + (charOf(b.reg) === 'house' ? 1 : 0) : b.type === 'stilts' ? 5 : 0;}
+function homeCap(b){return b.prog < 1 && !b.mv ? 0 : b.type === 'oikos' ? 6 + 4 * (b.lvl || 0) : b.type === 'house' ? 5 + 4 * (b.lvl || 0) + (tech('tiles') ? 3 : 0) + (S.patron === 'hestia' && warm(b) ? 1 : 0) + (charOf(b.reg) === 'house' ? 1 : 0) : b.type === 'stilts' ? 5 : 0;}
 function settleHome(u){
   if (!S || !S.blds || u.shade) return;
   const hs = S.blds.filter(b => homeCap(b) > 0); if (!hs.length) return;
@@ -3675,11 +3691,11 @@ const UP = {oikos:['Megaron', 'Palace'], house:['Villa', 'Mansion'], farm:['Esta
   woodcutter:['Lumber camp', 'Sawmill'], quarry:['Marble quarry', 'Grand quarry'], shrine:['Temple', 'Sanctuary'], agora:['Stoa', 'Emporion'],
   barracks:['Gymnasium', 'Palaestra'], granary:['Storehouse', 'Great granary'], asclepion:['Healing temple', 'Sanctuary of Asclepius'],
   theatre:['Odeon', 'Great theatre'], library:['Archive', 'Mouseion'], winery:['Wine press', 'Great winery'], lighthouse:['Beacon tower', 'Pharos']};
-const UP_GAIN = {theatre:'+1 happiness, +50% fame', library:'+50% favour', lighthouse:'fisheries +15% more', oikos:'+4 people, +1 happiness', house:'+3 people', barracks:'+2 hoplites', asclepion:'+1 healer, faster healing', granary:'+1 happiness in winter', shrine:'+1 happiness, +50% favour', agora:'+1 happiness, +50% drachmae'};
+const UP_GAIN = {theatre:'+2 happiness, +75% fame, room for 80 more people', library:'+75% favour, teaches 100 more people', lighthouse:'fisheries +15% more', oikos:'+4 people, +1 happiness', house:'+4 people', barracks:'+2 hoplites', asclepion:'+1 healer, +1 happiness, cares for 50 more people', granary:'+1 happiness in winter', shrine:'+1 happiness, +75% favour', agora:'+1 happiness, +75% drachmae, serves 60 more people'};
 const bName = b => b.lvl ? UP[b.type][b.lvl - 1] : B[b.type].name;
 function upCost(b){
   if (S.freeUp) return {};
-  const big = (b.type === 'oikos' ? 1.5 : 1) * (tech('masonry') ? .8 : 1);
+  const big = (b.type === 'oikos' ? 1.5 : 1) * (tech('masonry') ? .6 : 1);
   return (b.lvl || 0) === 0 ? {wood:Math.round(60 * big), stone:Math.round(30 * big)} : {wood:Math.round(100 * big), stone:Math.round(80 * big), coins:Math.round(40 * big), bronze:b.type === 'oikos' ? 4 : 3}; // the top tier is cast in bronze
 }
 function maxW(b){
@@ -3736,6 +3752,14 @@ function upgradeLand(R){
   return {ok:true};
 }
 function usedSlots(r){return S.blds.filter(b => b.reg === r && b.type !== 'oikos' && !B[b.type].deco).length;} // the town hall takes no space
+// beasts by their proper names: "a harpy", but "the Nemean Lion" and plain "Medusa"
+const NO_ART = new Set(['medusa', 'talos', 'cerberus', 'polyphemus', 'atlas', 'hyperion', 'koios', 'krios', 'iapetos']), COMMON = new Set(['harpy', 'satyr', 'cyclops', 'wolf', 'centaur', 'griffin', 'dragon']);
+const foeName = k => COMMON.has(k) ? MON[k].name.toLowerCase() : MON[k].name;
+const theFoe = k => (NO_ART.has(k) ? '' : 'the ') + foeName(k);
+const aFoe = k => NO_ART.has(k) ? foeName(k) : COMMON.has(k) || k === 'achaean' || k === 'bird' ? `${/^[aeiou]/i.test(foeName(k)) ? 'an' : 'a'} ${foeName(k)}` : `the ${foeName(k)}`;
+const Cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const LAIR_THE = new Set(['chimera', 'medusa', 'sphinx', 'ismenian']);
+const lairName = (k, the) => k === 'talos' ? LAIRS[k].name : LAIR_THE.has(k) ? `the ${LAIRS[k].name}` : `${the ? 'the' : 'a'} ${LAIRS[k].name.toLowerCase()}`;
 function aliveIn(r){return S.mons.filter(m => m.home === r);}
 
 // ================= rules =================
@@ -3778,6 +3802,7 @@ function canBuild(type, x, y){
   if (type === 'winery' && !S.blds.some(b => b.type === 'farm' && b.reg === r)) return {ok:false, msg:'A winery needs a farm in the same land'};
   if (type === 'fishery' && !D4.some(([dx, dy]) => inb(x + dx, y + dy) && openSea(idx(x + dx, y + dy)))) return {ok:false, msg:'A fishery must touch the sea'};
   if (type === 'woodcutter' && regTiles[r].filter(j => S.ter[j] === 1).length < 4) return {ok:false, msg:'This land has too few trees'};
+  if (type === 'woodcutter' && treesNear({x, y}) < 2) return {ok:false, msg:'Too few trees within reach here: build closer to the woods'};
   if (type === 'quarry' && !S.rock[i]) return {ok:false, msg:'Build a quarry on a rock deposit'};
   if (type !== 'quarry' && S.rock[i]) return {ok:false, msg:'Only a quarry can go on a rock deposit'};
   if (d.only && d.only !== S.patron) return {ok:false, msg:`Only ${PATRONS[d.only].name} can raise a ${d.name.toLowerCase()}`};
@@ -3887,7 +3912,7 @@ function reveal(R){
   R.explored = true; gainFame(5, true);
   dirty.tiles = dirty.stat = dirty.borders = dirty.panel = true;
   if (R.legend) note(`Your scout has found ${R.name}, lair of the ${MON[LEGENDS[R.legend].mons[0]].name}`, 'myth', R.c);
-  else if (R.lair) note(`A ${LAIRS[R.lair].name.toLowerCase()} lies in ${R.name}`, 'bad', R.c);
+  else if (R.lair) note(`${Cap(lairName(R.lair))} lies in ${R.name}`, 'bad', R.c);
 }
 function gainFame(v, silent){if (v > 0 && S.patron === 'zeus') v *= 1.3; S.fame += v; if (!silent) dirty.panel = true;}
 // who could take up work now, and who is without work but cannot: children, elders, the sick and the hurt
@@ -3904,7 +3929,7 @@ const stoneNeed = () => S.res.stone < 60 ? 3 : S.res.stone < 200 ? 1.4 : 0;
 function draftee(b){
   const f = flows(), PL = plenty(f), winter = season() === 3 || seasonAt(S.month + 3) === 3, ill = S.units.some(u => u.sick); let best = null, bs = 1e9;
   for (const u of S.units){
-    if (!fitToWork(u) || !u.job || u.hero) continue; const x = bById(u.job); if (!x || x.type === 'barracks' || x.type === b.type || B[x.type].isle) continue;
+    if (!fitToWork(u) || !u.job || u.hero) continue; const x = bById(u.job); if (!x || x.type === 'barracks' || x.type === b.type || B[x.type].isle || lastHand(x)) continue;
     const o = B[x.type].out, sc = (o === 'food' ? PL.food ? .3 : f.food < 5 ? 7 : winter && f.food < 10 ? 4 : 1.5 : o === 'wood' ? PL.wood ? .4 : f.wood < 4 ? 5 : winter && f.wood < 6 ? 3 : 1 : o === 'stone' ? stoneNeed() + .5 : x.type === 'asclepion' ? ill ? 6 : 1 : .5) - workersOf(x).length * .3 + Math.hypot(u.x - b.x, u.y - b.y) * .01;
     if (sc < bs){bs = sc; best = u;}
   }
@@ -4010,6 +4035,11 @@ function autoJobs(){
       }
     }
   }
+  // the town waits on a building with nobody in it: with food in hand, one villager is called there too
+  if ((PL.food || S.res.food > 50 + people().length * 3 && f.food > 2) && !S.units.some(u => !u.job && fitToWork(u))){
+    const q = emptyPost(), u = q && q.want !== 0 && draftee(q), x = u && bById(u.job);
+    if (x && !(B[x.type].out === 'wood' && workersOf(x).length < 2 && f.wood < 4)){u.job = null; u.st = 'idle'; u.path = null; u.dest = null; assign(q, true); wantC = null;}
+  }
   for (let guard = 0; guard < 40; guard++){
     const idle = S.units.some(u => u.kind === 'v' && u.job === null && !u.sick && canWork(u) && u.hp > UNIT.v.hp * .5);
     if (!idle) return;
@@ -4024,6 +4054,7 @@ function autoJobs(){
       if (d.out === 'wood') sc += PL.wood ? -.4 : f.wood < 2 ? 5 : winterSoon && f.wood < 6 ? 3 : 1;
       if (d.out === 'stone') sc += stoneNeed();
       if (b.type === 'asclepion') sc += S.units.some(u => u.sick) ? 4 : 0;
+      if (!have && WANTS.some(W => W.b === b.type) && lastHand(b)) sc += 5; // the town is waiting for it to open
       if (d.isle) sc += 2;
       sc -= have * .3;
       if (sc > bs){bs = sc; best = b;}
@@ -4044,6 +4075,24 @@ function repair(b){
   /* repairs */
   S.res.wood -= 20; b.dmg = 0; dirty.blds = dirty.panel = true;
 }
+const damaged = () => S.blds.filter(b => b.dmg && b.prog >= 1);
+function repairAll(){
+  let n = 0; for (const b of damaged()){if (S.res.wood < 20) break; repair(b); n++;}
+  if (n) note(`${n} building${n === 1 ? ' is' : 's are'} repaired for ${n * 20} wood`, 'ui'); else note('Repairs cost 20 wood for each building', 'ui');
+}
+function guardHTML(){
+  if (!wantsOn() || S.month < 12 || S.scen && S.scen.id === 'troy') return '';
+  const pop = people().length, H = S.units.filter(u => u.kind === 'h').length, reach = 14 + Math.min(12, pop / 10), mine = owned();
+  const lairs = S.regions.filter(R => R.explored && !R.owned && mine.some(q => Math.hypot(q.c % N - R.c % N, (q.c / N | 0) - (R.c / N | 0)) < reach) && S.mons.some(m => m.home === R.id && !m.tame && (MON[m.kind].raider || pop >= 40 && (m.kind === 'satyr' || m.kind === 'centaur'))));
+  if (!lairs.length) return '';
+  const n = Math.max(...lairs.map(R => bandSize(S.mons.find(m => m.home === R.id && !m.tame).kind, pop)));
+  return `<h3>Raids</h3><p class="sub">${lairs.length === 1 ? `A lair in ${esc(lairs[0].name)} is` : `${lairs.length} lairs are`} close enough to raid you, in bands of up to ${n}. You have ${H ? `${H} hoplite${H === 1 ? '' : 's'}` : 'no hoplites'}${H * 2 < n ? ': too few to stop them all' : ''}.</p>`;
+}
+function damageHTML(){
+  const D = pitOn() ? [] : damaged(); if (!D.length) return '';
+  const n = Math.min(D.length, Math.max(1, Math.floor(S.res.wood / 20)));
+  return `<h3>Damaged buildings</h3><p class="sub">${D.length === 1 ? `The ${esc(bName(D[0]).toLowerCase())} in ${esc(S.regions[D[0].reg].name)} works` : `${D.length} buildings work`} at half pace until repaired.</p><button class="act" id="fixAll" ${S.res.wood >= 20 ? '' : 'disabled'}>Repair ${n === D.length ? (n === 1 ? 'it' : 'them all') : n + ' of them'} (${n * 20} wood)</button>`;
+}
 function sendHoplites(R){
   const hs = S.units.filter(u => u.kind === 'h' && u.hp > 20);
   if (!hs.length) return note(S.patron === 'hades' ? 'You have no shade warriors. Build a necropolis and they will rise there' : 'You have no hoplites ready. Assign villagers to a barracks', 'ui');
@@ -4060,6 +4109,60 @@ function festival(free){
 }
 
 // ================= happiness & economy =================
+// each building serves so many people, twice as many at the second level and three times at the third;
+// what a town lacks wears its spirits down, but only once its people have asked and waited four months
+const WANTS = [
+  {k:'market', b:'agora', at:20, per:60, w:3, icon:'🏺', n:'Market stalls', lack:'too few market stalls', ask:'a market'},
+  {k:'healers', b:'asclepion', at:30, per:50, w:3, icon:'⚕', n:'Healers', lack:'too few healers', ask:'healers'},
+  {k:'water', b:'aqueduct', at:45, per:60, w:3, icon:'💧', n:'Fresh water', lack:'too little fresh water', ask:'fresh water'},
+  {k:'theatre', b:'theatre', at:60, per:80, w:4, icon:'🎭', n:'Seats at the theatre', lack:'too few theatre seats', ask:'a theatre'},
+  {k:'learning', b:'library', at:90, per:100, w:3, icon:'📜', n:'Places to learn', lack:'too few places to learn', ask:'a place of learning'},
+  {k:'games', b:'stadium', at:120, per:1e9, w:3, icon:'🏃', n:'Athletes to cheer', lack:'no athletes to cheer', ask:'games to cheer at'}
+], WANT_WAIT = 4;
+const wantsOn = () => !!S && !S.tut && !sb() && !pitOn() && !TART && !scenOn('troy'); // under siege nobody asks for a theatre
+let wantC = null;
+function wants(){
+  if (!wantsOn()) return [];
+  if (wantC && wantC.S === S && wantC.n === S.blds.length && Math.abs(S.month - wantC.m) < .04) return wantC.L;
+  const pop = people().length, at = new Set(); for (const u of S.units) if (u.job && !u.sick) at.add(u.job);
+  const got = {}; for (const b of S.blds) if (b.prog >= 1 && (!B[b.type].workers || at.has(b.id))) got[b.type] = (got[b.type] || 0) + (1 + (b.lvl || 0)) * (b.dmg ? .5 : 1);
+  const L = WANTS.map(W => {
+    const served = Math.floor((got[W.b] || 0) * W.per * (W.b === 'asclepion' && tech('medicine') || W.b === 'library' && tech('writing') ? 1.5 : 1)), short = pop < W.at ? 0 : 1 - Math.min(1, served / pop);
+    const since = S.want ? S.want[W.k] : undefined, wait = since === undefined ? WANT_WAIT : Math.max(0, WANT_WAIT - (S.month - since));
+    const empty = S.blds.find(b => b.type === W.b && b.prog >= 1 && B[b.type].workers && !at.has(b.id));
+    return {W, pop, served, short, wait, empty:empty ? empty.id : 0, cost:short > .02 && !(wait > 0) ? -Math.max(.5, Math.round(W.w * short * Math.max(.8, Math.min(1.8, pop / 60)) * 2) / 2) : 0};
+  });
+  wantC = {S, n:S.blds.length, m:S.month, L};
+  return L;
+}
+// a building the town is waiting on, with nobody in it; and the last hand in one the town leans on
+const emptyPost = () => {const w = wants().find(w => w.short > .02 && w.empty); return w ? bById(w.empty) : null;};
+const lastHand = b => wantsOn() && WANTS.some(W => W.b === b.type && people().length >= W.at) && workersOf(b).length < 2;
+// once a month: what do they ask for now?
+function wantTick(){
+  if (!wantsOn()) return;
+  wantC = null; const late = !S.want && S.month > 24 ? 8 : 0, M = S.want = S.want || {}, inT = late ? 'within a year' : 'within four months'; // a grown town from an older save gets longer to answer
+  for (const w of wants()){
+    const k = w.W.k; if (!(w.short > .02)){delete M[k]; continue;}
+    if (M[k] !== undefined) continue;
+    M[k] = Math.floor(S.month) + late; const nm = B[w.W.b].name, some = w.served > 0;
+    note(some ? `${w.W.icon} Your town has outgrown its ${nm.toLowerCase()}: enough for ${w.served} of ${w.pop} people. Build another or upgrade it ${inT}, or spirits will sink` : `${w.W.icon} ${w.pop} people live here now, and they ask for ${w.W.ask}. ${w.empty ? `Nobody works at your ${nm.toLowerCase()}: send someone` : `Build ${/^[aeiou]/i.test(nm) ? 'an' : 'a'} ${nm.toLowerCase()}`} ${inT}, or spirits will sink`, 'bad');
+    learn('wants');
+  }
+  wantC = null;
+}
+function wantsHTML(){
+  const L = wants(); if (!L.length) return '';
+  const on = L.filter(w => w.pop >= w.W.at), next = L.find(w => w.pop < w.W.at);
+  if (!on.length && !next) return '';
+  const ok = on.filter(w => !(w.short > .02)), no = on.filter(w => w.short > .02);
+  return '<h3>What your town wants</h3>' + no.map(w => {
+    const mo = Math.ceil(w.wait), t = `${w.empty ? `nobody works at your ${B[w.W.b].name.toLowerCase()}` : w.served ? `for ${w.served} of ${w.pop} people` : `none for ${w.pop} people`} · ${w.cost ? `spirits ${String(w.cost).replace('-', '−')}` : `${mo} month${mo === 1 ? '' : 's'} left`}`;
+    return `<button class="wrow ${w.cost ? 'bad' : 'ask'}" data-want="${w.W.b}" data-at="${w.empty || ''}"><span aria-hidden="true">${w.W.icon}</span><b>${esc(w.W.n)}</b><small>${esc(t)}</small></button>`;}).join('')
+    + (no.length ? '<p class="sub">Tap one to see to it. Upgrading what you have serves more people too.</p>' : '')
+    + (ok.length ? `<p class="sub">✓ Enough for all: ${esc(ok.map(w => w.W.n.toLowerCase()).join(', '))}.</p>` : '')
+    + (next ? `<p class="sub">At ${next.W.at} people they will${on.length ? ' also' : ''} ask for ${esc(next.W.ask)}.</p>` : '');
+}
 function happiness(){
   const pop = people().length, n = owned().length;
   const h = {base:2};
@@ -4068,10 +4171,10 @@ function happiness(){
   if (shrines) h.shrines = Math.min(5, shrines);
   const agoras = sum('agora', l => 2 + l);
   if (agoras) h.agora = Math.min(6, agoras);
-  if (has('asclepion')) h.healer = 1;
+  {const n = sum('asclepion', l => 1 + l); if (n) h.healer = Math.min(3, n);}
   if (has('granary') && season() === 3) h.granary = Math.min(3, sum('granary', l => 1 + l));
-  const theatres = sum('theatre', l => 3 + l);
-  if (theatres) h.theatre = Math.min(8, theatres);
+  const theatres = sum('theatre', l => 3 + 2 * l);
+  if (theatres) h.theatre = Math.min(10, theatres);
   if (relicOn('lyre')) h['lyre of Orpheus'] = 1;
   {const hw = homelessWeds(); if (hw) h['newlyweds without a home'] = -Math.min(2, hw * .5);}
   if (S.oilOK) h['olive oil on the table'] = 1;
@@ -4080,8 +4183,8 @@ function happiness(){
   const aq = sum('aqueduct', () => 1);
   if (aq) h.water = Math.min(3, aq);
   if (districtCount('homes')) h.quarter = 1;
-  const orders = (tech('ionic') ? 1 : 0) + (tech('corinth') ? 1 : 0); if (orders) h.columns = orders;
-  if (tech('mosaic')) h.mosaics = 1;
+  const orders = (tech('ionic') ? 2 : 0) + (tech('corinth') ? 3 : 0); if (orders) h.columns = orders;
+  if (tech('mosaic')) h.mosaics = 2;
   if (heroOn('orpheus')) h.orpheus = 2;
   if (heroOn('theseus')) h.theseus = 1;
   if (heroOn('cecrops')) h.Cecrops = 1;
@@ -4092,6 +4195,7 @@ function happiness(){
   if (isleOn('ogygia')) h.Ogygia = .5;
   if (pop > 8) h.crowding = -Math.round((pop - 8) * .15 * 10) / 10;
   if (n > 5) h.lands = -Math.round((n - 5) * .3 * 10) / 10;
+  for (const w of wants()) if (w.cost) h[w.W.lack] = w.cost;
   if (S.starve) h.hunger = -3;
   if (S.freeze) h.cold = -2;
   if (S.res.coins <= 0 && S.units.some(u => u.kind === 'h')) h.unpaid = -3;
@@ -4109,6 +4213,8 @@ function happiness(){
   if (powerOn('apollo')) h.blessed = 2;
   return h;
 }
+// low spirits slow all work, high spirits speed it: 2% for each point, up to 30%
+const joy = h => h < 0 ? Math.max(.5, 1 + h * .1) : wantsOn() || scenOn('troy') ? 1 + Math.min(.3, h * .02) : 1;
 const happySum = h => Object.values(h).reduce((a, b) => a + b, 0);
 // a tended lighthouse: 0 when none, otherwise 1 + its level
 function lighthouseLevel(){
@@ -4146,7 +4252,7 @@ function rateFor(b, u){
   if (lawOn('dues')){if (b.type === 'agora') m *= 1.2; if (b.type === 'fishery') m *= .9;} if (lawOn('rites')){if (d.out === 'favour') m *= 1.15; if (b.type === 'agora') m *= .9;} if (lawOn('guilds')){if (d.wk) m *= 1.25; if (b.type === 'agora') m *= .9;} if (lawOn('feasts') && b.type === 'farm') m *= .95;
   if (d.out === 'food' && relicOn('horn')) m *= 1.1; if (d.out === 'favour' && relicOn('bolt')) m *= 1.15; // the island's own strengths and weaknesses
   if (u && u.shade) m *= .7; // the dead work slower than the living
-  if (b.lvl) m *= 1 + b.lvl * .5;
+  if (b.lvl) m *= 1 + b.lvl * .75;
   if (FISHY.has(b.type) && nearRun(b)) m *= 1.3;
   if (d.sea){
     if (R && SEA_BONUS[b.type] === R.type) m *= 1.4;
@@ -4205,8 +4311,9 @@ function rateFor(b, u){
   if (b.type === 'agora' && heroOn('theseus')) m *= 1.15;
   m *= techMult(b.type);
   if (b.type === 'farm' && S.weather === 'rain') m *= 1.1;
+  if (b.type === 'farm' && tech('astronomy')) m *= 1.1;
   const h = S.lastHappy;
-  if (h < 0) m *= Math.max(.5, 1 + h * .1);
+  m *= joy(h);
   if (u && (u.sick || u.st !== 'work')) return 0;
   if (u){if (u.tr === 'hard') m *= 1.15; else if (u.tr === 'idle') m *= .85; if (isElder(u)) m *= .75;}
   m *= 1 - .2 * Math.min(1, b.wear || 0);
@@ -4225,28 +4332,28 @@ function flows(){
     else if (u.st === 'idle') f.food += forage(s);
   }
   for (const u of S.units){const b = u.kind === 'v' && !u.sick && u.job ? bById(u.job) : null, W = b && B[b.type].wk; if (W && !b.short){const r = rateFor(b, u); for (const k of ['food', 'wood', 'stone']) if (W[k]) f[k] -= W[k] * r;}}
-  f.food -= mouths(pop) * (s === 3 ? 3.4 : 3) * (lawOn('dole') ? 1.1 : 1);
+  f.food -= mouths(pop) * (s === 3 ? 3.4 : 3) * (decree('xenia') ? 1.1 : 1) * (lawOn('dole') ? 1.1 : 1) + (decree('games') ? 4 : 0);
   f.wood -= pop.length * (s === 3 ? 1.1 : .4);
-  f.coins += pop.length * .4 - S.blds.length * .3 - hopliteUpkeep();
+  f.coins += pop.length * .4 - S.blds.length * (decree('roads') ? .4 : .3) - hopliteUpkeep();
   return f;
 }
 function hopliteUpkeep(){return decree('levy') ? 0 : S.units.filter(u => u.kind === 'h' && !u.shade && !u.hero && !u.hh).length * (S.patron === 'ares' ? .5 : 1);}
 // ---------- the wisdom of the ages: research bought with favour and coin; each one also changes how things look ----------
 const TECH = [
-  {id:'plough', tier:1, icon:'🌾', name:'Iron Ploughshares', cost:{favour:40, coins:40}, desc:'Farms +20%.', look:'Golden wheat, and an ox and plough at every farm.', mult:{farm:1.2}},
-  {id:'axe', tier:1, icon:'🪓', name:'Iron Axes', cost:{favour:40, coins:30}, desc:'Woodcutters +20%.', look:'A saw pit and stacks of sawn planks in the timber yards.', mult:{woodcutter:1.2}},
-  {id:'nets', tier:1, icon:'⛵', name:'Penteconters', cost:{favour:40, coins:40}, desc:'Fisheries +25%.', look:'Fishing boats grow into long ships with painted sails.', mult:{fishery:1.25}},
-  {id:'pottery', tier:1, icon:'🏺', name:'Black-figure Pottery', cost:{favour:30, coins:50}, desc:'Agoras and wineries +20%.', look:'Amphorae all over the island are painted black and orange.', mult:{agora:1.2, winery:1.2}},
-  {id:'ionic', tier:2, icon:'🏛', name:'Ionic Order', req:['pottery'], cost:{favour:80, coins:60}, desc:'+1 happiness. Shrines +15%.', look:'Columns gain scrolled capitals.', mult:{shrine:1.15}},
-  {id:'masonry', tier:2, icon:'🧱', name:'Ashlar Masonry', req:['axe'], cost:{favour:70, coins:60}, desc:'Quarries +25%. Upgrades cost 20% less.', look:'Stonework is cut clean and pale.', mult:{quarry:1.25}},
-  {id:'tiles', tier:2, icon:'🏠', name:'Fired Roof Tiles', req:['pottery'], cost:{favour:60, coins:80}, desc:'Each house shelters 2 more people.', look:'Gilded ornaments crown every roof.'},
-  {id:'bronze', tier:2, icon:'🛡', name:'Bronze Panoply', req:['axe'], cost:{favour:80, coins:80}, desc:'Hoplites strike 25% harder.', look:'Hoplites wear tall plumed helmets; statues are cast in bronze.'},
-  {id:'mosaic', tier:2, icon:'🎨', name:'Mosaics', req:['pottery'], cost:{favour:60, coins:60}, desc:'+1 happiness. Theatres +20%.', look:'Squares and the agora are laid with coloured mosaics.', mult:{theatre:1.2}},
-  {id:'writing', tier:2, icon:'📜', name:'The Alphabet', req:['plough'], cost:{favour:70, coins:40}, desc:'Libraries +30%.', look:'Scroll racks and a reading porch at the library.', mult:{library:1.3}},
-  {id:'corinth', tier:3, icon:'🌿', name:'Corinthian Order', req:['ionic', 'masonry'], cost:{favour:160, coins:120}, desc:'+1 more happiness and +2 fame a month.', look:'Columns flower into gilded acanthus capitals.'},
-  {id:'medicine', tier:3, icon:'⚕', name:'Hippocratic Medicine', req:['writing'], cost:{favour:120, coins:80}, desc:'Plague is half as likely; the sick recover twice as fast.', look:'A serpent coils around the staff at every Asclepion.'},
-  {id:'astronomy', tier:3, icon:'✨', name:'Astronomy', req:['writing'], cost:{favour:140, coins:60}, desc:'Droughts and storms are half as likely.', look:'A golden armillary sphere stands at the oikos.'},
-  {id:'trade', tier:3, icon:'⚓', name:'Merchant Fleet', req:['nets', 'pottery'], cost:{favour:120, coins:120}, desc:'Merchant ships call twice as often and pay 50% more.', look:'Big merchantmen with purple sails crowd your harbours.'}
+  {id:'plough', tier:1, icon:'🌾', name:'Iron Ploughshares', cost:{favour:40, coins:40}, desc:'Farms +35%.', look:'Golden wheat, and an ox and plough at every farm.', mult:{farm:1.35}},
+  {id:'axe', tier:1, icon:'🪓', name:'Iron Axes', cost:{favour:40, coins:30}, desc:'Woodcutters +35%.', look:'A saw pit and stacks of sawn planks in the timber yards.', mult:{woodcutter:1.35}},
+  {id:'nets', tier:1, icon:'⛵', name:'Penteconters', cost:{favour:40, coins:40}, desc:'Fisheries +40%.', look:'Fishing boats grow into long ships with painted sails.', mult:{fishery:1.4}},
+  {id:'pottery', tier:1, icon:'🏺', name:'Black-figure Pottery', cost:{favour:30, coins:50}, desc:'Agoras and wineries +40%.', look:'Amphorae all over the island are painted black and orange.', mult:{agora:1.4, winery:1.4}},
+  {id:'ionic', tier:2, icon:'🏛', name:'Ionic Order', req:['pottery'], cost:{favour:80, coins:60}, desc:'+2 happiness. Shrines +25%.', look:'Columns gain scrolled capitals.', mult:{shrine:1.25}},
+  {id:'masonry', tier:2, icon:'🧱', name:'Ashlar Masonry', req:['axe'], cost:{favour:70, coins:60}, desc:'Quarries +25%. Upgrades cost 40% less.', look:'Stonework is cut clean and pale.', mult:{quarry:1.25}},
+  {id:'tiles', tier:2, icon:'🏠', name:'Fired Roof Tiles', req:['pottery'], cost:{favour:60, coins:80}, desc:'Each house shelters 3 more people.', look:'Gilded ornaments crown every roof.'},
+  {id:'bronze', tier:2, icon:'🛡', name:'Bronze Panoply', req:['axe'], cost:{favour:80, coins:80}, desc:'Hoplites strike 50% harder and take 30% less harm.', look:'Hoplites wear tall plumed helmets; statues are cast in bronze.'},
+  {id:'mosaic', tier:2, icon:'🎨', name:'Mosaics', req:['pottery'], cost:{favour:60, coins:60}, desc:'+2 happiness. Theatres +40%.', look:'Squares and the agora are laid with coloured mosaics.', mult:{theatre:1.4}},
+  {id:'writing', tier:2, icon:'📜', name:'The Alphabet', req:['plough'], cost:{favour:70, coins:40}, desc:'Libraries +50%, and each one teaches half as many people again.', look:'Scroll racks and a reading porch at the library.', mult:{library:1.5}},
+  {id:'corinth', tier:3, icon:'🌿', name:'Corinthian Order', req:['ionic', 'masonry'], cost:{favour:160, coins:120}, desc:'+3 happiness and +5 fame a month.', look:'Columns flower into gilded acanthus capitals.'},
+  {id:'medicine', tier:3, icon:'⚕', name:'Hippocratic Medicine', req:['writing'], cost:{favour:120, coins:80}, desc:'Plague is a quarter as likely, the sick recover twice as fast, and each Asclepion cares for half as many people again.', look:'A serpent coils around the staff at every Asclepion.'},
+  {id:'astronomy', tier:3, icon:'✨', name:'Astronomy', req:['writing'], cost:{favour:140, coins:60}, desc:'Droughts and storms are a quarter as likely, and farms bring 10% more: your people sow by the stars.', look:'A golden armillary sphere stands at the oikos.'},
+  {id:'trade', tier:3, icon:'⚓', name:'Merchant Fleet', req:['nets', 'pottery'], cost:{favour:120, coins:120}, desc:'Merchant ships call twice as often and pay twice as much, and agoras buy stone a quarter cheaper.', look:'Big merchantmen with purple sails crowd your harbours.'}
 ];
 const tech = id => !!(S && S.tech && S.tech[id]);
 const techCount = () => S && S.tech ? Object.keys(S.tech).length : 0;
@@ -4373,7 +4480,7 @@ function heroMult(){
   if (decree('levy')) m *= 1.2;
   if (heroOn('achilles')) m *= 1.2;
   if (heroOn('hector')) m *= 1.25;
-  if (tech('bronze')) m *= 1.25;
+  if (tech('bronze')) m *= 1.5;
   if (S.patron === 'artemis' && isNight()) m *= 1.3;
   return m;
 }
@@ -4620,9 +4727,9 @@ function update(dtMs){
   const H = happySum(happiness());
   S.lastHappy = H;
   // newcomers
-  if (H >= -2 && pop.length < cap() && !S.starve){
-    S.spawnT += f * (scenOn('troy') && S.month >= 6 && S.month < 120 ? .25 : 1); // Troy besieged: few newcomers slip past the black ships, and few dare to come until the ten years are out
-    if (S.spawnT >= Math.max(.35, 1.2 - H * .12) * (S.patron === 'hades' ? 1.35 : 1) * (S.patron === 'aphrodite' ? 1 / (1 + beauty() / 15) : 1) * (sb() ? .35 : 1) * (decree('xenia') ? .5 : 1)){
+  if (H >= (S.patron === 'aphrodite' ? 1 : -2) && pop.length < cap() && !S.starve){
+    S.spawnT += f * (scenOn('troy') && S.month >= 6 && S.month < 120 ? TROY.come : 1); // Troy besieged: few newcomers slip past the black ships, and few dare to come until the ten years are out
+    if (S.spawnT >= Math.max(.35, 1.2 - H * .12) * (S.patron === 'hades' ? 1.35 : 1) * (S.patron === 'aphrodite' ? 1 / (1 + beauty() / 15 * clamp01((H - 1) / 4)) : 1) * (sb() ? .35 : 1) * (decree('xenia') ? .5 : 1)){
       S.spawnT = 0;
       const o = oikos();
       if (o){const u = addUnit('v', o.x + (Math.random() - .5) * .6, o.y + .4); u.sty = []; story(u, 'arrived as a newcomer'); note(`${u.nm} arrives and joins your people`, undefined, tileOf(u)); sfx('villager'); autoJobs();}
@@ -4647,7 +4754,7 @@ function update(dtMs){
 }
 function killUnit(u, cause){
   S.units = S.units.filter(x => x !== u);
-  if (u.nm && !u.shade && !u.hero){if (cause && cause !== 'age') story(u, cause === 'sick' ? 'died of a fever' : cause === 'scylla' ? 'was taken by Scylla' : cause === 'stone' ? 'was turned to stone by Medusa' : MON[cause] ? `was killed by ${/^[aeiou]/i.test(MON[cause].name) ? 'an' : 'a'} ${MON[cause].name.toLowerCase()}` : 'died'); remember(u); if (!(S.patron === 'hades' && S.rite !== 'bury' && !sb() && u.kind !== 'h') && !pitOn() && cause !== 'stone') funeral(u);} // the stone stays where they stood: there is no body to carry
+  if (u.nm && !u.shade && !u.hero){if (cause && cause !== 'age') story(u, cause === 'sick' ? 'died of a fever' : cause === 'scylla' ? 'was taken by Scylla' : cause === 'stone' ? 'was turned to stone by Medusa' : MON[cause] ? `was killed by ${aFoe(cause)}` : 'died'); remember(u); if (!(S.patron === 'hades' && S.rite !== 'bury' && !sb() && u.kind !== 'h') && !pitOn() && cause !== 'stone') funeral(u);} // the stone stays where they stood: there is no body to carry
   if (u.hero){note(`${HEROES[u.hero].name} has fallen. The island mourns a hero`, 'bad'); S.hero = null; S.heroNext = Math.floor(S.month) + 12; dirty.panel = true; return;}
   S.deaths = S.deaths || {};
   S.deaths[cause || 'other'] = (S.deaths[cause || 'other'] || 0) + 1;
@@ -4680,7 +4787,7 @@ function monthly(){
     return;
   }
   if (S.festival > 0){S.festival--; if (!S.festival) dirty.stat = true;}
-  if (tech('corinth')) gainFame(2);
+  if (tech('corinth')) gainFame(5);
   {const cities = S.regions.filter(R => R.owned && R.tier === 2).length; if (cities) gainFame(2 * cities, true);}
   if (!sb()) heroTick();
   nyxTick(); pitTick(); seaTick(); decreeTick();
@@ -4700,7 +4807,7 @@ function monthly(){
     if (Math.random() < .5){const lost = Math.round(S.res.coins * .15); S.res.coins -= lost; note(`Thieves! ${lost} drachmae vanish from the treasury. Hermes laughs`, 'bad');}
     else {const g = 20 + Math.random() * 50 | 0; S.res.coins += g; note(`Hermes’ thieves bring home a little plunder: +${g} drachmae`, 'myth');}
   }
-  seaReveal(); runTick(); necroTick(); lifeTick(); wearTick(); districtTick(); hearthTick(); aspectTick(); moonTick(); mktTick(); wildTick(); loveTick(); revelTick(); monTick();
+  seaReveal(); runTick(); necroTick(); lifeTick(); wantTick(); wearTick(); districtTick(); hearthTick(); aspectTick(); moonTick(); mktTick(); wildTick(); loveTick(); revelTick(); monTick();
   if (S.patron === 'apollo' && !S.nextEv && !sb()) foretell();
   if (S.mods.drought > 0) S.mods.drought--;
   if (S.mods.ash > 0) S.mods.ash--;
@@ -4713,9 +4820,9 @@ function monthly(){
   dirty.tiles = dirty.stat = true;
   const content = S.res.favour >= 50;
   if ((y >= 2 || S.month > 10) && !(S.ward > 0) && !sb()){
-    if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .5 : 1) * (S.patron === 'apollo' && !asp('troy') ? 2 : 1)){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
-    if (s === 2 && Math.random() < .18 * (mapT().storm || 1) * (tech('astronomy') ? .5 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
-    if (s <= 1 && (S.patron !== 'apollo' || asp('troy')) && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .5 : 1)){
+    if (m === 3 && Math.random() < .3 * (tech('astronomy') ? .25 : 1) * (S.patron === 'apollo' && !asp('troy') ? 2 : 1)){S.mods.drought = 3; note('Drought! Helios scorches the fields this summer', 'bad');}
+    if (s === 2 && Math.random() < .18 * (mapT().storm || 1) * (tech('astronomy') ? .25 : 1) && S.patron !== 'poseidon' && S.blds.some(b => b.type === 'fishery')){S.mods.storm = 1; note('A storm rages at sea. The fishing boats stay ashore', 'bad');}
+    if (s <= 1 && (S.patron !== 'apollo' || asp('troy')) && Math.random() < (content ? .015 : .035) * (tech('medicine') ? .25 : 1)){
       const vs = S.units.filter(u => u.kind !== 's');
       vs.forEach(u => {if (Math.random() < (u.tr === 'frail' ? .4 : .2) * (isleOn('aiaia') ? .6 : 1)) u.sick = 1;});
       note('Plague! Apollo’s arrows fall upon your people', 'bad');
@@ -4731,27 +4838,45 @@ function monthly(){
     if (!has('granary') && !decree('granary') && S.res.food > 200 && Math.random() < .04){S.res.food *= .9; note('Rats in the stores! A tenth of the food is lost. A granary keeps them out', 'bad');}
   }
   // raids from nests near your lands, from the second year on
-  if (S.month >= 14 && !sb() && Math.random() < .15 * (lawOn('watch') ? .5 : 1)) raid();
+  if (S.month >= 14 && !sb() && Math.random() < (.14 + Math.min(.14, people().length / 800)) * (lawOn('watch') ? .5 : 1)) raid();
   p3Monthly(); p4Monthly(); signMonthly(); islesMonthly(); smMonthly(); plagueMonthly(); tradeMonthly(); relicMonthly(); skyMonthly(); oilMonthly(); sphinxMonthly(); assemblyMonthly(); scenMonthly();
   autoJobs();
   checkWins();
   dirty.panel = true;
 }
+// ---------- raids: a bigger town tempts bigger bands from farther off, and they come for more than a fright ----------
+const RAID_AT = {food:15, coins:30, smash:45, kill:60}; // how many people a town has before raiders want each thing
+const BAND = {harpy:15, bird:18, wolf:12, satyr:15, centaur:24, griffin:30}; // one more beast in the band for every so many people
+const RAIDERS = {harpy:'Harpies', bird:'Stymphalian Birds', wolf:'Wolves', satyr:'Satyrs', centaur:'Centaurs', griffin:'Griffins', chimera:'The Chimera'};
+const bandSize = (k, pop) => BAND[k] ? Math.min(k === 'centaur' || k === 'griffin' ? 6 : 10, 1 + Math.floor(pop / BAND[k])) : 1;
+const canRaid = (m, pop) => !m.tame && m.st === 'guard' && (MON[m.kind].raider ? !MON[m.kind].winterOnly || season() === 3 : pop >= 40 && (m.kind === 'satyr' || m.kind === 'centaur'));
+// bands go where there is something to take: the nearest of your lands with buildings in it, not an empty one
+function raidTargets(c, fly, some){
+  const mine = owned().filter(R => fly || !R.sea), n = {}; for (const b of S.blds) if (b.prog >= 1 && !B[b.type].deco) n[b.reg] = (n[b.reg] || 0) + 1;
+  const o = oikos(), far = R => Math.hypot(R.c % N - c % N, (R.c / N | 0) - (c / N | 0)), full = mine.filter(R => (n[R.id] || 0) >= 2 || o && R.id === o.reg);
+  return (full.length ? full : mine).sort((a, b) => far(a) - far(b)).slice(0, some || 1);
+}
+const toughness = pop => 1 + Math.min(1.2, Math.max(0, pop - 30) / 75);
 function raid(){
   if (titanOn('dread') || titanOn('hypnos') || pitOn()) return;
-  const mine = owned();
-  const raiders = S.mons.filter(m => !m.tame && MON[m.kind].raider && m.st === 'guard' && (!MON[m.kind].winterOnly || season() === 3));
-  if (!raiders.length) return;
+  const mine = owned(), pop = people().length, reach = 14 + Math.min(12, pop / 10);
+  const raiders = S.mons.filter(m => canRaid(m, pop));
+  if (!raiders.length || S.raidR) return;
   const byHome = {};
   raiders.forEach(m => (byHome[m.home] = byHome[m.home] || []).push(m));
-  const homes = Object.keys(byHome).map(Number).filter(h => mine.some(R => Math.hypot(R.c % N - S.regions[h].c % N, (R.c / N | 0) - (S.regions[h].c / N | 0)) < 14));
+  const homes = Object.keys(byHome).map(Number).filter(h => mine.some(R => Math.hypot(R.c % N - S.regions[h].c % N, (R.c / N | 0) - (S.regions[h].c / N | 0)) < reach));
   if (!homes.length) return;
   if (relicOn('bow') && Math.random() < .6){if (!S.bowNote || S.month - S.bowNote > 12){S.bowNote = S.month; note('Beasts gathered to raid your lands, but turned back: they fear the Bow of Heracles', 'myth');} return;}
-  const h = homes[Math.random() * homes.length | 0], H = S.regions[h];
-  const target = mine.sort((a, b) => Math.hypot(a.c % N - H.c % N, (a.c / N | 0) - (H.c / N | 0)) - Math.hypot(b.c % N - H.c % N, (b.c / N | 0) - (H.c / N | 0)))[0];
-  byHome[h].slice(0, Math.min(2, year() - 1)).forEach(m => {m.st = 'raid'; m.raid = target.id; m.t = 0;});
-  const k = byHome[h][0].kind;
-  note(k === 'wolf' ? `Hungry wolves prowl into ${target.name}!` : k === 'chimera' ? `The Chimera stalks into ${target.name}, breathing fire!` : `${k === 'bird' ? 'Stymphalian Birds' : k === 'griffin' ? 'Griffins' : 'Harpies'} swoop down on ${target.name}!`, 'bad', target.c);
+  const h = homes[Math.random() * homes.length | 0], H = S.regions[h], k = byHome[h][0].kind;
+  const n = bandSize(k, pop), aims = raidTargets(H.c, MON[k].fly, n > 3 && pop >= 110 ? 3 : n > 3 && pop >= 70 ? 2 : 1), target = aims[0]; if (!target) return; // a big band splits, and strikes several lands at once
+  const band = byHome[h].filter(m => m.kind === k).slice(0, n);
+  while (band.length < n && BAND[k]){spawnMonster(k, H, band.length); const m = S.mons[S.mons.length - 1]; m.band = 1; band.push(m);} // others of their kind join in, and leave when it is over
+  const after = k === 'griffin' ? pop >= RAID_AT.food ? ['coins'] : [] : k === 'chimera' ? [] : Object.keys(RAID_AT).filter(a => pop >= RAID_AT[a] && !(k === 'wolf' && a === 'coins'));
+  band.forEach((m, j) => {const l = after.length ? Math.floor(j / after.length) : 0; m.st = 'raid'; m.raid = aims[(j + l) % aims.length].id; m.t = -Math.floor(j / 3) * .8; m.inRaid = 1; m.again = 0; m.tough = toughness(pop); m.aim = after.length ? after[j % after.length] : undefined; m.goal = m.held = 0; m.loot = null;});
+  S.raidR = {k, n:band.length, reg:target.id, food:0, coins:0, dmg:0, dead:0, slain:0};
+  const forWhat = {food:'your food', coins:'your drachmae', smash:'your buildings', kill:'your people'}, W = [...new Set(band.map(m => m.aim).filter(Boolean))].map(a => forWhat[a]);
+  note((k === 'chimera' ? `The Chimera stalks into ${target.name}, breathing fire!` : `${band.length === 1 ? Cap(aFoe(k)) + (MON[k].fly ? ' swoops down on' : ' prowls into') : `${band.length} ${RAIDERS[k]}` + (MON[k].fly ? ' swoop down on' : ' come raiding into')} ${aims.map(R => R.name).join(aims.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1')}!`) + (W.length ? ` They are after ${W.length > 1 ? W.slice(0, -1).join(', ') + ' and ' + W[W.length - 1] : W[0]}` : ''), 'bad', target.c);
+  sfx('raid'); if (after.length) learn('raiders');
   const S0 = S;
   if (S.patron === 'zeus') setTimeout(() => {
     if (S !== S0) return; // a different game was loaded meanwhile
@@ -4861,7 +4986,7 @@ function updateUnits(dt){
             const phalanx = 1 + .1 * Math.min(3, mates);
             const heroStr = u.hero ? HEROES[u.hero].str * (u.hero === 'heracles' && MON[foe.kind].legend ? 3 : 1) : 1;
             const hit = UNIT.h.dmg * (u.tr === 'brave' ? 1.2 : 1) * (dedIn(S.reg[tileOf(u)], 'ares') ? 1.1 : 1) * (godOn('ares') ? 1.25 : 1) * ares * phalanx * heroStr * dt * (u.hh ? 4 : 1) * (u.shade ? .7 : 1) * (titanOn('dread') ? 1.5 : 1) * (foe.esc && titanOn('chains') ? 2 : 1) * [1, 1.3, 1.7][rankOf(u)];
-            foe.hp -= hit * armyMood() * (lawOn('pay') ? 1.2 : 1);
+            foe.hp -= hit / (foe.inRaid && foe.tough || 1) * armyMood() * (lawOn('pay') ? 1.2 : 1);
             u.fight = true; u.foeBig = big; u.face = Math.atan2(foe.x - u.x, foe.y - u.y);
             u.thrust = (u.thrust || 0) + dt;
             if (known(tileOf(u))){sfx('clang'); if (Math.random() < dt * 4 && sparkP.length < 200) sparkP.push({x:wx(foe.x) + (u.x - foe.x) * .4, y:topAt(foe.x, foe.y) + .35, z:wx(foe.y) + (u.y - foe.y) * .4, t:0, k:'spark', vx:(Math.random() - .5) * .5, vz:(Math.random() - .5) * .5, seed:Math.random() * 9});}
@@ -4870,6 +4995,12 @@ function updateUnits(dt){
         continue;
       }
       u.fight = false;
+      if (S.raidR || scenOn('troy') && S.mons.some(m => m.kind === 'achaean' && m.st === 'raid')){
+        const near = nearest(u, S.mons.filter(m => (m.inRaid || m.kind === 'achaean') && m.st === 'raid' && S.regions[m.raid]).map(m => ({x:S.regions[m.raid].c % N, y:S.regions[m.raid].c / N | 0})));
+        if (near && Math.hypot(near.x - u.x, near.y - u.y) > 1.6){if (u.st !== 'muster' || !u.dest){goTo(u, near.x, near.y, true); u.st = 'muster';} step(u, sp, dt); continue;}
+        if (u.st === 'muster'){u.st = 'idle'; u.dest = null; u.path = null;}
+        if (near) continue;
+      } else if (u.st === 'muster'){u.st = 'idle'; u.dest = null; u.path = null;}
       if (u.st === 'fight') u.st = 'idle';
       u.hp = Math.min(maxHp(u), u.hp + dt * 1.2 * (u.hh ? 5 : 1)); // wounds close between battles
       if (bar){
@@ -5133,7 +5264,49 @@ function autoScoutTarget(u){
   return best;
 }
 function nearest(u, list){let best = null, bd = 1e9; for (const m of list){const d = Math.hypot(m.x - u.x, m.y - u.y); if (d < bd){bd = d; best = m;}} return best;}
+// a raider goes for what it came to take; an armed man in its way comes first. True while it is busy with that
+const LOOT = {food:['granary', 'farm', 'fishery', 'kelp', 'platform', 'oikos'], coins:['agora', 'treasury', 'winery', 'pearl', 'oikos']};
+function raidAim(m, M, dt){
+  if (m.hp < M.hp * .4 || m.t > 40){m.st = 'home'; return true;}
+  if (m.aim === 'kill') return false;
+  if (S.units.some(u => u.kind === 'h' && u.hp > 0 && Math.hypot(u.x - m.x, u.y - m.y) < 1.3)) return false;
+  let b = m.goal ? bById(m.goal) : null;
+  if (!b || b.prog < 1 || m.aim === 'smash' && b.dmg){
+    const near = (p, q) => Math.hypot(p.x - m.x, p.y - m.y) - Math.hypot(q.x - m.x, q.y - m.y), taken = new Set(S.mons.filter(q => q !== m && q.inRaid && q.aim === 'smash').map(q => q.goal));
+    const all = S.blds.filter(q => q.prog >= 1 && !B[q.type].deco && !B[q.type].isle && (M.fly || !B[q.type].sea) && Math.hypot(q.x - m.x, q.y - m.y) < 22);
+    const fit = m.aim === 'smash' ? q => q.type !== 'oikos' && q.type !== 'wonder' && !q.dmg && !taken.has(q.id) : q => LOOT[m.aim].includes(q.type);
+    b = all.filter(q => q.reg === m.raid && fit(q)).sort(near)[0] || all.filter(fit).sort(near)[0]; // nothing of the kind in this land: on to the next
+    if (!b){m.aim = m.aim === 'food' ? 'smash' : 'kill'; if (m.aim === 'smash' && people().length < RAID_AT.smash) m.aim = 'kill'; return m.aim !== 'kill';}
+    m.goal = b.id; m.held = 0;
+  }
+  const [bx, by] = midOf(b);
+  if (Math.hypot(bx - m.x, by - m.y) > .8 + (b.size > 1 ? .5 : 0)){stepDirect(m, bx, by, M.sp, dt); m.held = 0; return true;}
+  m.attacking = true; m.face = Math.atan2(bx - m.x, by - m.y); m.held = (m.held || 0) + dt;
+  if (m.held < (m.aim === 'smash' ? 4 : 2.5)) return true;
+  const pop = people().length, Q = S.raidR || {};
+  if (m.aim === 'smash'){b.dmg = 1; wearHit(b, .25); Q.dmg = (Q.dmg || 0) + 1; dirty.blds = dirty.panel = true; if (pop >= 90 && !m.again){m.again = 1; m.goal = m.held = 0; return true;}} // against a big town, each wrecks two
+  else {
+    const f = m.aim === 'food', safe = has(f ? 'granary' : 'treasury') ? .5 : 1;
+    const v = Math.floor(Math.min(S.res[m.aim] * (f ? .1 : .08), 15 + pop * (f ? 1.4 : 2.2)) * safe * (M.thief ? 1.5 : 1));
+    if (v > 0){S.res[m.aim] -= v; m.loot = {[m.aim]:v}; Q[m.aim] = (Q[m.aim] || 0) + v; m.stole = 1;}
+  }
+  m.st = 'home'; dirty.stat = dirty.panel = true; return true;
+}
+// the last raider is beaten or gone: what did it cost?
+function raidOver(){
+  const Q = S.raidR; S.raidR = null; if (!Q) return;
+  const c = Q.k === 'chimera', who = Q.n === 1 ? Cap(theFoe(Q.k)) : c ? 'The Chimera' : 'The ' + RAIDERS[Q.k].toLowerCase().replace('stymphalian birds', 'Stymphalian Birds'), one = Q.n === 1, is = one ? 'is' : 'are';
+  const lost = [Q.food >= 1 && `${Math.round(Q.food)} food`, Q.coins >= 1 && `${Math.round(Q.coins)} drachmae`].filter(Boolean).join(' and '), L = [lost && `${one ? 'it' : 'they'} took ${lost}`, Q.dmg && `${Q.dmg} building${Q.dmg === 1 ? ' is' : 's are'} damaged`, Q.dead && `${Q.dead} of your people ${Q.dead === 1 ? 'is' : 'are'} dead`].filter(Boolean);
+  const at = S.regions[Q.reg] ? S.regions[Q.reg].c : undefined;
+  if (!L.length) return note(Q.slain ? `${who} ${is} beaten off, and nothing was lost` : `${who} ${is} gone, and nothing was lost`, 'myth', at);
+  note(`${who} ${is} gone: ${L.join(', ').replace(/, ([^,]*)$/, ' and $1')}${!S.units.some(u => u.kind === 'h') && S.patron !== 'hades' ? '. Hoplites from a barracks would meet the next ones' : ''}`, 'bad', at);
+}
 function updateMonsters(dt){
+  if (S.raidR){
+    S.raidR.t = (S.raidR.t || 0) + dt;
+    if (S.raidR.t > 70) for (const m of S.mons) if (m.inRaid){m.inRaid = 0; m.st = 'home'; if (m.band) m.gone = 1;} // lost on the way: the band scatters
+    if (!S.mons.some(m => m.inRaid && !m.gone)) raidOver();
+  }
   if (S.mons.some(m => m.gone)) S.mons = S.mons.filter(m => !m.gone); // Achaeans back aboard their ships
   for (const m of [...S.mons]){
     const M = MON[m.kind];
@@ -5168,13 +5341,14 @@ function updateMonsters(dt){
     if (m.st === 'raid'){
       m.t += dt;
       if (calmed){m.st = 'home'; continue;}
-      if (M.thief && !m.stole){const B2 = S.blds.find(b => b.reg === m.raid && (b.type === 'agora' || b.type === 'treasury' || b.type === 'oikos') && b.prog >= 1); if (B2){if (stepDirect(m, B2.x, B2.y, M.sp, dt) || Math.hypot(B2.x - m.x, B2.y - m.y) < .9){const take = Math.min(60, Math.floor(S.res.coins * .08)); S.res.coins -= take; m.stole = 1; m.st = 'home'; if (take) note(`A griffin snatches ${take} drachmae from the ${B[B2.type].name.toLowerCase()} in ${S.regions[m.raid].name} and flies off with it!`, 'bad', idx(B2.x, B2.y)); dirty.stat = true;} continue;}}
-      const inR = S.units.filter(u => (M.titan ? Math.hypot(u.x - m.x, u.y - m.y) < 2.5 : S.reg[tileOf(u)] === m.raid) && (!sheltered(u) || M.sailor && doorsBroken()) && !(M.titan && u.kind === 'v' && !u.fight));
+      if (m.aim && raidAim(m, M, dt)) continue;
+      const inR = S.units.filter(u => (M.titan ? Math.hypot(u.x - m.x, u.y - m.y) < 2.5 : m.aim === 'kill' ? Math.hypot(u.x - m.x, u.y - m.y) < 9 : S.reg[tileOf(u)] === m.raid) && (!sheltered(u) || M.sailor && doorsBroken()) && !(M.titan && u.kind === 'v' && !u.fight));
       prey = nearest(m, inR.length ? inR : []);
+      if (m.aim === 'kill'){m.idle = prey ? 0 : (m.idle || 0) + dt; if (m.idle > 14){m.st = 'home'; m.idle = 0;}}
       if (!prey){if (M.titan) titanSmash(m, dt); else {const R = S.regions[m.raid]; stepDirect(m, R.c % N, R.c / N | 0, M.sp, dt);}}
       if (!M.titan && (m.t > 30 || m.hp < M.hp * .4)){m.st = 'home';}
     } else if (m.st === 'home'){
-      if (stepDirect(m, m.hx, m.hy, M.sp, dt)){m.st = 'guard'; m.stole = 0; if (M.sailor) m.gone = 1;}
+      if (stepDirect(m, m.hx, m.hy, M.sp, dt)){m.st = 'guard'; m.stole = m.inRaid = 0; m.loot = m.aim = null; if (M.sailor || m.band) m.gone = 1;}
       continue;
     } else {
       const close = calmed ? [] : S.units.filter(u => u.st !== 'heal' && Math.hypot(u.x - m.x, u.y - m.y) < (u.kind === 'h' ? 3.2 : 2.2) && Math.hypot(u.x - m.hx, u.y - m.hy) < (u.kind === 'h' ? 5 : 3.5) && !sheltered(u));
@@ -5191,11 +5365,13 @@ function updateMonsters(dt){
       else {
         m.attacking = true;
         const shielded = prey.kind === 'h' && S.units.some(v => v !== prey && v.kind === 'h' && v.fight && Math.hypot(v.x - prey.x, v.y - prey.y) < 1.1);
-        prey.hp -= M.dmg * dt * (prey.hero ? .3 : 1) * (shielded ? .7 : 1) * (prey.kind === 'h' && tech('bronze') ? .85 : 1) * (prey.kind === 'h' && relicOn('aegis') ? .7 : 1); m.face = Math.atan2(prey.x - m.x, prey.y - m.y);
-        if (M.fire) for (const v of S.units) if (v !== prey && !v.hero && v.hp > 0 && Math.hypot(v.x - prey.x, v.y - prey.y) < 1.3){v.hp -= M.dmg * dt * .35 * (v.kind === 'h' && relicOn('aegis') ? .7 : 1); if (v.hp <= 0){killUnit(v, m.kind); note(`${v.nm || 'One of your people'} is caught in the ${M.name.toLowerCase()}’s fire`, 'bad', tileOf(v));}}
+        prey.hp -= M.dmg * dt * (m.inRaid && m.tough || 1) * (prey.hero ? .3 : 1) * (shielded ? .7 : 1) * (prey.kind === 'h' && tech('bronze') ? .7 : 1) * (prey.kind === 'h' && relicOn('aegis') ? .7 : 1); m.face = Math.atan2(prey.x - m.x, prey.y - m.y);
+        if (M.fire) for (const v of S.units) if (v !== prey && !v.hero && v.hp > 0 && Math.hypot(v.x - prey.x, v.y - prey.y) < 1.3){v.hp -= M.dmg * dt * .35 * (v.kind === 'h' && relicOn('aegis') ? .7 : 1); if (v.hp <= 0){killUnit(v, m.kind); note(`${v.nm || 'One of your people'} is caught in the fire of ${theFoe(m.kind)}`, 'bad', tileOf(v));}}
         if (prey.hp <= 0){
+          if (m.inRaid && S.raidR && (prey.kind !== 's')){S.raidR.dead++; if (m.aim === 'kill') m.st = 'home';} // it has what it came for
+          if (M.sailor) m.st = 'home'; // blood is taken: back to the ships
           killUnit(prey, m.kind);
-          note(prey.kind === 'h' ? `A hoplite has fallen to the ${M.name.toLowerCase()}` : prey.kind === 's' ? 'Your scout was slain!' : `The ${M.name.toLowerCase()} killed a villager`, 'bad', tileOf(prey));
+          note(prey.kind === 'h' ? `A hoplite has fallen to ${aFoe(m.kind)}` : prey.kind === 's' ? 'Your scout was slain!' : `${Cap(aFoe(m.kind))} killed ${prey.nm || 'a villager'}`, 'bad', tileOf(prey));
           if (prey.kind === 's'){S.scoutQ = []; S.scoutBack = S.month + .5;}
         }
       }
@@ -5270,26 +5446,30 @@ function lull(R){
 }
 function slay(m){
   S.mons = S.mons.filter(x => x !== m);
+  if (m.inRaid && S.raidR){
+    S.raidR.slain++;
+    if (m.loot){for (const k in m.loot){S.res[k] += m.loot[k]; S.raidR[k] = Math.max(0, S.raidR[k] - m.loot[k]); note(`${Cap(aFoe(m.kind))} falls with its spoils: ${m.loot[k]} ${k === 'food' ? 'food is' : 'drachmae are'} won back`, undefined, tileOf(m));}}
+  }
   const R = S.regions[m.home], M = MON[m.kind];
   if (M.beacon){note(`The sun beacon in ${R.name} falls. The night can return there`, 'myth', R.c); gainFame(20, true); dirty.stat = dirty.panel = true; return;}
   if (pitOn()){
     S.prisoners = S.prisoners || []; S.prisoners.push(m.kind);
     if (M.titan || m.esc){
-      note(M.titan ? `${M.name} is beaten down and dragged back into the pit in chains` : `The escaped ${M.name.toLowerCase()} is chained in the pit once more`, M.titan ? 'myth' : undefined, tileOf(m));
+      note(M.titan ? `${M.name} is beaten down and dragged back into the pit in chains` : `${Cap(theFoe(m.kind))} is chained in the pit once more`, M.titan ? 'myth' : undefined, tileOf(m));
       if (M.titan){gainFame(40); celebrate(tileOf(m)); sfx('labour');}
       dirty.stat = dirty.panel = true; return;
     }
-    note(`The ${M.name.toLowerCase()} is dragged down into the pit in chains`, undefined, tileOf(m));
+    note(`${Cap(theFoe(m.kind))} is dragged down into the pit in chains`, undefined, tileOf(m));
   }
   const left = aliveIn(m.home).length;
-  S.res.coins += M.legend ? 40 : 8;
+  S.res.coins += M.legend && !m.band ? 40 : 8;
   if (m.kind === 'dragon'){S.res.coins += 300; note('The dragon’s hoard is yours: +300 drachmae', 'myth', tileOf(m));}
   if (M.myth && m.kind !== 'griffin'){gainFame(30, true); sfx('labour');}
-  if ((M.legend || M.titan || (M.myth && m.kind !== 'griffin')) && Math.random() < (m.kind === 'dragon' ? .85 : .5)) findRelic(`Where the ${M.name.toLowerCase()} fell, your people find a treasure`, m.kind === 'hydra' || m.kind === 'bird' ? 'bow' : 'fleece', tileOf(m));
+  if ((M.legend || M.titan || (M.myth && m.kind !== 'griffin')) && !m.band && !(m.kind === 'bird' && left) && Math.random() < (m.kind === 'dragon' ? .85 : .5)) findRelic(m.kind === 'bird' ? 'The last of the Stymphalian Birds falls, and under their roost your people find a treasure' : `Where ${theFoe(m.kind)} fell, your people find a treasure`, m.kind === 'hydra' || m.kind === 'bird' ? 'bow' : 'fleece', tileOf(m));
   if (S.asm) S.asm.slain = S.month;
   if (heroOn('atalanta')){S.res.food += 25;}
   if (heroOn('perseus')) gainFame(6);
-  if (S.patron === 'artemis'){S.res.food += 40; note(`The hunt is good: the ${M.name.toLowerCase()} feeds your people. +40 food`, 'myth');}
+  if (S.patron === 'artemis'){S.res.food += 40; note(`The hunt is good: ${theFoe(m.kind)} feeds your people. +40 food`, 'myth');}
   glorify(M.titan ? 15 : M.legend ? 10 : m.kind === 'cyclops' ? 5 : 2);
   reap(M.legend || M.titan ? 3 : 1);
   if (S.patron === 'ares' && !left){S.glory = 2; glorify(5);}
@@ -5302,7 +5482,7 @@ function slay(m){
       checkWins();
     } else {
       gainFame(30);
-      if (R.lair) note(`The ${LAIRS[R.lair].name.toLowerCase()} in ${R.name} is destroyed`, 'myth', R.c);
+      if (R.lair) note(`${Cap(lairName(R.lair, 1))} in ${R.name} is destroyed`, 'myth', R.c);
       R.lair = null;
     }
     dirty.stat = dirty.panel = true;
@@ -5434,7 +5614,7 @@ const EVENTS = [
       {label:'Turn him away', sub:'no cost', act:() => {boon(-1, 2, 'inhospitable'); return 'He leaves without a word. Your people feel uneasy (−1 happiness for 2 months)';}}]},
   {id:'oracle', title:'The Oracle of Delphi', icon:'🔮', text:'A priestess of Apollo offers to read your fate in the smoke of the tripod.',
     opts:[{label:'Ask how to avoid calamity', sub:'−40 drachmae', ok:() => S.res.coins >= 40, act:() => {gain({coins:-40}); S.ward = 12; return 'The Pythia warns you in time. No disasters will strike for a year';}},
-      {label:'Ask what lies beyond', sub:'−20 favour', ok:() => S.res.favour >= 20, act:() => {gain({favour:-20}); let n = 0; for (const R of S.regions) if (!R.explored && !R.isle && [...adj[R.id]].some(q => S.regions[q].explored)){R.explored = true; n++;} dirty.tiles = dirty.stat = dirty.borders = true; return `Visions show you ${n} unknown lands`;}},
+      {label:'Ask what lies beyond', sub:'−20 favour', ok:() => S.res.favour >= 20, act:() => {gain({favour:-20}); let n = 0; for (const R of S.regions) if (!R.explored && !R.isle && [...adj[R.id]].some(q => S.regions[q].explored)){R.explored = true; n++;} dirty.tiles = dirty.stat = dirty.borders = true; if (!n){gain({favour:20}); return 'You have already seen every land there is, and she takes nothing';} return `Visions show you ${n} unknown land${n === 1 ? '' : 's'}`;}},
       {label:'Thank her and decline', sub:'no cost', act:() => 'The Oracle smiles knowingly'}]},
   {id:'dionysus', title:'Dionysus Comes to Town', icon:'🍇', text:'Wild music drifts from the hills. The god of wine and revels invites your people to celebrate.',
     opts:[{label:'Join the revels', sub:'−40 food', ok:() => S.res.food >= 40, act:() => {gain({food:-40}); boon(3, 2, 'revels'); gainFame(20); return 'A night to remember! +3 happiness for 2 months, +20 fame';}},
@@ -5551,7 +5731,7 @@ EVENTS.push({id:'pact', title:'A Bargain in the Dark', icon:'⛓', when:() => fa
   get opts(){return ((S && S.pactOpts) || ['krios']).map(k => ({label:`⛓ ${PACTS[k].name}`, sub:PACTS[k].gift, act:() => {S.loose = S.month + 6; return PACTS[k].act();}}));}});
 EVENTS.push({id:'decree', title:'A Decree for the Year', icon:'⚡', when:() => false,
   text:'A new year begins, and the king of the gods will have his law proclaimed in every land. Choose the decree that will rule the island until next spring.',
-  get opts(){return ((S && S.decreeOpts) || ['xenia', 'tithe', 'levy']).map(k => ({label:`${DECREES[k].icon} ${DECREES[k].name}`, sub:DECREES[k].desc, act:() => {S.decree = k; return `the ${DECREES[k].name} is proclaimed for the year`;}}));}});
+  get opts(){return ((S && S.decreeOpts) || ['xenia', 'tithe', 'levy']).map(k => ({label:`${DECREES[k].icon} ${DECREES[k].name}`, sub:DECREES[k].desc, act:() => {S.decree = k; return `proclaimed for the year: ${DECREES[k].name}`;}}));}});
 // the Olympic Games and their results
 EVENTS.push({id:'olympiad', title:'The Olympic Games', icon:'🏛', when:() => false,
   get text(){const st = stadiumOf(); return `Heralds proclaim the sacred truce: the Olympic Games are here. Four contests: the stadion footrace, the wrestling, the chariot race and the discus. ${st ? 'Your stadium is ready, so you could even host them.' : 'Build a stadium to train champions, and one day to host the Games.'} Your chances: ${CONTESTS.map(c => `${c.icon} ${Math.round(olyChance(c, false) * 100)}%`).join(' · ')}.`;},
@@ -5610,7 +5790,7 @@ function chooseEvent(k, auto){
   if (S.fatePick){const id = S.fatePick; S.fatePick = null; if (id !== 'olympiad_result') S.fates = null; S.event = {id, until:S.month + 2}; showOmen(); if (!auto) openEvent();}
   dirty.panel = true;
 }
-EVENTS.push({id:'xenia', title:'Strangers at the Hearth', icon:'🏺', when:() => false,
+EVENTS.push({id:'hearthguests', title:'Strangers at the Hearth', icon:'🏺', when:() => false,
   text:'Travellers have followed the light of your hearth across the island: tired, hungry and far from home. Under Hestia, the guest is sacred.',
   opts:[{label:'Take them in', sub:'−30 food · +15 favour, +10 fame, and one of them may stay', ok:() => S.res.food >= 30, act:() => {S.res.food -= 30; gain({favour:15}); gainFame(10, true); const o = oikos(); if (o && people().length < cap()){addUnit('v', o.x + .4, o.y + .6); autoJobs(); return 'They eat at your hearth and give thanks to Hestia. One of them stays.';} return 'They eat at your hearth and give thanks to Hestia.';}},
     {label:'Turn them away', sub:'Hestia is angered: flame −20, spirits −1 for two months', act:() => {S.flame = Math.max(0, (S.flame ?? 60) - 20); boon(-1, 2, 'a guest turned away'); dirty.borders = true; return 'The strangers walk on into the dark. The flame gutters.';}}]});
@@ -5748,7 +5928,7 @@ const SCEN = {
     steps:[['🎁', 'Choose a gift', 'Athena’s olive tree or Poseidon’s spring: the god you choose is the one you must raise.'], ['📈', 'Raise your god', 'Dedicate shrines and make offerings. Bring their goodwill to 95 and hold it eight months. An offering moves them less here than elsewhere: both gods are proud.'], ['⚠', 'Mind the other', 'Pleasing one cools the other. Each month the slighted god stays below 25, their anger grows. At 100 they win, and you lose.']]},
   troy:{n:'The Last Years of Troy', icon:'🐴', patron:'apollo', isle:'classic', size:48, seed:11840, goal:'Hold out for ten years with at least twenty people',
     tale:'The black ships of the Achaeans lie off your shore. Again and again they land, burn and kill, then fall back to their camp. Apollo watches over the city. Hold the walls for ten years.',
-    steps:[['⛵', 'The landings', 'Every few months a war-band lands on the beach near your lands and marches in with torches. Each is larger than the last.'], ['🛡', 'Under siege', 'Until the ten years are out, few newcomers dare to come: everyone you lose is hard to replace. Train hoplites: each one holds the hearth against three Achaeans, and with too few they break in.'], ['🐴', 'Beware of Greeks bearing gifts', 'In the last year something will be left on the beach. With fewer than twenty people at the end, the city falls.']]},
+    steps:[['⛵', 'The landings', 'Every few months a war-band lands on the beach and marches on your nearest buildings with torches. The bands grow larger with the years, but their sails are seen a month ahead.'], ['🛡', 'Under siege', 'Until the ten years are out, few newcomers dare to come: everyone you lose is hard to replace. Train hoplites: each one holds the hearth against three Achaeans, and with too few they break in.'], ['🐴', 'Beware of Greeks bearing gifts', 'In the last year something will be left on the beach. With fewer than twenty people at the end, the city falls.']]},
   thebes:{n:'Cadmus Founds Thebes', icon:'🐉', patron:'dionysus', isle:'classic', size:32, seed:30071, goal:'Slay the dragon, then grow to 40 people while Ares’ anger lasts',
     tale:'The oracle told Cadmus to follow a cow and found a city where she lay down. But the only spring is guarded by a dragon sacred to Ares.',
     steps:[['🐉', 'The dragon at the spring', 'Until it dies the water is fouled: spirits −1. You begin with two companions in arms.'], ['🦷', 'Sow its teeth', 'From the dragon’s teeth spring armed men: the Spartoi, the first Thebans.'], ['⚔', 'Ares’ penance', 'Ares does not forgive. After the dragon dies, beasts raid twice as often for six years. Reach 40 people to win.']]}
@@ -5771,7 +5951,7 @@ function startScenario(id, heroic){
   const o = oikos();
   if (id === 'flood') Object.assign(S.scen, {lvl:0, next:12});
   if (id === 'athens') Object.assign(S.scen, {side:null, anger:0, hold:0});
-  if (id === 'troy') Object.assign(S.scen, {next:6, wave:0});
+  if (id === 'troy') Object.assign(S.scen, {next:TROY.first, wave:0});
   if (id === 'thebes'){
     // the land beside yours holds the spring, and the dragon on it; two companions stand ready
     const R = S.regions.filter(R => !R.owned && !R.sea && !R.isle && adj[o.reg] && adj[o.reg].has(R.id)).sort((a, b) => b.size - a.size)[0];
@@ -5804,7 +5984,8 @@ function scenMonthly(){
     }
   }
   if (C.id === 'troy'){
-    if (S.month >= C.next && S.month < 108){C.wave++; C.next = S.month + (C.heroic ? 3 : 4 + Math.random() * 2); achaeanLanding(Math.round((3 + C.wave) * (C.heroic ? 1.5 : 1)));}
+    if (S.month >= C.next && S.month < 108){C.wave++; C.next = S.month + (C.heroic ? 3 : 4 + Math.random() * 2); C.seen = 0; achaeanLanding(landingSize(C.wave));}
+    else if (S.month < 107 && S.month + 1.5 >= C.next && !C.seen){C.seen = 1; note(`Black sails on the horizon: about ${landingSize(C.wave + 1)} Achaeans will land within a month. Man the barracks`, 'bad'); sfx('horn');}
     if (S.month >= 108 && !C.horse){C.horse = 'beach'; S.event = {id:'horse', until:S.month + 3}; showOmen(); note('The Achaean ships are gone from the bay. On the beach stands a great wooden horse. A choice awaits', 'myth'); setupScenVis();}
   }
   if (C.id === 'thebes'){
@@ -5863,6 +6044,8 @@ EVENTS.push({id:'contest', title:'The Contest of the Gods', icon:'⚖', when:() 
   opts:[{label:'Athena’s olive tree', sub:'farms +15% · raise Athena to win', act:() => {S.scen.side = 'athena'; godGain('athena', 15); return 'The olive tree takes root. Now win Athena’s full favour, and do not let Poseidon’s anger boil over';}},
     {label:'Poseidon’s spring', sub:'fisheries +25% · raise Poseidon to win', act:() => {S.scen.side = 'poseidon'; godGain('poseidon', 15); return 'The salt spring runs. Now win Poseidon’s full favour, and do not let Athena’s anger grow too great';}}]});
 // ---- Troy: the landings, and the horse
+const TROY = {first:8, base:1.5, grow:.65, come:.5, most:14}; // the first landing, how many warriors, how much each landing adds, and how many newcomers still slip through
+const landingSize = w => Math.max(2, Math.round(Math.min(TROY.most, TROY.base + w * TROY.grow) * (S.scen && S.scen.heroic ? 1.5 : 1)));
 function achaeanLanding(n){
   const mine = owned(); if (!mine.length) return;
   // a beach: dry ground beside the sea, near your lands but not inside them
@@ -5871,7 +6054,7 @@ function achaeanLanding(n){
   const pool = beaches.length ? beaches : (() => {const a = []; for (let i = 0; i < N * N; i++) if (S.ter[i] === 0 && S.regions[S.reg[i]] && S.regions[S.reg[i]].owned && D4.some(([dx, dy]) => inb(i % N + dx, (i / N | 0) + dy) && S.ter[idx(i % N + dx, (i / N | 0) + dy)] === 2)) a.push(i); return a;})();
   if (!pool.length) return;
   const at = pool[Math.random() * pool.length | 0], R = S.regions[S.reg[at]];
-  const target = mine.sort((a, b) => Math.hypot(a.c % N - at % N, (a.c / N | 0) - (at / N | 0)) - Math.hypot(b.c % N - at % N, (b.c / N | 0) - (at / N | 0)))[0];
+  const target = raidTargets(at)[0];
   for (let k = 0; k < n; k++){const x = at % N + (Math.random() - .5) * .8, y = (at / N | 0) + (Math.random() - .5) * .8; S.mons.push({id:S.nextId++, kind:'achaean', x, y, hx:x, hy:y, home:R.id, hp:MON.achaean.hp, st:'raid', raid:target.id, t:-6 - k * .4});}
   note(`The Achaeans land on the beach: ${n} warriors with torches, marching on ${target.name}!`, 'bad', at); sfx('raid');
 }
@@ -5921,7 +6104,7 @@ function scenHTML(){
   let t = `<h3>${D.icon} ${esc(D.n)}</h3><p class="sub"><b>Goal:</b> ${esc(C.heroic && C.id === 'thebes' ? D.goal.replace('40', '60') : D.goal)}.</p>`;
   if (C.id === 'flood') t += `<p class="sub">${yrs} to endure · ${people().length} people · the sea has risen ${C.lvl} time${C.lvl === 1 ? '' : 's'}.</p>`;
   if (C.id === 'athens'){if (!C.side) t += '<p class="sub">Choose a gift first.</p>'; else {const P = P4(), r = C.side === 'athena' ? 'poseidon' : 'athena'; t += `<p class="sub">${GODS4[C.side].icon} ${GODS4[C.side].n}: goodwill ${Math.round(P.gw[C.side])} / 95${C.hold ? ` (held ${C.hold} of 8 months)` : ''}<br>${GODS4[r].icon} ${GODS4[r].n}’s anger: ${Math.round(C.anger)} / 100 (rises while their goodwill is under 25: now ${Math.round(P.gw[r])})</p>`;}}
-  if (C.id === 'troy') t += `<p class="sub">${yrs} to hold · ${people().length} people (20 needed at the end) · landings so far: ${C.wave}${C.horse === 'in' ? ' · the Achaeans are inside the walls!' : ''}</p>`;
+  if (C.id === 'troy') t += `<p class="sub">${yrs} to hold · ${people().length} people (20 needed at the end) · landings so far: ${C.wave}${S.month < 107 ? ` · next: about ${landingSize(C.wave + 1)} warriors, in ${Math.max(1, Math.ceil(C.next - S.month))} month${Math.ceil(C.next - S.month) > 1 ? 's' : ''}` : ''}${C.horse === 'in' ? ' · the Achaeans are inside the walls!' : ''}</p>`;
   if (C.id === 'thebes') t += `<p class="sub">${C.slain == null ? 'The dragon still guards the spring.' : `Ares’ penance: ${Math.max(0, Math.ceil((72 - (S.month - C.slain)) / 12))} more years of raids`} · ${people().length} / ${C.heroic ? 60 : 40} people</p>`;
   return t;
 }
@@ -6000,11 +6183,12 @@ function assemblyVote(speak){
   const L = LAWS[k]; let yes = 0, no = 0;
   for (const g in GROUPS){const n = groupSize(g), st = L.st[g] || 0; if (!n || !st) continue; const w = n * (.5 + A.mood[g] / 100); if (st > 0) yes += w; else no += w;}
   const tot = yes + no || 1; if (speak > 0) yes += tot * .3; if (speak < 0) no += tot * .3;
+  if (!(yes + no)){A.prop = null; return `Nobody comes to vote: there will be no ${L.n} this year`;}
   const pass = yes > no;
   for (const g in GROUPS){const st = L.st[g] || 0; if (!st || !groupSize(g)) continue; A.mood[g] = Math.max(0, Math.min(100, A.mood[g] + ((st > 0) === pass ? 6 : -6) + (speak && Math.sign(speak) !== st ? -4 : 0)));}
   A.prop = null;
-  if (pass){A.law = k; A.lawUntil = S.month + (asp('city') ? 3 : 12); dirty.panel = dirty.stat = true; return `${Math.round(yes / (yes + no) * 100)}% vote for it: the ${L.n} is the law for a ${asp('city') ? 'season' : 'year'}. ${L.d.charAt(0).toUpperCase() + L.d.slice(1)}`;}
-  return `${Math.round(no / (yes + no) * 100)}% vote against it: the ${L.n} is thrown out`;
+  if (pass){A.law = k; A.lawUntil = S.month + (asp('city') ? 3 : 12); dirty.panel = dirty.stat = true; return `${Math.round(yes / (yes + no) * 100)}% vote for it. The new law for a ${asp('city') ? 'season' : 'year'}: ${L.n}. ${L.d.charAt(0).toUpperCase() + L.d.slice(1)}`;}
+  return `${Math.round(no / (yes + no) * 100)}% vote against it: there will be no ${L.n} this ${asp('city') ? 'season' : 'year'}`;
 }
 function assemblyHTML(){
   if (!asmOn() || !S.asm) return '';
@@ -6059,7 +6243,7 @@ function findRelic(how, pref, at){
   const k = pref && left.includes(pref) ? pref : left[Math.random() * left.length | 0], R = RELICS[k];
   (S.relics = S.relics || {})[k] = Math.floor(S.month);
   const tb = treasuryB();
-  note(`${how}: ${R.icon} the ${R.n}, ${R.tale}! ${k === 'jar' ? 'Gold spills from beneath its lid: +250 drachmae. Seal it in a treasury before something else gets out' : tb ? `It goes to your treasury: ${R.d}` : `Build a treasury to keep it, and it will give ${R.d}`}`, 'myth', at ?? (tb ? idx(tb.x, tb.y) : undefined));
+  note(`${how}: ${R.icon} ${k === 'jar' ? '' : 'the '}${R.n}, ${R.tale}! ${k === 'jar' ? 'Gold spills from beneath its lid: +250 drachmae. Seal it in a treasury before something else gets out' : tb ? `It goes to your treasury: ${R.d}` : `Build a treasury to keep it, and it will give ${R.d}`}`, 'myth', at ?? (tb ? idx(tb.x, tb.y) : undefined));
   if (k === 'jar') S.res.coins += 250;
   gainFame(15, true); sfx('labour'); learn('relic'); refreshBuildBar();
   dirty.stat = dirty.panel = dirty.blds = true; return k;
@@ -6237,7 +6421,7 @@ const GUIDES = {
     ['🔮', 'Read the oracle', 'The powers tab always names the next event. If it is a bad one, Turn Fate Aside.'],
     ['🎭', 'Build theatres and libraries', 'Their workers fill your people with inspiration.'],
     ['☀', 'Wait for golden days', 'At full inspiration golden days begin: all work goes 30% faster.']],
-    watch:'His arrows wound any raider or beast inside your lands, but plague can reach your own people. A doctor’s skill (medicine) halves the risk.'},
+    watch:'His arrows wound any raider or beast inside your lands, but plague can reach your own people. A doctor’s skill (medicine) cuts the risk to a quarter.'},
   aphrodite:{goal:'Win by beauty (100), fame, wisdom, a wonder, or Heracles’ labours.', steps:[
     ['🌹', 'Make it beautiful', 'Rose gardens, theatres, shrines, aqueducts and grown towns all add beauty. Statues, arbours and fountains add more and take no building space.'],
     ['💰', 'Let them come and look', 'At 20 beauty visitors pay to admire your island; at 40 festivals cost nothing. Beauty also brings children and newcomers.'],
@@ -6311,6 +6495,16 @@ function openGuide(p){
 }
 // the first time something new turns up in a game, a card explains it, once per browser; play waits while it's open
 const LEARN = {
+  raiders:{icon:'⚔', title:'Raiders', sub:'The bigger your town, the bigger the bands that come', steps:[
+    ['🌾', 'What they come for', 'At first they steal food. At 30 people they want your drachmae too, at 45 they wreck buildings, and at 60 they come for your people.'],
+    ['🛡', 'Hoplites meet them', 'Hoplites hurry to the land under attack on their own. A raider slain on its way home drops what it took, and you get it back.'],
+    ['🏛', 'Keep your stores safe', 'With a granary raiders carry off half as much food, and with a treasury half as many drachmae.']],
+    watch:'Bands gather in lairs near your lands. Send hoplites to destroy the lairs, and the raids stop.'},
+  wants:{icon:'🏛', title:'A growing town asks for more', sub:'Bread and a roof are no longer enough', steps:[
+    ['📣', 'They ask first', 'At 20 people your town asks for a market, at 30 for healers, at 45 for fresh water, and later for a theatre, learning and games. You have four months to answer.'],
+    ['⬆', 'Upgrades serve more', 'Each building serves so many people, twice as many once upgraded. A big town needs more buildings or better ones.'],
+    ['📋', 'See it at a glance', 'The Overview lists what your town wants and who goes without. Tap a line to build it.']],
+    watch:'What a town lacks wears its spirits down: fewer people come, and work slows.'},
   isles:{icon:'🏝', title:'The far isles', sub:'Your harbour can reach them now', steps:[
     ['⛵', 'Send an expedition', 'The isles of myth lie out in the mist. With a grown harbour you can send a ship: open an isle from the Overview or by clicking it, and pay for the voyage.'],
     ['🌊', 'The voyage is risky', 'A ship can be lost to storms or to a sea monster. A lighthouse, Poseidon’s favour and the winds of Aiolia make it safer.'],
@@ -17249,7 +17443,7 @@ function payTrade(s){
   const b = bById(s.b);
   if (s.ferry){const v = 6 + 2 * S.regions.filter(R => R.owned && R.coastal).length; S.res.coins += v; S.res.food += 10; note(`A ferry crosses between your shores: +${v} drachmae, +10 food`); return;}
   const coast = S.regions.filter(R => R.owned && R.coastal).length;
-  const v = Math.round((15 + coast * 4) * (mapT().trade || 1) * (tech('trade') ? 1.5 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1) * (isleOn('scheria') ? 1.2 : 1) * (S.isles && S.isles.winds > S.month ? 1.5 : 1));
+  const v = Math.round((15 + coast * 4) * (mapT().trade || 1) * (tech('trade') ? 2 : 1) * (S.patron === 'hermes' || S.patron === 'scylla' ? 1.5 : 1) * (b && harbourStage(b.reg) >= 4 ? 1.15 : 1) * (isleOn('scheria') ? 1.2 : 1) * (S.isles && S.isles.winds > S.month ? 1.5 : 1));
   S.res.coins += v;
   note(`A ${['Phoenician', 'Cretan', 'Egyptian', 'Lydian', 'Corinthian'][s.id % 5 | 0]} merchantman trades at ${b ? S.regions[b.reg].name : 'your harbour'}: +${v} drachmae`);
   sfx('coin');
@@ -18387,7 +18581,7 @@ function renderPanel0(){
     let h = `<h2>${esc(bName(b))}${b.lvl ? `<span class="lvl" aria-label="level ${b.lvl + 1}">${'★'.repeat(b.lvl)}</span>` : ''}</h2><p class="sub">${b.lvl ? esc(d.name) + ' · ' : ''}in ${esc(R.name)}</p><div class="meander"></div><p>${esc(d.desc)}</p>`;
     const fl = [];
     if (b.prog < 1) fl.push([`${b.mv ? 'Going up again' : 'Building'}… ${Math.floor(b.prog * 100)}%`]);
-    if (b.dmg) fl.push(['Damaged by earthquake', 'danger']);
+    if (b.dmg) fl.push(['Damaged: works at half pace until repaired', 'danger']);
     if (WEARS(b)){const w = b.wear || 0; fl.push([`${ERAS[eraOf(b)]} · ${condName(b)}${w >= .05 ? ` (−${Math.round(w * 20)}% work)` : ''}${b.fix > 0 ? ' · being mended' : ''}`, w >= .7 ? 'danger' : w >= .35 ? 'warn' : '']);}
     {const rl = roadLine(b); if (rl) fl.push(rl);}
     if (B[b.type].isle){const ws = workersOf(b), k = isleKeeper(b), kk = ws.find(u => u.id === k); fl.push([kk ? `Keeper: ${esc(kk.name || 'one of yours')}${S.reg[tileOf(kk)] === b.reg ? ', on the isle' : ', on the way'}` : 'No keeper on the isle: its gift waits', kk ? '' : 'warn']); fl.push([ws.length > 1 ? 'Reserve: waiting at the harbour, ready to sail' : 'No reserve: send a second person to wait at the harbour', ws.length > 1 ? '' : 'warn']);}
@@ -18407,7 +18601,7 @@ function renderPanel0(){
       h += `<h3>${esc(d.job)}s</h3><div class="workers"><button id="wMinus" aria-label="Remove a worker" ${ws.length ? '' : 'disabled'}>−</button><div class="dots" style="--c:${d.col || '#d9a52b'}">${Array.from({length:mw}, (_, k) => `<i class="${k < ws.length ? 'on' : ''}"></i>`).join('')}</div><button id="wPlus" aria-label="Add a worker" ${ws.length < mw ? '' : 'disabled'}>+</button></div>`;
       const W = handsFree(), no = [W.kids && `${W.kids} child${W.kids > 1 ? 'ren' : ''}`, W.old && `${W.old} elder${W.old > 1 ? 's' : ''}`, W.ill && `${W.ill} ill or hurt`].filter(Boolean);
       h += `<p class="sub">${W.fit ? `${W.fit} idle villager${W.fit === 1 ? '' : 's'} ready to work.` : (b.type === 'barracks' || b.type === 'quarry' && !dryOf(b)) && ws.length < mw ? 'Nobody is idle: + calls someone away from other work.' : 'Everyone fit to work has a job.'}${no.length ? ` Too young, old or unwell to work: ${no.join(', ')}.` : ''}</p>`;
-      if (dryOf(b)) h += `<p class="why">${b.type === 'quarry' ? 'The stone is all cut, so nobody works here. Build a quarry on another rock deposit.' : 'No trees are left in reach, so nobody works here.'}</p>`;
+      if (dryOf(b)) h += `<p class="why">${b.type === 'quarry' ? 'The stone is all cut, so nobody works here. Build a quarry on another rock deposit, or buy stone at an agora.' : 'No trees are left in reach, so nobody works here.'}</p>`;
       else if (S.auto !== false && b.type !== 'barracks' && b.want !== undefined && b.want < mw) h += `<p class="sub">You asked for ${b.want} of ${mw} here, so no more will come on their own. Press + to raise it.</p>`;
     }
     if (b.type === 'barracks'){
@@ -18416,8 +18610,9 @@ function renderPanel0(){
     }
     if (UP[b.type] && (b.lvl || 0) < 2 && b.prog >= 1 && !S.tut){
       const c = upCost(b), nm = UP[b.type][b.lvl || 0];
-      h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+50% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
+      h += `<button class="act dark" id="upgrade" ${costOk(c) ? '' : 'disabled'}>Upgrade to ${esc(nm)}<br><small style="font-weight:700;opacity:.85">${esc(UP_GAIN[b.type] || '+75% output')} · ${S.freeUp ? 'free, thanks to your craftsmen' : esc(costText(c))}</small></button>`;
     }
+    if (b.type === 'agora' && b.prog >= 1 && !S.tut && !sb() && !pitOn()) h += `<h3>Buy stone</h3><div class="pick sbpace" style="grid-template-columns:1fr 1fr">${STONE_LOTS.map(n => `<button data-bs="${n}" style="flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center" ${S.res.coins >= stoneCost(n) ? '' : 'disabled'}>${n} stone<small>${fmt(stoneCost(n))} drachmae</small></button>`).join('')}</div><p class="sub">${S.patron === 'hermes' ? 'Hermes’ market sets the price: it rises and falls every month.' : (S.stoneUp || 0) > .05 ? 'Dearer than usual: the price settles again if you buy less for a few months.' : 'The more you buy, the dearer it gets.'}</p>`;
     if (b.type === 'shipyard' && b.prog >= 1){const gs = (S.sm ? S.sm.gal : []).filter(g => g.yard === b.id), ok = !b.tri && gs.length < 3 && (sb() || (S.res.wood >= 80 && S.res.coins >= 30));
       h += `<h3>Triremes</h3><p class="sub">${gs.length ? gs.map(g => `⚓ ${g.st === 'dock' ? 'in harbour' : g.st === 'out' ? 'at sea, fighting' : 'rowing home'} (${Math.round(g.hp / 2.2)}%)`).join(' · ') : 'None yet.'}${b.tri ? ' One is on the slipway, ready next month.' : ''} Each carries two of your hoplites when it sails against a sea monster. You have ${hopFree().length}.</p><button class="act" id="tri" ${ok ? '' : 'disabled'}>Build a trireme (80 wood, 30 drachmae)</button>${smAlive() ? `<button class="act dark" data-sm="gal" ${S.sm.gal.some(g => g.st === 'dock' && g.hp > 60) ? '' : 'disabled'}>Send triremes to fight ${SEAMON[S.sm.m.kind].name}</button>${S.sm.gal.some(g => g.st === 'dock' && g.hp > 60) ? `<p class="sub">${fleetOdds()}</p>` : ''}` : ''}<button class="act ghost" data-nv="open">⚓ Harbour and warships</button>`;}
     if (isDock(b) && b.prog >= 1 && !S.tut) h += navyLine(R);
@@ -18432,6 +18627,7 @@ function renderPanel0(){
     if ($('wPlus')) $('wPlus').onclick = () => {assign(b); renderPanel();};
     if ($('wMinus')) $('wMinus').onclick = () => {release(b); renderPanel();};
     if ($('repair')) $('repair').onclick = () => {repair(b); renderPanel();};
+    p.querySelectorAll('[data-bs]').forEach(x => x.onclick = () => {buyStone(+x.dataset.bs); renderPanel();});
     if ($('mend')) $('mend').onclick = () => {startFix(b); renderPanel();};
     if ($('fixPri')) $('fixPri').onclick = () => {b.fixPri = !b.fixPri; if (b.fixPri) b.fixSkip = false; sfx('click'); renderPanel();};
     if ($('fixSkip')) $('fixSkip').onclick = () => {b.fixSkip = !b.fixSkip; if (b.fixSkip) b.fixPri = false; sfx('click'); renderPanel();};
@@ -18591,7 +18787,7 @@ function renderPanel0(){
   else h += '<h3>Paths to victory</h3>' + (S.patron === 'aphrodite' ? goal('Beauty', beauty(), WIN.beauty, `${beauty()} / ${WIN.beauty}`) : '') + goal('Fame', S.fame, WIN.fame, `${fmt(S.fame)} / ${WIN.fame}`) + goal('Wisdom', S.favourTotal, wisdomGoal(), `${fmt(S.favourTotal)} / ${wisdomGoal()}`)
     + goal('Wonder', wonder ? wonder.prog : 0, 1, wonder ? `${Math.floor(wonder.prog * 100)}%` : 'not begun') + goal('Labours of Heracles', done, legends.length || 1, `${done} / ${legends.length}`);
   if (!isTitan()){const ng = nextGames(), L = S.olyLast; h += `<p class="sub">🏛 The next Olympic Games: summer of year ${1 + Math.floor(ng / 12)}${L ? `. Last time (year ${L.year}), ${L.res.filter(r => r[1]).length} wreath${L.res.filter(r => r[1]).length === 1 ? '' : 's'}` : ''}.${stadiumOf() ? '' : ' A stadium trains champions, and lets you host.'}</p>`;}
-  h += assemblyHTML() + (first ? '' : orderHTML()) + relicsHTML() + smHTML() + godsMoodHTML() + islesHTML();
+  h += wantsHTML() + damageHTML() + guardHTML() + assemblyHTML() + (first ? '' : orderHTML()) + relicsHTML() + smHTML() + godsMoodHTML() + islesHTML();
   const f = flows(), s = season(), m = S.month % 12, tips = [];
   if (!S.blds.some(b => b.type === 'woodcutter')) tips.push('Build a woodcutter. Wood builds everything and warms you in winter.');
   if (!S.blds.some(b => b.type === 'farm' || b.type === 'fishery')) tips.push(S.auto !== false ? 'Build a farm or fishery. Idle villagers will take the work.' : 'Build a farm or fishery, then add workers with the + button.');
@@ -18605,6 +18801,7 @@ function renderPanel0(){
   if (pitOn() && S.pit && S.pit.hunger >= HUNGER - 2) tips.unshift(S.pit.hunger >= HUNGER ? 'The pit is starving, and the gods forge their seal faster. Swallow a land as soon as one cracks open.' : `The pit starves in ${HUNGER - S.pit.hunger} months. Crack a land open and swallow it.`);
   if (pitOn() && S.pit && S.pit.v === 2 && pitHero() && pitHero().binding) tips.unshift('A hero binds the pit from its rim. Swallow the land he stands on, or loose the Keres or a Titan on him.');
   if (pitOn()) tips.splice(0, tips.length, ...tips.filter(t => /pit|hero|Titan|seal|crack/i.test(t)));
+  if (!pitOn() && !sb() && S.res.stone < 40 && S.res.coins > 120) tips.unshift(has('agora') ? 'Stone is short, and you have drachmae to spare. Tap an agora to buy some.' : 'Stone is short, and you have drachmae to spare. An agora can buy it for you.');
   if (S.res.food >= 100 && !S.festival) tips.push('You have food to spare. A festival lifts spirits and earns fame.');
   if (!pitOn()) h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="autoJobs" ${S.auto !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e;margin:0"> Villagers take open jobs on their own</label>`;
   if (!pitOn()) h += `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;cursor:pointer"><input type="checkbox" id="autoFix" ${S.autoFix !== false ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c99a2e"> Builders mend worn buildings on their own</label>`;
@@ -18615,8 +18812,11 @@ function renderPanel0(){
   {const ps = S.units.filter(u => u.nm && !u.hero && !u.hh).sort((a, b) => a.nm.localeCompare(b.nm));
     if (ps.length) h += `<details class="citlist" ${citOpen ? 'open' : ''}><summary>Everyone (${ps.length})</summary>${ps.map(u => `<button class="citrow" data-cit="${u.id}"><b>${esc(u.nm)}</b><span>${ageOf(u)} · ${esc(roleOf(u))}</span></button>`).join('')}</details>`;}
   const hp = happiness();
-  h += '<h3>Spirits</h3>' + facts(Object.entries(hp).map(([k, v]) => [`${k} ${v > 0 ? '+' : ''}${v}`, v > 0 ? 'good' : v < 0 ? 'danger' : '']));
+  {const H = Math.round((joy(happySum(hp)) - 1) * 100); h += '<h3>Spirits</h3>' + (H ? `<p class="sub">${H > 0 ? `Happy people work harder: all work +${H}%.` : `Low spirits slow all work by ${-H}%.`}</p>` : '');}
+  h += facts(Object.entries(hp).map(([k, v]) => [`${k} ${v > 0 ? '+' : ''}${v}`, v > 0 ? 'good' : v < 0 ? 'danger' : '']));
   setPH(p, h);
+  p.querySelectorAll('[data-want]').forEach(b => b.onclick = () => {sfx('click'); if (b.dataset.at){sel = {t:'bld', id:+b.dataset.at}; dirty.panel = dirty.borders = true; renderPanel();} else setBuild(b.dataset.want);});
+  if ($('fixAll')) $('fixAll').onclick = () => {repairAll(); renderPanel();};
   if ($('fest')) $('fest').onclick = () => {festival(); renderPanel();};
   if ($('deliver')) $('deliver').onclick = () => {deliverOrder(); renderPanel();};
   if ($('lampFest')) $('lampFest').onclick = () => {lampFestival(); renderPanel();};
@@ -18889,7 +19089,7 @@ function afterLoad(){
 function encode(id, name){
   const o = oikos(), R = o ? S.regions[o.reg] : null;
   const strip = S.units.map(u => ({id:u.id, kind:u.kind, x:+u.x.toFixed(2), y:+u.y.toFixed(2), hp:Math.round(u.hp), job:u.job, sick:u.sick, st:u.st === 'work' ? 'go' : u.st === 'heal' ? 'idle' : u.st, order:u.order ?? null, ...(u.hero ? {hero:u.hero} : {}), ...(u.nm ? {nm:u.nm, fem:u.fem, born:+(+u.born).toFixed(2), tr:u.tr, pa:u.pa, sty:u.sty, home:u.home, lastJob:u.lastJob, sp:u.sp, hs:u.hs, noHome:u.noHome || undefined} : {}), ...(u.shade ? {shade:u.shade} : {}), ...(u.necro ? {necro:u.necro} : {}), ...(u.torch != null ? {torch:u.torch} : {}), ...(u.hh ? {hh:u.hh} : {}), ...(u.xp ? {xp:Math.round(u.xp)} : {}), ...(u.auto ? {auto:1} : {}), ...(u.sk ? {sk:+u.sk.toFixed(2), skJob:u.skJob} : {})}));
-  const mons = S.mons.map(m => ({id:m.id, kind:m.kind, x:+m.x.toFixed(2), y:+m.y.toFixed(2), hx:m.hx, hy:m.hy, home:m.home, hp:Math.round(m.hp), st:m.st === 'raid' && !MON[m.kind].titan ? 'home' : m.st, t:0, ...(m.raid !== undefined ? {raid:m.raid} : {}), ...(m.esc ? {esc:1} : {}), ...(m.ally ? {ally:1, tame:true, until:m.until} : {})}));
+  const mons = S.mons.map(m => ({id:m.id, kind:m.kind, x:+m.x.toFixed(2), y:+m.y.toFixed(2), hx:m.hx, hy:m.hy, home:m.home, hp:Math.round(m.hp), st:m.st === 'raid' && !MON[m.kind].titan ? 'home' : m.st, t:0, ...(m.raid !== undefined ? {raid:m.raid} : {}), ...(m.band ? {band:1} : {}), ...(m.esc ? {esc:1} : {}), ...(m.ally ? {ally:1, tame:true, until:m.until} : {})}));
   const body = Object.assign({}, S, {units:strip, mons, ter:S.ter.join(''), elev:undefined, reg:S.reg.map(r => (r + 1).toString(36).padStart(2, '0')).join(''), rock:S.rock.map(Math.round)});
   return {v:SAVE_V, id, name, savedAt:Date.now(), N:S.N, year:year(), pop:people().length, lands:owned().length, home:R ? R.name : '', patron:S.patron, data:JSON.stringify(body)};
 }
