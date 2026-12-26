@@ -1285,11 +1285,13 @@ const ZEUS_POWERS = {
     act:() => {S.weather = S.weather === 'rain' ? 'clear' : 'rain'; note(S.weather === 'rain' ? 'Zeus gathers the clouds: rain sweeps across the island' : 'Zeus parts the clouds: the sky clears', 'myth'); summonSky('zeus');}}
 };
 function decreeTick(){
-  if (S.patron !== 'zeus' || sb() || Math.floor(S.month) % 12 !== 0) return;
+  if (S.patron !== 'zeus' || sb()) return;
+  if (Math.floor(S.month) % 12 === 0) S.decreeDue = 1;
+  if (!S.decreeDue || !mayAsk('decree')) return;
+  S.decreeDue = 0;
   const ks = Object.keys(DECREES).filter(k => k !== S.decree).sort(() => Math.random() - .5).slice(0, 3);
   S.decreeOpts = ks;
-  if (S.event){S.decree = ks[0]; note(`A new year, and a new decree is proclaimed: ${DECREES[ks[0]].name}`, 'myth'); return;}
-  S.event = {id:'decree', until:S.month + 1.5}; note('A new year: Zeus will proclaim a decree. A choice awaits', 'myth'); showOmen();
+  S.event = {id:'decree', until:S.month + 1.5}; note('Zeus will proclaim his decree for the year. A choice awaits', 'myth'); showOmen();
 }
 // ---------- Apollo: prophecy and the arts ----------
 function foretell(){
@@ -1388,7 +1390,7 @@ function hearthTick(){
   // a land still waiting for its torch, with no one carrying it, gets a new torch-bearer
   for (const R of S.regions) if (R.owned && R.unlit && !S.units.some(u => u.torch === R.id)){const o = oikos(); if (o){const u = addUnit('v', ...hearthDoor(o)); u.torch = R.id; u.job = -1; u.st = 'torch'; note(`A new torch-bearer sets out for ${R.name}`, 'myth');}}
   // strangers see the light of the hearth and come to it
-  if (!S.event && S.month >= (S.guestAt ?? 5)){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'hearthguests', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
+  if (S.month >= (S.guestAt ?? 5) && mayAsk('guests')){S.guestAt = S.month + 4 + Math.random() * 3; S.event = {id:'hearthguests', until:S.month + 1.5}; note('Strangers have come to your hearth. A choice awaits', 'myth'); showOmen();}
   if (S.flame <= 0 && !S.cold){S.cold = 1; note('The sacred flame has gone out! Rekindle it before your people lose heart', 'bad'); sfx('horn');}
   const hs = S.blds.filter(b => b.type === 'hearth' && b.prog >= 1).length;
   if (hs && asp('city')) S.hearthCold = 0;
@@ -1612,7 +1614,6 @@ function olyChance(c, host){
 function olympiad(){
   if (isTitan()){note('The Olympic Games are held at Olympia, but the Olympians bar a Titan’s people from them', undefined); return;}
   if (sb()){runGames(!!stadiumOf()); return;}
-  if (S.event){runGames(false, true); return;} // a choice is already waiting: your champions go anyway
   S.event = {id:'olympiad', until:S.month + 1.5};
   note('The Olympic Games begin! A choice awaits', 'myth'); sfx('labour'); showOmen();
 }
@@ -4130,7 +4131,7 @@ function wants(){
     const served = Math.floor((got[W.b] || 0) * W.per * (W.b === 'asclepion' && tech('medicine') || W.b === 'library' && tech('writing') ? 1.5 : 1)), short = pop < W.at ? 0 : 1 - Math.min(1, served / pop);
     const since = S.want ? S.want[W.k] : undefined, wait = since === undefined ? WANT_WAIT : Math.max(0, WANT_WAIT - (S.month - since));
     const empty = S.blds.find(b => b.type === W.b && b.prog >= 1 && B[b.type].workers && !at.has(b.id));
-    return {W, pop, served, short, wait, empty:empty ? empty.id : 0, cost:short > .02 && !(wait > 0) ? -Math.max(.5, Math.round(W.w * short * Math.max(.8, Math.min(1.8, pop / 60)) * 2) / 2) : 0};
+    return {W, pop, served, short, wait, told:since !== undefined, empty:empty ? empty.id : 0, cost:short > .02 && !(wait > 0) ? -Math.max(.5, Math.round(W.w * short * Math.max(.8, Math.min(1.8, pop / 60)) * 2) / 2) : 0};
   });
   wantC = {S, n:S.blds.length, m:S.month, L};
   return L;
@@ -4141,11 +4142,14 @@ const lastHand = b => wantsOn() && WANTS.some(W => W.b === b.type && people().le
 // once a month: what do they ask for now?
 function wantTick(){
   if (!wantsOn()) return;
-  wantC = null; const late = !S.want && S.month > 24 ? 8 : 0, M = S.want = S.want || {}, inT = late ? 'within a year' : 'within four months'; // a grown town from an older save gets longer to answer
+  wantC = null; if (!S.want && S.month > 24) S.wantOld = S.month;
+  const late = S.wantOld && S.month < S.wantOld + 24 ? 8 : 0, M = S.want = S.want || {}, inT = late ? 'within a year' : 'within four months'; // a grown town from an older save gets longer to answer
+  let asked = false;
   for (const w of wants()){
     const k = w.W.k; if (!(w.short > .02)){delete M[k]; continue;}
-    if (M[k] !== undefined) continue;
-    M[k] = Math.floor(S.month) + late; const nm = B[w.W.b].name, some = w.served > 0;
+    if (M[k] !== undefined || asked || w.served > 0 && w.short < .08) continue;
+    asked = true; if (!mayAsk('wants')) continue;
+    S.askAt = S.month; M[k] = Math.floor(S.month) + late; const nm = B[w.W.b].name, some = w.served > 0;
     note(some ? `${w.W.icon} Your town has outgrown its ${nm.toLowerCase()}: enough for ${w.served} of ${w.pop} people. Build another or upgrade it ${inT}, or spirits will sink` : `${w.W.icon} ${w.pop} people live here now, and they ask for ${w.W.ask}. ${w.empty ? `Nobody works at your ${nm.toLowerCase()}: send someone` : `Build ${/^[aeiou]/i.test(nm) ? 'an' : 'a'} ${nm.toLowerCase()}`} ${inT}, or spirits will sink`, 'bad');
     learn('wants');
   }
@@ -4157,7 +4161,7 @@ function wantsHTML(){
   if (!on.length && !next) return '';
   const ok = on.filter(w => !(w.short > .02)), no = on.filter(w => w.short > .02);
   return '<h3>What your town wants</h3>' + no.map(w => {
-    const mo = Math.ceil(w.wait), t = `${w.empty ? `nobody works at your ${B[w.W.b].name.toLowerCase()}` : w.served ? `for ${w.served} of ${w.pop} people` : `none for ${w.pop} people`} · ${w.cost ? `spirits ${String(w.cost).replace('-', '−')}` : `${mo} month${mo === 1 ? '' : 's'} left`}`;
+    const mo = Math.ceil(w.wait), t = `${w.empty ? `nobody works at your ${B[w.W.b].name.toLowerCase()}` : w.served ? `for ${w.served} of ${w.pop} people` : `none for ${w.pop} people`} · ${w.cost ? `spirits ${String(w.cost).replace('-', '−')}` : w.told ? `${mo} month${mo === 1 ? '' : 's'} left` : 'no hurry yet'}`;
     return `<button class="wrow ${w.cost ? 'bad' : 'ask'}" data-want="${w.W.b}" data-at="${w.empty || ''}"><span aria-hidden="true">${w.W.icon}</span><b>${esc(w.W.n)}</b><small>${esc(t)}</small></button>`;}).join('')
     + (no.length ? '<p class="sub">Tap one to see to it. Upgrading what you have serves more people too.</p>' : '')
     + (ok.length ? `<p class="sub">✓ Enough for all: ${esc(ok.map(w => w.W.n.toLowerCase()).join(', '))}.</p>` : '')
@@ -4791,7 +4795,7 @@ function monthly(){
   {const cities = S.regions.filter(R => R.owned && R.tier === 2).length; if (cities) gainFame(2 * cities, true);}
   if (!sb()) heroTick();
   nyxTick(); pitTick(); seaTick(); decreeTick();
-  {const om = Math.floor(S.month); if (om >= OLY_FIRST && (om - OLY_FIRST) % OLY_EVERY === 0) olympiad();}
+  {const om = Math.floor(S.month); if (om >= OLY_FIRST && (om - OLY_FIRST) % OLY_EVERY === 0) S.olyDue = 1; if (S.olyDue && (isTitan() || sb() || mayAsk('games'))){S.olyDue = 0; olympiad();}}
   weatherTick(); shipTick();
   if (m % 3 === 0) applyStyle(S.patron); // snow settles on the roofs in winter, and melts in spring
   if (S.ward > 0) S.ward--;
@@ -5418,6 +5422,7 @@ function sphinxMonthly(){
     if (m.kind !== 'sphinx' || m.hp <= 0) continue;
     const R = S.regions[m.home];
     if (!R.explored || !(adj[R.id] && [...adj[R.id]].some(q => S.regions[q].owned)) || S.month < (R.sphAt || 0)) continue;
+    if (!mayAsk('sphinx')) return;
     R.sphAt = S.month + 6; S.sph = {r:R.id, q:Math.random() * RIDDLES.length | 0, o:[0, 1, 2].sort(() => Math.random() - .5)};
     S.event = {id:'sphinx', until:S.month + 1.5}; showOmen();
     note(`The Sphinx on her rock in ${R.name} bars the way, and asks a riddle. A choice awaits`, 'myth', R.c);
@@ -5704,7 +5709,8 @@ function heroTick(){
     else if (S.hero.quest && !S.units.find(u => u.hero === S.hero.id).order) heroLeaves(`${HEROES[S.hero.id].name} has done the deed and sails on, to great acclaim. +10 fame`);
     return;
   }
-  if (isTitan() || S.event || S.month < (S.heroNext ?? 9) || Math.random() > .35) return; // Olympian heroes shun a Titan
+  if (isTitan() || S.event || S.month < (S.heroNext ?? 9) || !S.heroDue && Math.random() > .35) return; // Olympian heroes shun a Titan
+  S.heroDue = 1; if (!mayAsk('hero')) return; S.heroDue = 0;
   const seen = S.heroSeen || [];
   const avail = Object.keys(HEROES).filter(k => !HEROES[k].scen || scenWon(HEROES[k].scen)), pool = avail.filter(k => !seen.includes(k)), from = pool.length ? pool : avail;
   const id = from[Math.random() * from.length | 0];
@@ -5746,15 +5752,25 @@ EVENTS.push({id:'olympiad_result', title:'Olive Wreaths', icon:'🏅', when:() =
   get text(){const L = S && S.olyLast; if (!L) return ''; return `${L.host ? 'The Games were held on your island.' : 'Your champions return from Olympia.'} ${L.res.map(([id, w]) => {const c = CONTESTS.find(x => x.id === id); return `${c.icon} ${c.name[0].toUpperCase() + c.name.slice(1)}: ${w ? 'victory!' : 'beaten.'}`;}).join(' ')} ${S.olyMsg || ''}`;},
   opts:[{label:'Crown the victors', sub:'each wreath lifts spirits (+1) for six months', act:() => 'the victors are crowned with olive'}]});
 // an event waits for you as a small banner; left alone for two months it resolves with its last choice
+// Whoever has waited longest goes first; one that no longer wants to ask drops out by itself.
+const ASK_REST = 3;
+function mayAsk(k){
+  const W = S.asks = S.asks || {}, live = w => w && S.month - w[1] < 1.6; if (!live(W[k])) W[k] = [S.month, S.month];
+  const w = W[k]; w[1] = S.month;
+  if (S.event || S.month < (S.askAt ?? -9) + ASK_REST - .1) return false;
+  for (const q in W) if (q !== k && live(W[q]) && W[q][0] < w[0] - .1) return false;
+  delete W[k]; return true;
+}
 function eventTick(){
   if (S.event){
     if (S.month >= S.event.until){const E = EVENTS.find(e => e.id === S.event.id); if (E) chooseEvent(E.opts.length - 1, true); else S.event = null;}
     return;
   }
-  if (S.month < (S.evNext ?? 6) || Math.random() > .25) return; // events are occasional: a rest of 4–7 months follows each one
+  if (S.month < (S.evNext ?? 6) || !S.evDue && Math.random() > .25) return; // events are occasional: a rest of 4–7 months follows each one
   const seen = S.seen || [];
   const pool = EVENTS.filter(e => !e.hero && !seen.includes(e.id) && (!e.when || e.when()));
   if (!pool.length) return;
+  S.evDue = 1; if (!mayAsk('event')) return; S.evDue = 0;
   const fore = S.patron === 'apollo' && S.nextEv ? pool.find(e => e.id === S.nextEv) : null;
   const E = fore || pool[Math.random() * pool.length | 0];
   S.event = {id:E.id, until:S.month + 2};
@@ -5765,6 +5781,7 @@ function eventTick(){
   showOmen();
 }
 function showOmen(){
+  if (S && S.event){const k = S.event.id + ':' + S.event.until; if (S.askK !== k){S.askK = k; S.askAt = S.month;}} // the rest begins when it appears
   const b = $('omen'), E = S && S.event && EVENTS.find(e => e.id === S.event.id);
   b.hidden = !E;
   if (E) b.innerHTML = `<span aria-hidden="true">${E.icon}</span> ${esc(E.title)} <b>Choose</b>`;
@@ -5874,7 +5891,7 @@ function houseTick(){
     if (best && foundHouse(...best)){S.houseNext = S.month + 10 + Math.random() * 8; if (greatHouses().length === 2) S.feudAt = S.month + 8 + Math.random() * 8;}
   }
   const H2 = greatHouses();
-  if (H2.length >= 2 && !S.event && !S.feud && S.month >= (S.feudAt ?? S.month + 1) && !(S.sieges && S.sieges.length)){
+  if (H2.length >= 2 && !S.event && !S.feud && S.month >= (S.feudAt ?? S.month + 1) && !(S.sieges && S.sieges.length) && mayAsk('feud')){
     const a = H2[Math.random() * H2.length | 0], b = H2.filter(h => h !== a)[Math.random() * (H2.length - 1) | 0];
     S.feud = {a:a.id, b:b.id, why:Math.random() * QUARRELS.length | 0}; S.event = {id:'housefeud', until:S.month + 2}; showOmen(); dirty.panel = true;
     const s = bById(a.seat); note(`The ${a.nm} and the ${b.nm} have quarrelled, and look to you to settle it. A choice awaits`, 'myth', s ? idx(s.x, s.y) : undefined);
@@ -6170,7 +6187,7 @@ function assemblyMonthly(){
   if (A.law && A.lawUntil <= S.month){note(`The ${asp('city') ? 'season' : 'year'} of the ${LAWS[A.law].n} is over. The Assembly will meet again ${asp('city') ? 'next season' : 'in summer'}`); A.last = A.law; A.law = null; dirty.panel = true;}
   // once a year, in high summer, the citizens meet on the hill to vote; under Zeus his decree is the only law
   if (S.patron !== 'zeus' && !S.event && S.month >= A.next && S.month >= 6 && Object.keys(GROUPS).reduce((n, g) => n + groupSize(g), 0) < 6) A.next = S.month + 3; // too few citizens yet for an assembly
-  else if (S.patron !== 'zeus' && !S.event && S.month >= A.next && S.month >= 6){
+  else if (S.patron !== 'zeus' && !S.event && S.month >= A.next && S.month >= 6 && mayAsk('assembly')){
     const pool = Object.keys(LAWS).filter(k => k !== A.law && k !== A.last);
     A.prop = pool[Math.random() * pool.length | 0]; A.next = S.month + (asp('city') ? 3 : 12);
     S.event = {id:'assembly', until:S.month + 1.5}; showOmen();
@@ -6295,7 +6312,7 @@ function tradeMonthly(){
   const O = S.order;
   if (O && O.st === 'open' && S.month >= O.until){S.order = null; S.ordNext = S.month + 8 + Math.random() * 4; note(`${RARE[O.good].ship} ship sails home with its order unfilled`, 'bad'); setupOrderShip(); return;}
   if (O && O.st === 'offer' && !(S.event && S.event.id === 'tradeorder')){S.order = null; S.ordNext = S.month + 8 + Math.random() * 4; setupOrderShip(); return;}
-  if (!O && S.month >= S.ordNext && !S.event){
+  if (!O && S.month >= S.ordNext && mayAsk('order')){
     S.order = makeOrder(); const R = RARE[S.order.good];
     S.event = {id:'tradeorder', until:S.month + 1.5}; showOmen();
     note(`${R.ship} ship drops anchor off your shore with an order to fill. A choice awaits`, 'myth', orderSpot());
